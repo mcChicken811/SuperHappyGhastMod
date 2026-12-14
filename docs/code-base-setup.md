@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-14 21:02:13 UTC
+**Last modified** 2026-12-14 21:04:36 UTC
 
 # Codebase setup
 
@@ -83,6 +83,8 @@ A local development client can log HTTP 401 responses for profile, Realms and si
 ## Architecture diagrams
 
 Preview the [startup sequence](architecture/overview.md) and [entry point classes](architecture/class-diagram.md) with Markdown Preview in VS Code (⇧⌘V on macOS) or on GitHub. When changing entry points or dependencies, update the Mermaid blocks alongside the Java and Fabric metadata.
+
+For optional SVG class and package diagrams, follow the [tested UMLDoclet recipe](research/umldoclet-2026-12-14.md). It writes a separate preview at `build/docs/uml/index.html`. Regular builds use the standard JDK doclet.
 
 ## Documentation workflow
 

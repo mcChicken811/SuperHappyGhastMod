@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:19:26 UTC
 
-**Last modified** 2026-12-14 21:02:13 UTC
+**Last modified** 2026-12-14 21:04:36 UTC
 
 # SuperHappyGhastMod · Agent guide
 
@@ -27,6 +27,7 @@ Start with the rules and the latest journal entry before making changes.
 | [Startup sequence](architecture/overview.md) | Which initializers run on each side. |
 | [Class diagram](architecture/class-diagram.md) | Fabric interfaces and shared versus client dependencies. |
 | [Javadoc and class diagrams](research/javadoc-class-diagrams-2026-12-14.md) | Tool comparison and the original Javadoc build experiment. |
+| [UMLDoclet evaluation](research/umldoclet-2026-12-14.md) | Generate detailed local class and package diagrams on demand. |
 | [Codebase setup](code-base-setup.md) | Tool versions, project layout, build, test and debug commands. |
 | [README](../README.md) | Repository entry point. |
 | [Introduction](introduction.md) | This guide and index. |
