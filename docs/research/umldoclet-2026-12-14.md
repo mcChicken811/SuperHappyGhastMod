@@ -1,12 +1,12 @@
 **Created** 2026-12-14 21:04:36 UTC
 
-**Last modified** 2026-12-14 21:04:36 UTC
+**Last modified** 2026-12-14 21:09:37 UTC
 
 # UMLDoclet evaluation for Fabric 26.4
 
 ## Abstract
 
-**UMLDoclet 2.3.4 works locally on JDK 25.** It added five SVG diagrams to a second copy of the combined Javadoc. Use it on demand for detailed class and package views. Keep the standard HTML and Javadoc JAR as the default build outputs. The [Mermaid diagrams](../architecture/overview.md) explain runtime startup and dependencies that signatures alone cannot capture.
+**UMLDoclet 2.3.4 works locally on JDK 25.** It added five SVG diagrams to a second copy of the combined Javadoc. Use it on demand for detailed class and package views. Keep the standard HTML and Javadoc JAR as the default build outputs. The [Mermaid sequence](../architecture/overview.md) shows how Fabric invokes each entry point.
 
 ## Evidence
 
@@ -42,4 +42,4 @@ Open `build/docs/uml/index.html` and select a package or class. The preview is d
 
 ## Decision
 
-The doclet adds useful detail for a larger API, but the two current entry points fit in one [class diagram](../architecture/class-diagram.md). The generated class views omit the client method's use of the shared logger. Neither the invocation order nor Fabric's environment selection appears in the type signatures. Reconsider an automated optional task if the number of packages grows or the team needs published diagram pages.
+Use UMLDoclet to generate class diagrams from the current Java sources. The generated class views omit the client method's use of the shared logger. Neither the invocation order nor Fabric's environment selection appears in the type signatures. Reconsider an automated optional task if the number of packages grows or the team needs published diagram pages.

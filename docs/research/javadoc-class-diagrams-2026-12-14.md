@@ -1,18 +1,18 @@
 **Created** 2026-12-14 20:56:06 UTC
 
-**Last modified** 2026-12-14 21:04:36 UTC
+**Last modified** 2026-12-14 21:09:37 UTC
 
 # Javadoc and class diagrams for SuperHappyGhastMod
 
 ## Abstract
 
-Use **JDK 25 Javadoc through Gradle** for the API reference and **Mermaid class diagrams in Markdown** for a small, reviewable view of the mod. VS Code already supports both Java hierarchy navigation and Mermaid preview. For diagrams that regenerate directly from Java, see the [UMLDoclet evaluation](umldoclet-2026-12-14.md).
+Use **JDK 25 Javadoc through Gradle** for the API reference and **UMLDoclet** for generated class diagrams. VS Code already supports both Java hierarchy navigation and Mermaid preview. For diagrams that regenerate directly from Java, see the [UMLDoclet evaluation](umldoclet-2026-12-14.md).
 
 At the start of this study, the `./gradlew javadoc` task covered only shared code. A temporary Gradle configuration successfully generated HTML and a Javadoc JAR for both shared and client classes. This report records the experiment. See the [setup guide](../code-base-setup.md) for the current build.
 
 ## View the architecture
 
-See the maintained [class diagram](../architecture/class-diagram.md) and [startup sequence](../architecture/overview.md). The original diagram was checked against Java sources and [JDK 25 jdeps](https://docs.oracle.com/en/java/javase/25/docs/specs/man/jdeps.html).
+See the [startup sequence](../architecture/overview.md) for initialization order. Use [JDK 25 jdeps](https://docs.oracle.com/en/java/javase/25/docs/specs/man/jdeps.html) to check compiled dependencies.
 
 ## Which tool fits each question?
 
@@ -21,11 +21,11 @@ See the maintained [class diagram](../architecture/class-diagram.md) and [startu
 | What does a public type expose? | Javadoc HTML and its **Tree** page | Regenerate from declarations and documentation comments. |
 | Which types implement this interface? | In VS Code, right-click a Java type and select **Show Type Hierarchy**. | Uses the current Java project index. |
 | Which methods call this method? | VS Code **Call Hierarchy** | Uses indexed calls. Check Fabric entry points, event registrations and mixins separately. |
-| How do the client and shared components relate? | A Mermaid class diagram in the architecture guide | Update the Markdown when the design changes. |
+| How do the client and shared components relate? | UMLDoclet class and package views | Regenerate after Java changes. |
 | Can the build draw diagrams automatically? | [UMLDoclet](https://github.com/talsma-ict/umldoclet) embeds PlantUML diagrams in Javadoc. | Third-party integration. Verified on JDK 25 locally. CI rendering remains untested. |
 | Can I generate a diagram from a Java package in an IDE? | [IntelliJ IDEA's Java Class Diagram](https://www.jetbrains.com/help/idea/class-diagram.html) | An alternative if the IDE's diagram feature is available. |
 
-[UML](https://www.omg.org/spec/UML/2.5.1) is the formal modeling standard. [Mermaid](https://mermaid.js.org/syntax/classDiagram.html) is a text format that supports the relationships shown here. There is no single Fabric-mandated diagram tool. [VS Code's Markdown preview](https://code.visualstudio.com/docs/languages/markdown) and [GitHub Markdown](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) render Mermaid. The local VS Code 1.143.1 installation includes Mermaid Markdown Features and [Java navigation](https://code.visualstudio.com/docs/java/java-editing).
+[UML](https://www.omg.org/spec/UML/2.5.1) is the formal modeling standard. This project uses Mermaid for startup sequences. There is no single Fabric-mandated diagram tool. [VS Code's Markdown preview](https://code.visualstudio.com/docs/languages/markdown) and [GitHub Markdown](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) render Mermaid. The local VS Code 1.143.1 installation includes Mermaid Markdown Features and [Java navigation](https://code.visualstudio.com/docs/java/java-editing).
 
 ## What Javadoc automates
 
@@ -63,4 +63,4 @@ Keep [DocLint](https://docs.oracle.com/en/java/javase/25/docs/specs/man/javadoc.
 
 ## Limits of the experiment
 
-The combined preview is local and will disappear on `clean`. The original `javadoc` task covered only `main`. No VS Code extensions or third-party doclets were installed. The Mermaid diagram reflects the current source and bytecode. It does not update itself or show runtime mixin injection. A dependency graph from `jdeps` can help verify edges, but it does not describe their UML semantics.
+The combined preview is local and will disappear on `clean`. The original `javadoc` task covered only `main`. No VS Code extensions or third-party doclets were installed. Generated class diagrams can miss runtime mixin injection. A dependency graph from `jdeps` can help verify edges, but it does not describe their UML semantics.

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-14 21:05:06 UTC
+**Last modified** 2026-12-14 21:11:31 UTC
 
 # Development journal
 
@@ -8,6 +8,16 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-14 21:11:31 UTC — Document UMLDoclet generation and viewing
+
+- Added a [macOS walkthrough](code-base-setup.md#generate-and-view-umldoclet-documentation) covering JDK 25, a checksum-verified local JAR cache, regeneration after a clean build, browser navigation and SVG viewing in VS Code.
+- Ran the generation commands from the project root. Verified the checksum, both HTML sites and all five embedded UML diagrams. Git ignores the cache and generated site. The standard build remains unchanged.
+
+## 2026-12-14 21:09:37 UTC — Remove the manually maintained class diagram
+
+- Removed the hand-written class diagram at the owner's request. Updated the guides and research notes to point to generated UMLDoclet diagrams. Kept the Mermaid startup sequence.
+- Checked local Markdown links and confirmed no references to the deleted file remain. No build or Java changes.
 
 ## 2026-12-14 21:05:06 UTC — Exclude generated documentation from version control
 
@@ -21,7 +31,7 @@ flaky tests, workarounds, or open issues relevant to the next contributor.
 
 ## 2026-12-14 21:02:13 UTC — Maintain startup and class diagrams in Mermaid
 
-- Added an [initialization sequence](architecture/overview.md) and moved the [class diagram](architecture/class-diagram.md) out of the research report to keep one maintained copy. Linked both from the agent guide.
+- Added an [initialization sequence](architecture/overview.md) and moved the class diagram out of the research report to keep one maintained copy. Linked both from the agent guide.
 - Checked the diagram names and calls against Fabric metadata and the Java sources. Diagrams are maintained by hand when entry points or dependencies change.
 
 ## 2026-12-14 21:01:36 UTC — Validate API documentation with DocLint

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-14 21:05:06 UTC
+**Last modified** 2026-12-14 21:10:58 UTC
 
 # Codebase setup
 
@@ -55,6 +55,7 @@ Git ignores `.vscode/` and `run/`. Each checkout has its own editor settings, la
 | `./gradlew classes clientClasses` | Compile shared and client sources and process resources. |
 | `./gradlew test` | Run [Fabric Loader JUnit tests](https://docs.fabricmc.net/develop/automatic-testing). Open `build/reports/tests/test/index.html` for results. |
 | `./gradlew javadoc` | Generate the combined `main` and `client` API reference at `build/docs/javadoc/index.html`. Test and game sources are excluded. |
+| `open build/docs/uml/index.html` | View [UMLDoclet diagrams](#generate-and-view-umldoclet-documentation) on macOS after generating the site. |
 | `./gradlew clean build` | Rebuild from scratch, run checks and package the mod, sources and Javadoc in `build/libs/`. |
 | `./gradlew vscode` | Generate local VS Code launch configurations. Use Run and Debug to launch a configuration with breakpoints. |
 | `./gradlew configureClientLaunch` | Prepare the launch files and download game assets without opening the client. |
@@ -82,9 +83,51 @@ A local development client can log HTTP 401 responses for profile, Realms and si
 
 ## Architecture diagrams
 
-Preview the [startup sequence](architecture/overview.md) and [entry point classes](architecture/class-diagram.md) with Markdown Preview in VS Code (⇧⌘V on macOS) or on GitHub. When changing entry points or dependencies, update the Mermaid blocks alongside the Java and Fabric metadata.
+Preview the [startup sequence](architecture/overview.md) with Markdown Preview in VS Code (⇧⌘V on macOS) or on GitHub. Update the sequence when startup behavior changes. Generate class diagrams from Java on demand.
 
-For optional SVG class and package diagrams, follow the [tested UMLDoclet recipe](research/umldoclet-2026-12-14.md). It writes a separate preview at `build/docs/uml/index.html`. Regular builds use the standard JDK doclet.
+## Generate and view UMLDoclet documentation
+
+Regular builds generate standard Javadoc. Run UMLDoclet separately for an HTML site with SVG diagrams for both shared and client code. If the site already exists, skip to **View the diagrams**.
+
+### Generate the site
+
+Run this block from the repository root in a macOS terminal with JDK 25 active (see [First run](#first-run)). It downloads UMLDoclet 2.3.4 from Maven Central on first use, verifies its SHA-256 and reuses Gradle's Javadoc inputs. The separate output directory preserves the standard Javadoc site.
+
+```sh
+(
+    set -eu
+    jar=.gradle/umldoclet/umldoclet-2.3.4.jar
+    if [ ! -f "$jar" ]; then
+        mkdir -p .gradle/umldoclet
+        curl -fsSL --remove-on-error -o "$jar" \
+            https://repo.maven.apache.org/maven2/nl/talsmasoftware/umldoclet/2.3.4/umldoclet-2.3.4.jar
+    fi
+    expected=43e0f69c5b0c1404ae614ba7d49083c554458a6ff99f57558e394fbb50cf8cbb
+    printf '%s  %s\n' "$expected" "$jar" | shasum -a 256 -c -
+    ./gradlew javadoc --rerun
+    sed '/^-d /d' build/tmp/javadoc/javadoc.options > build/tmp/javadoc/uml.options
+    javadoc -J-Djava.awt.headless=true -docletpath "$jar" \
+        -doclet nl.talsmasoftware.umldoclet.UMLDoclet \
+        -d build/docs/uml @build/tmp/javadoc/uml.options
+)
+```
+
+Repeat the block after Java changes or `./gradlew clean`. The cached JAR under `.gradle/` survives a clean build. If the checksum fails, stop and verify the download against [Maven Central](https://repo.maven.apache.org/maven2/nl/talsmasoftware/umldoclet/2.3.4/) before retrying.
+
+### View the diagrams
+
+Open the generated index in your default browser on macOS.
+
+```sh
+open build/docs/uml/index.html
+```
+
+- **Overview** shows dependencies between packages.
+- **Package** pages show the classes and interfaces in each package.
+- **Class** pages show individual types, members and implemented interfaces. Select `SuperHappyGhast` or `SuperHappyGhastClient` from **All Classes and Interfaces**.
+- **VS Code** can also preview individual SVGs. Open `build/docs/uml/package-dependencies.svg` or a class SVG under `build/docs/uml/io/github/mcchicken811/superhappyghast/`.
+
+If the index is missing, rerun the generation block. After a Gradle upgrade, check that `build/tmp/javadoc/javadoc.options` still exists and uses a separate `-d` line. See the [UMLDoclet evaluation](research/umldoclet-2026-12-14.md) for test results and limitations.
 
 ## Documentation workflow
 

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:19:26 UTC
 
-**Last modified** 2026-12-14 21:04:36 UTC
+**Last modified** 2026-12-14 21:09:37 UTC
 
 # SuperHappyGhastMod · Agent guide
 
@@ -25,7 +25,6 @@ Start with the rules and the latest journal entry before making changes.
 | [Java null analysis](research/java-null-analysis-2026-12-14.md) | VS Code null checks and a Happy Ghast passenger example. |
 | [Minecraft mappings](research/fabric-26-4-mappings-2026-12-14.md) | Why 26.4 needs no mapping files and how to browse game sources. |
 | [Startup sequence](architecture/overview.md) | Which initializers run on each side. |
-| [Class diagram](architecture/class-diagram.md) | Fabric interfaces and shared versus client dependencies. |
 | [Javadoc and class diagrams](research/javadoc-class-diagrams-2026-12-14.md) | Tool comparison and the original Javadoc build experiment. |
 | [UMLDoclet evaluation](research/umldoclet-2026-12-14.md) | Generate detailed local class and package diagrams on demand. |
 | [Codebase setup](code-base-setup.md) | Tool versions, project layout, build, test and debug commands. |

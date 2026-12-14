@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-14 21:02:13 UTC
+**Last modified** 2026-12-14 21:09:37 UTC
 
 # Fabric startup
 
@@ -20,6 +20,6 @@ sequenceDiagram
     end
 ```
 
-The only current behavior is startup logging. Place gameplay logic that must work on a dedicated server in `src/main/java`. Keep references to client-only Minecraft classes in `src/client/java`. The [class diagram](class-diagram.md) shows the permitted direction of dependencies.
+The only current behavior is startup logging. Place gameplay logic that must work on a dedicated server in `src/main/java`. Keep references to client-only Minecraft classes in `src/client/java`. Client code can use shared classes. Shared code must remain loadable without client classes.
 
 When changing entry points, update this sequence alongside the metadata. Check both launch paths using the [setup guide](../code-base-setup.md). The discovery test checks mod availability, while launch logs show which initializers actually ran.
