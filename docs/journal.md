@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-14 20:24:25 UTC
+**Last modified** 2026-12-14 20:46:53 UTC
 
 # Development journal
 
@@ -8,6 +8,44 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-14 20:46 UTC — Commit the Fabric 26.4 development environment
+
+- Included the Gradle wrapper, shared and client initializers, mod metadata, client resources, discovery test and Git exclusions. Included the previously approved research rule and all three research reports.
+- Verified the Java extension pack installation and the owner's `java.compile.nullAnalysis.mode` setting of `automatic`. Updated the [setup guide](code-base-setup.md) and research notes so a fresh checkout can reproduce the editor configuration. Null analysis runs in VS Code only.
+- Ran `./gradlew --offline clean build` on JDK 25. The discovery test passed. Verified Minecraft 26.4 and both entry points in the packaged JAR. Checked documentation links and the staged diff.
+- The owner's local EULA setting is true. The server has yet to be tested beyond the EULA prompt. Editor settings, server files, game assets and build outputs stay local.
+
+## 2026-12-14 20:45 UTC — Investigate the Java null analysis prompt
+
+- Added the [null analysis report](research/java-null-analysis-2026-12-14.md) and indexed it in the agent guide. Recommended enabling workspace diagnostics.
+- Checked the installed Red Hat Java extension, JSpecify documentation, the mod sources and the generated 26.4 Happy Ghast source. A controlling passenger can be absent. The exact dependency that triggered the notice is unconfirmed.
+- No editor settings, Java code or build configuration changed. Verified local documentation links and entry order.
+
+## 2026-12-14 20:41 UTC — Check VS Code support for Minecraft 26.4
+
+- Compared Fabric's VS Code guide and 26.4 release notes with Microsoft's extension list. Documented the [extension check](research/vscode-fabric-26-4-2026-12-14.md) and linked it from setup and the agent guide.
+- The Java pack and its relevant components were absent from all seven local VS Code profiles. Verified both Java launch configurations against the project name and Loom file. No extensions were installed or launched.
+- Confirmed the owner set `eula=true` locally. The server was not restarted during this check.
+
+## 2026-12-14 20:38 UTC — Set up Fabric for Minecraft Java 26.4
+
+- Recorded the owner's 26.4 decision in [codebase setup](code-base-setup.md), the introduction and README. Added the checksum-verified Gradle 9.8.2 wrapper, Loom 1.19.7, Loader 0.20.1, Fabric API 0.169.4+26.4 and a Java 25 build. Used Homebrew JDK 25.0.2 for this session and left the default Java 26 installation alone.
+- Chose `superhappyghast` as the mod ID, `io.github.mcchicken811` as the group and `0.1.0-SNAPSHOT` as the initial development version. Added shared and client initializers, a Fabric Loader discovery test and ignores for generated files. No gameplay logic yet.
+- Both the clean build and offline rebuild passed with one test. Checked the JAR's expanded metadata, Java 25 classes and client resources. Generated local Minecraft sources, client assets and VS Code launch configurations.
+- The first client run warned about a missing client resource directory. Added an empty English language file and confirmed the warning disappeared. Both client launches logged both initializers and loaded graphics and sound. Stopped each with Ctrl+C (exit 130) before entering a world. Online services returned HTTP 401 and Metal logged rendering warnings. Online play remains untested.
+- The server loaded the common initializer, reported missing first-run settings and created `run/server.properties` and `run/eula.txt`. It stopped at the EULA check with `eula=false`. No server world was started.
+
+## 2026-12-14 20:30 UTC — Research Minecraft versions for Fabric development
+
+- Added the [Fabric version comparison](research/fabric-minecraft-versions-2026-12-14.md) and linked it from the agent guide. The report recommends testing 26.4 first. No project version or dependencies were pinned.
+- The sandbox blocked the initial Modrinth lookup. Retried with approved network access, matched projects to builds, and checked the result against release-only and newest-project samples. Compared the findings with Fabric API downloads and official release notes.
+- Verified the report counts, local links, UTC timestamps and journal order. The sample covers launch week, so player demand remains uncertain.
+
+## 2026-12-14 20:27 UTC — Define the research report format
+
+- Added Rule 6 at the owner's request and indexed `docs/research/` in the agent guide. Each assigned research task gets a separate Markdown report with an opening abstract summarizing the key findings.
+- Verified the directory, document links, UTC timestamps and journal order. The directory is empty until the first report is written.
 
 ## 2026-12-14 20:24 UTC — Commit the initial project documentation
 

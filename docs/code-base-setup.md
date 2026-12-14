@@ -1,50 +1,78 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-14 20:24:25 UTC
+**Last modified** 2026-12-14 20:46:38 UTC
 
 # Codebase setup
 
-## Current state
+## Development target
 
-As of 2026-12-14, this workspace contains only Markdown documentation.
-The local `main` branch tracks `origin/main` on [GitHub](https://github.com/mcChicken811/SuperHappyGhastMod).
-There is no source tree, build configuration, wrapper, test suite or automated documentation generator.
+On December 14, 2026, the project owner selected **Minecraft Java Edition 26.4 with Fabric** following the [version comparison](research/fabric-minecraft-versions-2026-12-14.md). The mod declares exact compatibility with 26.4. Test other game versions before extending that declaration.
 
-## Local environment
-
-Run these checks from the project root. The versions below describe the
-development machine on 2026-12-14. Project requirements are still open.
-
-| Check | Command | Observed result |
+| Component | Project version | Where to change it |
 | --- | --- | --- |
-| Operating system and CPU | `sw_vers` and `uname -m` | macOS 26.7.1, arm64 |
-| Shell | `zsh --version` | zsh 5.9 |
-| Version control | `git --version` | Git 2.49.0 |
-| Java runtime and compiler | `java -version` and `javac -version` | OpenJDK 26.0.1 and javac 26.0.1 |
-| Java installations registered with macOS | `/usr/libexec/java_home -V` | 26.0.1, 24.0.2, 17.0.18, 11.0.26 and 1.8.461.11 |
-| Maven | `mvn --version` | Maven 3.9.14 running on Homebrew Java 25.0.2 |
-| Gradle | `command -v gradle` | No executable on the shell path |
+| Minecraft | 26.4 | `minecraft_version` in [gradle.properties](../gradle.properties) |
+| Fabric Loader | 0.20.1 | `loader_version` in the same file |
+| Fabric API | 0.169.4+26.4 | `fabric_api_version` |
+| Fabric Loom | 1.19.7 | `loom_version` |
+| Gradle | 9.8.2 | [Wrapper configuration](../gradle/wrapper/gradle-wrapper.properties) |
+| Java | JDK 25 | [build.gradle](../build.gradle) targets Java 25 bytecode |
 
-Maven uses a different Java version from the shell on this machine. If a
-build behaves differently across tools, check the runtime reported by the
-build tool as well as `java -version`.
+The build follows [Fabric's setup guide](https://docs.fabricmc.net/develop/getting-started/creating-a-project), [26.4 release guidance](https://fabricmc.net/2026/12/08/264.html) and [26.4 example project](https://github.com/FabricMC/fabric-example-mod/tree/26.4). It uses a stable Loom patch and the example's Gradle wrapper version. Minecraft 26.4 ships unobfuscated, so the build uses `net.fabricmc.fabric-loom` and ordinary `implementation` dependencies without a mappings step.
 
-## Project commands
+## First run
 
-| Task | Status |
+Run commands from the repository root. Use the included wrapper (`gradlew.bat` on Windows). The first build needs network access to fetch Gradle, Minecraft and the Fabric dependencies.
+
+The development Mac runs macOS 26.7.1 on Apple silicon. The default shell uses Java 26.0.1. To use the verified Homebrew JDK 25.0.2 for this shell session, run the following commands. On other machines, set `JAVA_HOME` to the local JDK 25 installation instead.
+
+```sh
+export JAVA_HOME=/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home
+export PATH="$JAVA_HOME/bin:$PATH"
+./gradlew --version
+./gradlew build
+```
+
+Check the launcher and daemon JVMs in the version output. In the IDE, open the repository root as a Gradle project, select the wrapper and set both the project SDK and Gradle JVM to JDK 25. Use `./gradlew genSources` for local Minecraft source navigation, then refresh the Gradle project.
+
+## VS Code
+
+The development Mac has Microsoft's [Extension Pack for Java](https://marketplace.visualstudio.com/items?itemName=vscjava.vscode-java-pack) 0.31.2 installed. The project owner enabled **automatic null analysis** in this workspace. VS Code uses it to flag potential null dereferences. Gradle and the running game do not enforce these editor checks.
+
+To reproduce the setup on a fresh checkout, follow these steps.
+
+1. Install the Java extension pack in the active profile and let the Gradle project import finish.
+2. In **Settings → Workspace**, set `java.compile.nullAnalysis.mode` to `automatic`. See the [Happy Ghast passenger example](research/java-null-analysis-2026-12-14.md) for what the check catches.
+3. Run `./gradlew vscode` to generate launch configurations. In **Run and Debug**, select **Minecraft Client** or **Minecraft Server** and press **F5**.
+
+Git ignores `.vscode/` and `run/`. Each checkout has its own editor settings, launch files, server properties and EULA choice. See the [extension check](research/vscode-fabric-26-4-2026-12-14.md) for the components included in the pack.
+
+## Commands
+
+| Command | Purpose |
 | --- | --- |
-| Set up dependencies | No build tool, target runtime, or dependencies have been specified. |
-| Compile, build and package | No tasks or output paths are defined. |
-| Run and debug | No launch configuration or entry point exists. |
-| Run tests | No test runner or test cases exist. |
-| Generate documentation | The Markdown files in `docs/` are maintained by hand. |
+| `./gradlew classes clientClasses` | Compile shared and client sources and process resources. |
+| `./gradlew test` | Run [Fabric Loader JUnit tests](https://docs.fabricmc.net/develop/automatic-testing). Open `build/reports/tests/test/index.html` for results. |
+| `./gradlew clean build` | Rebuild from scratch, run checks and package the mod and its sources in `build/libs/`. |
+| `./gradlew vscode` | Generate local VS Code launch configurations. Use Run and Debug to launch a configuration with breakpoints. |
+| `./gradlew configureClientLaunch` | Prepare the launch files and download game assets without opening the client. |
+| `./gradlew runClient` | Launch the development client. Look for both initialization messages in `run/logs/latest.log`. |
+| `./gradlew runServer` | Launch a dedicated development server. The first run stops for the Minecraft EULA. Review `run/eula.txt` before deciding whether to accept it. |
+| `./gradlew runClient --debug-jvm` | Suspend startup for a Java debugger on localhost port 5005. Attach from the IDE. |
+| `./gradlew tasks --all` | List available Gradle and Loom tasks. |
 
-When the project is scaffolded, replace these status notes with verified
-commands, prerequisites, source and test locations, and output paths.
+The current installable artifact is `build/libs/superhappyghast-0.1.0-SNAPSHOT.jar`. Install it alongside Fabric API for 26.4 on a Fabric Loader installation. The `-sources.jar` is for source inspection. The development client and server use `run/` for local game data.
+
+A local development client can log HTTP 401 responses for profile, Realms and signaling services. Check for `Super Happy Ghast initialized` and `Super Happy Ghast client initialized` to verify local startup. These messages do not verify online play.
+
+## Project layout
+
+- [Shared Java](../src/main/java/) contains `SuperHappyGhast`, the initializer for both environments. [Client Java](../src/client/java/) contains `SuperHappyGhastClient`. Keep client-only imports in that source set.
+- [fabric.mod.json](../src/main/resources/fabric.mod.json) declares the mod ID `superhappyghast`, entry points and dependencies. Gradle fills in versions during resource processing.
+- [Client resources](../src/client/resources/) hold assets such as the English translation file.
+- [Tests](../src/test/java/) check that Fabric discovers the mod, Minecraft and Fabric API. Gameplay behavior and performance tests are still open.
+- `build/`, `.gradle/`, `.vscode/` and `run/` are local outputs. Keep the wrapper scripts and JAR in version control.
+- Markdown documentation is maintained by hand. `genSources` generates local game sources only.
 
 ## Documentation workflow
 
-- Read [project rules](project-rule.md) and the latest [journal entries](journal.md) before making changes.
-- The [functional requirements](requirement/functional-requirement.md) and [performance requirements](requirement/performance-requirement.md) documents define the scope of each specification. Individual requirements are still open.
-- For each commit, update the affected documentation, refresh its last-modified timestamps and insert a journal entry above the previous one. Use `date -u '+%Y-%m-%d %H:%M UTC'` for the timestamp.
-- Use `git status --short` and `git diff --cached` to review the files and staged changes before committing.
+The local `main` branch tracks `origin/main` on [GitHub](https://github.com/mcChicken811/SuperHappyGhastMod). Read the [project rules](project-rule.md) and [journal](journal.md) before editing. Update affected documents and prepend a journal entry for each commit. Use `date -u '+%Y-%m-%d %H:%M:%S UTC'` for timestamps. Review `git status --short` and `git diff --cached` before committing.

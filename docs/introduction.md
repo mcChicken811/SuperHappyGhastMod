@@ -1,14 +1,14 @@
 **Created** 2026-12-14 20:19:26 UTC
 
-**Last modified** 2026-12-14 20:24:25 UTC
+**Last modified** 2026-12-14 20:46:38 UTC
 
 # SuperHappyGhastMod · Agent guide
 
-SuperHappyGhastMod is a planned Minecraft mod focused on the Happy Ghast.
-The repository currently contains documentation only.
+SuperHappyGhastMod targets **Minecraft Java 26.4 with Fabric**. The JDK 25 build and Fabric discovery test pass. The mod loads shared and
+client entry points without changing Happy Ghast behavior yet.
 
 **Next steps** are to define gameplay behavior and measurable performance
-targets, then choose a Minecraft version, mod loader and build tool.
+targets. See [codebase setup](code-base-setup.md) to build and run the mod.
 
 ## Documentation index
 
@@ -20,7 +20,10 @@ Start with the rules and the latest journal entry before making changes.
 | [Development journal](journal.md) | Recent changes, decisions, test results and known issues, newest first. |
 | [Functional requirements](requirement/functional-requirement.md) | What the mod must do and how to verify each behavior. |
 | [Performance requirements](requirement/performance-requirement.md) | Performance targets, test conditions and measurement methods. |
-| [Codebase setup](code-base-setup.md) | Local tools and the status of build, test and debug commands. |
+| [Fabric version research](research/fabric-minecraft-versions-2026-12-14.md) | December 2026 activity, downloads and the rationale for 26.4. |
+| [VS Code extension check](research/vscode-fabric-26-4-2026-12-14.md) | Java, Gradle and debugger support for Fabric 26.4. |
+| [Java null analysis](research/java-null-analysis-2026-12-14.md) | VS Code null checks and a Happy Ghast passenger example. |
+| [Codebase setup](code-base-setup.md) | Tool versions, project layout, build, test and debug commands. |
 | [README](../README.md) | Repository entry point. |
 | [Introduction](introduction.md) | This guide and index. |
 

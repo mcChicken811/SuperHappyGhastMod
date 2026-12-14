@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:07:40 UTC
 
-**Last modified** 2026-12-14 20:24:25 UTC
+**Last modified** 2026-12-14 20:27:00 UTC
 
 # Project rules
 
@@ -9,3 +9,4 @@
 3. Update the relevant documentation in `docs/` before every commit. Include those updates alongside the journal entry.
 4. Every project document must begin with **Created** and **Last modified** dates and times in UTC. Keep the original creation timestamp and update **Last modified** whenever the document changes.
 5. Keep [the introduction](introduction.md) concise and up to date. After one read, a new agent should understand the project's purpose, current state, open decisions and next steps. Link to supporting documents for details.
+6. For each research task assigned to an agent, write a separate Markdown report in `docs/research/`. After the UTC timestamps and report title, begin with an **Abstract** that summarizes the key findings.
