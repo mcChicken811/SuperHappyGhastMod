@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:56:06 UTC
 
-**Last modified** 2026-12-14 21:00:24 UTC
+**Last modified** 2026-12-14 21:02:13 UTC
 
 # Javadoc and class diagrams for SuperHappyGhastMod
 
@@ -10,35 +10,9 @@ Use **JDK 25 Javadoc through Gradle** for the API reference and **Mermaid class 
 
 At the start of this study, the `./gradlew javadoc` task covered only shared code. A temporary Gradle configuration successfully generated HTML and a Javadoc JAR for both shared and client classes. This report records the experiment. See the [setup guide](../code-base-setup.md) for the current build.
 
-## View the mod today
+## View the architecture
 
-Open this report in VS Code and press **⇧⌘V** on macOS to preview it. The dotted arrows with hollow triangles mean that each class implements a Fabric interface. The other arrow shows the client's dependency on the shared logger.
-
-```mermaid
-classDiagram
-    direction TB
-    class ModInitializer {
-        <<interface>>
-        +onInitialize() void
-    }
-    class ClientModInitializer {
-        <<interface>>
-        +onInitializeClient() void
-    }
-    class SuperHappyGhast {
-        +String MOD_ID$
-        +Logger LOGGER$
-        +onInitialize() void
-    }
-    class SuperHappyGhastClient {
-        +onInitializeClient() void
-    }
-    ModInitializer <|.. SuperHappyGhast
-    ClientModInitializer <|.. SuperHappyGhastClient
-    SuperHappyGhastClient ..> SuperHappyGhast : uses LOGGER
-```
-
-This diagram is a manually maintained snapshot. I checked the relationships against the two Java files and the compiled mod using [JDK 25 jdeps](https://docs.oracle.com/en/java/javase/25/docs/specs/man/jdeps.html). The [Fabric metadata](../../src/main/resources/fabric.mod.json) registers both initializers. The dependency arrow does not imply that one initializer launches the other.
+See the maintained [class diagram](../architecture/class-diagram.md) and [startup sequence](../architecture/overview.md). The original diagram was checked against Java sources and [JDK 25 jdeps](https://docs.oracle.com/en/java/javase/25/docs/specs/man/jdeps.html).
 
 ## Which tool fits each question?
 
@@ -47,7 +21,7 @@ This diagram is a manually maintained snapshot. I checked the relationships agai
 | What does a public type expose? | Javadoc HTML and its **Tree** page | Regenerate from declarations and documentation comments. |
 | Which types implement this interface? | In VS Code, right-click a Java type and select **Show Type Hierarchy**. | Uses the current Java project index. |
 | Which methods call this method? | VS Code **Call Hierarchy** | Uses indexed calls. Check Fabric entry points, event registrations and mixins separately. |
-| How do the client and shared components relate? | A Mermaid class diagram like the one above | Update the Markdown when the design changes. |
+| How do the client and shared components relate? | A Mermaid class diagram in the architecture guide | Update the Markdown when the design changes. |
 | Can the build draw diagrams automatically? | [UMLDoclet](https://github.com/talsma-ict/umldoclet) embeds PlantUML diagrams in Javadoc. | Third-party integration. Test JDK 25 compatibility and rendering in CI before adopting it. |
 | Can I generate a diagram from a Java package in an IDE? | [IntelliJ IDEA's Java Class Diagram](https://www.jetbrains.com/help/idea/class-diagram.html) | An alternative if the IDE's diagram feature is available. |
 

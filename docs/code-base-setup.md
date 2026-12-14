@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-14 21:01:36 UTC
+**Last modified** 2026-12-14 21:02:13 UTC
 
 # Codebase setup
 
@@ -79,6 +79,10 @@ A local development client can log HTTP 401 responses for profile, Realms and si
 ## Javadoc validation
 
 `./gradlew javadoc` checks HTML, accessibility, syntax, references and missing documentation with `-Xdoclint:all`. Errors such as unresolved `{@link ...}` targets fail the task and the build. Warnings remain advisory. Write comments for public types and members and inspect the generated HTML when changing API contracts.
+
+## Architecture diagrams
+
+Preview the [startup sequence](architecture/overview.md) and [entry point classes](architecture/class-diagram.md) with Markdown Preview in VS Code (⇧⌘V on macOS) or on GitHub. When changing entry points or dependencies, update the Mermaid blocks alongside the Java and Fabric metadata.
 
 ## Documentation workflow
 
