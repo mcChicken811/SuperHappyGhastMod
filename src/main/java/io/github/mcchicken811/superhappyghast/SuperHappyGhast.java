@@ -15,9 +15,10 @@ public final class SuperHappyGhast implements ModInitializer {
     /** Creates the shared entry point for Fabric Loader. */
     public SuperHappyGhast() {}
 
-    /** Logs startup before Fabric runs environment-specific initialization. */
+    /** Registers the pilot's fireball request before either environment starts. */
     @Override
     public void onInitialize() {
+        ShootFireballPayload.register();
         LOGGER.info("Super Happy Ghast initialized");
     }
 }

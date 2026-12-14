@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-14 21:10:58 UTC
+**Last modified** 2026-12-14 22:05:10 UTC
 
 # Codebase setup
 
@@ -54,6 +54,8 @@ Git ignores `.vscode/` and `run/`. Each checkout has its own editor settings, la
 | --- | --- |
 | `./gradlew classes clientClasses` | Compile shared and client sources and process resources. |
 | `./gradlew test` | Run [Fabric Loader JUnit tests](https://docs.fabricmc.net/develop/automatic-testing). Open `build/reports/tests/test/index.html` for results. |
+| `./gradlew runGameTest` | Run Fabric server game tests in an isolated test world. These also run during `build`. |
+| `./gradlew -PclientGameTests runClientGameTest` | Launch the graphical client test in a temporary world to exercise V and the server response. Requires a graphical session. |
 | `./gradlew javadoc` | Generate the combined `main` and `client` API reference at `build/docs/javadoc/index.html`. Test and game sources are excluded. |
 | `open build/docs/uml/index.html` | View [UMLDoclet diagrams](#generate-and-view-umldoclet-documentation) on macOS after generating the site. |
 | `./gradlew clean build` | Rebuild from scratch, run checks and package the mod, sources and Javadoc in `build/libs/`. |
@@ -68,12 +70,22 @@ The current installable artifact is `build/libs/superhappyghast-0.1.0-SNAPSHOT.j
 
 A local development client can log HTTP 401 responses for profile, Realms and signaling services. Check for `Super Happy Ghast initialized` and `Super Happy Ghast client initialized` to verify local startup. These messages do not verify online play.
 
+## Verify the pilot key
+
+Use a disposable world because vanilla large fireballs can damage nearby entities and terrain. For multiplayer, install the mod and Fabric API on both sides. The client skips shot requests if the server does not support them.
+
+1. Take the front seat of a Happy Ghast. Look up at empty sky and hold **V**. Expect one fireball to travel in your look direction.
+2. Release **V**. Look horizontally at a nearby block at rider eye level. When the selection outline appears, press **V** again. The shot should rise from the ghast's eyes toward the selected point.
+3. With a second player, check that only the front rider can fire. Have the front rider dismount and verify that the rider who takes the front seat can now fire.
+
+To change the key, find **Shoot Happy Ghast Fireball** under **Controls → Key Binds → Gameplay**. The [client game test](../src/gametest/java/io/github/mcchicken811/superhappyghast/FireballKeyGameTest.java) exercises the first two steps with the default binding. The [server game tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFireballsGameTest.java) use simulated riders for the seat change.
+
 ## Project layout
 
 - [Shared Java](../src/main/java/) contains `SuperHappyGhast`, the initializer for both environments. [Client Java](../src/client/java/) contains `SuperHappyGhastClient`. Keep client-only imports in that source set.
 - [fabric.mod.json](../src/main/resources/fabric.mod.json) declares the mod ID `superhappyghast`, entry points and dependencies. Gradle fills in versions during resource processing.
 - [Client resources](../src/client/resources/) hold assets such as the English translation file.
-- [Tests](../src/test/java/) check that Fabric discovers the mod, Minecraft and Fabric API. Gameplay behavior and performance tests are still open.
+- [Tests](../src/test/java/) check that Fabric discovers the mod, Minecraft and Fabric API. [Game tests](../src/gametest/java/) exercise front-seat changes, targeting, duplicate requests and the key binding. Their separate test mod stays out of the release JAR.
 - `build/`, `.gradle/`, `.vscode/` and `run/` are local outputs. Keep the wrapper scripts and JAR in version control.
 - Keep Markdown and Mermaid source in Git. Generated sites and archives stay under `build/`. For manual exports, `javadoc/` at the repository root, `docs/javadoc/`, `docs/generated/` and `*-javadoc.jar` files are also ignored. `./gradlew clean` removes the Gradle outputs, including the optional UML preview. `genSources` generates local game sources only.
 

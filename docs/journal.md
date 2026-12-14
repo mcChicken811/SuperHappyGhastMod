@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-14 21:11:31 UTC
+**Last modified** 2026-12-14 22:05:19 UTC
 
 # Development journal
 
@@ -8,6 +8,15 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-14 22:05:19 UTC — Add front-seat Happy Ghast fireballs
+
+- Documented [FR-1](requirement/functional-requirement.md#defined-requirements), client and server responsibilities, controls and [manual checks](code-base-setup.md#verify-the-pilot-key). Updated the README and agent guide.
+- Added the rebindable **Shoot Happy Ghast Fireball** action under Gameplay. Press V once per shot. The client ignores held repeats and checks the server supports the request.
+- The client reports whether it selected a block. The server verifies the front seat, limits each ghast to one shot per tick and traces from the rider's eyes within normal block reach. A miss uses rider yaw and pitch. Vanilla large fireballs start at the ghast's eyes and can cause damage at close range.
+- Testing exposed a difference between animated head rotation and the rider's current look direction. The server uses the latter. Fixed the test setup by pinning mock rotation and checking clearance before the shot hits the test arena wall.
+- Added isolated Fabric game tests for seat changes, invalid riders, duplicate requests, block aiming, missing blocks and clearing the mount. The offline clean build passed, including JUnit, DocLint and all five required game tests.
+- The opt-in graphical client test passed with a held V aimed at the sky and a second press aimed at stone. Remote multiplayer remains untested. Verified the release JAR includes the gameplay classes and translation, excludes game tests and has a matching Javadoc archive. Regenerated the local UMLDoclet site and checked its diagram links.
 
 ## 2026-12-14 21:11:31 UTC — Document UMLDoclet generation and viewing
 

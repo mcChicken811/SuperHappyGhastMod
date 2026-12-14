@@ -13,6 +13,15 @@ loom {
     }
 }
 
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'superhappyghast-test'
+        enableGameTests = true
+        enableClientGameTests = providers.gradleProperty('clientGameTests').isPresent()
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
