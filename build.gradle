@@ -11,6 +11,42 @@ loom {
             sourceSet sourceSets.client
         }
     }
+
+    runs {
+        // runClientHotswap: a debuggable client on JetBrains Runtime for hotswapping code changes.
+        clientHotswap {
+            inherit client
+            configName = 'Minecraft Client (Hotswap)'
+            // VS Code attaches to the running task instead. A generated launch entry would use a JVM
+            // that rejects the JBR-only option below.
+            ideConfigGenerated false
+            vmArg '-XX:+AllowEnhancedClassRedefinition'
+        }
+    }
+}
+
+// Installed by scripts/install-hotswap-jbr.sh. Override with -Photswap_jbr_home=<Java home>.
+def hotswapJava = providers.gradleProperty('hotswap_jbr_home')
+        .orElse(layout.projectDirectory.dir('.gradle/jbr/current/Contents/Home').asFile.path)
+        .map { "${it}/bin/java".toString() }
+// Fabric's documented Mixin hotswap agent ships in the sponge-mixin library.
+def mixinAgentJar = configurations.runtimeClasspath.filter { it.name.startsWith('sponge-mixin-') }
+tasks.matching { it.name == 'runClientHotswap' }.configureEach { JavaExec task ->
+    def java = hotswapJava.get()
+    task.executable = java
+    task.jvmArgumentProviders.add({ ["-javaagent:${mixinAgentJar.singleFile.absolutePath}".toString()] } as CommandLineArgumentProvider)
+    task.debugOptions {
+        enabled = true
+        host = 'localhost'
+        port = 5005
+        server = true
+        suspend = false
+    }
+    task.doFirst {
+        if (!new File(java).canExecute()) {
+            throw new GradleException("JetBrains Runtime not found at ${java}. Run ./scripts/install-hotswap-jbr.sh first.")
+        }
+    }
 }
 
 fabricApi {

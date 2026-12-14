@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-14 22:10:53 UTC
+**Last modified** 2026-12-14 22:23:32 UTC
 
 # Development journal
 
@@ -8,6 +8,27 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-14 22:23:32 UTC — Hotswap code changes into the dev client
+
+- The owner asked whether code changes reach a running dev client without a restart. They did not. `runClient` has no debugger. Under a debugger, the standard JDK 25 replaced a method body but rejected an added method. Wrote the [hotswap research report](research/hotswap-fabric-26-4-2026-12-14.md).
+- Fabric documents hotswapping only for IntelliJ, using JetBrains Runtime with `-XX:+AllowEnhancedClassRedefinition` and the Mixin Java agent. Followed that guidance for VS Code with a [new hotswap section](code-base-setup.md#hotswap-code-changes) in the setup guide.
+  - Added [scripts/install-hotswap-jbr.sh](../scripts/install-hotswap-jbr.sh). It pins JBR 25.0.5.1 b635.117 with JetBrains' SHA-512 checksums for both macOS architectures and installs it under the ignored `.gradle/jbr/`, following Rules 7 and 8.
+  - Added the Loom run `clientHotswap` (`./gradlew runClientHotswap`). It runs on that JBR with the flag, the Mixin agent from the Gradle cache and a non-suspending debugger on localhost 5005. Its VS Code launch entry is disabled, because VS Code's default JVM rejects the JBR-only flag.
+  - Locally added `java.debug.settings.hotCodeReplace: auto` and an **Attach to Minecraft Client (Hotswap)** entry under the ignored `.vscode/`. `./gradlew vscode` kept the attach entry and added a game test launch entry.
+- **Checks.**
+  - Verified the JBR archive checksum. Reran the installer through its checksum, extraction and cleanup path.
+  - On JBR, both a standalone client and `runClientHotswap` applied an added method and its removal through `jdb`. The Mixin agent logged each redefinition.
+  - The offline `build` passed with all five required game tests.
+- **Not verified.**
+  - The VS Code attach and automatic hot code replace were not exercised through the editor interface.
+  - The Intel macOS JBR build and resource reloading with F3+T and `/reload` are untested.
+- **Incident.** The owner's own `runClient` was running during testing. A Gradle init script meant to give my test client a separate folder had no effect, because Loom sets the working directory itself. For about a minute both clients shared `run/`.
+  - The owner's session log up to 22:21 UTC was rotated into `run/logs/2026-12-14-4.log.gz`. Its later output goes to a deleted file, so it is not saved on disk.
+  - `latest.log` and `debug.log` now contain test output, and my client rewrote `options.txt` on exit.
+  - The setup guide now says to run one client at a time.
+- The owner's open client was started from a shell on Java 26.0.1, not the documented JDK 25. It worked, but builds should still use JDK 25.
+- Rule 7 and 8 notes. The Mixin agent JAR comes from `~/.gradle`, which is covered by the approved Gradle cache exception. Probe classes and logs stayed in the session's temporary scratch folder, and the probe game folder under `build/tmp/` was deleted.
 
 ## 2026-12-14 22:09:07 UTC — Require local project files and isolated setup
 

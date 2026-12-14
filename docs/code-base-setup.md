@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-14 22:05:10 UTC
+**Last modified** 2026-12-14 22:23:32 UTC
 
 # Codebase setup
 
@@ -45,6 +45,7 @@ To reproduce the setup on a fresh checkout, follow these steps.
 1. Install the Java extension pack in the active profile and let the Gradle project import finish.
 2. In **Settings → Workspace**, set `java.compile.nullAnalysis.mode` to `automatic`. See the [Happy Ghast passenger example](research/java-null-analysis-2026-12-14.md) for what the check catches.
 3. Run `./gradlew vscode` to generate launch configurations. In **Run and Debug**, select **Minecraft Client** or **Minecraft Server** and press **F5**.
+4. For hotswapping, set `java.debug.settings.hotCodeReplace` to `auto` in the workspace settings. Add the attach configuration from [Hotswap code changes](#hotswap-code-changes) to `.vscode/launch.json`.
 
 Git ignores `.vscode/` and `run/`. Each checkout has its own editor settings, launch files, server properties and EULA choice. See the [extension check](research/vscode-fabric-26-4-2026-12-14.md) for the components included in the pack.
 
@@ -64,11 +65,46 @@ Git ignores `.vscode/` and `run/`. Each checkout has its own editor settings, la
 | `./gradlew runClient` | Launch the development client. Look for both initialization messages in `run/logs/latest.log`. |
 | `./gradlew runServer` | Launch a dedicated development server. The first run stops for the Minecraft EULA. Review `run/eula.txt` before deciding whether to accept it. |
 | `./gradlew runClient --debug-jvm` | Suspend startup for a Java debugger on localhost port 5005. Attach from the IDE. |
+| `./scripts/install-hotswap-jbr.sh` | Install the pinned JetBrains Runtime into `.gradle/jbr/` for hotswapping. Run once per checkout. |
+| `./gradlew runClientHotswap` | Launch the development client on JetBrains Runtime with the debugger port open. See [Hotswap code changes](#hotswap-code-changes). |
 | `./gradlew tasks --all` | List available Gradle and Loom tasks. |
 
 The current installable artifact is `build/libs/superhappyghast-0.1.0-SNAPSHOT.jar`. Install it alongside Fabric API for 26.4 on a Fabric Loader installation. The `-sources.jar` and `-javadoc.jar` are for development. Each build also generates or reuses `build/docs/javadoc/index.html`. The development client and server use `run/` for local game data.
 
 A local development client can log HTTP 401 responses for profile, Realms and signaling services. Check for `Super Happy Ghast initialized` and `Super Happy Ghast client initialized` to verify local startup. These messages do not verify online play.
+
+Run one development client at a time. Every client task uses `run/`, so a second client rotates the first one's `latest.log`, writes to the same `debug.log` and rewrites `options.txt` when it exits.
+
+## Hotswap code changes
+
+`./gradlew runClient` has no debugger attached, so code changes need a restart. Use the hotswap client to apply changes to the running game instead. It follows [Fabric's hotswapping guidance](https://docs.fabricmc.net/develop/getting-started/intellij-idea/launching-the-game) with a project-local [JetBrains Runtime](https://github.com/JetBrains/JetBrainsRuntime). See the [hotswap research](research/hotswap-fabric-26-4-2026-12-14.md) for test results.
+
+1. Run `./scripts/install-hotswap-jbr.sh` once per checkout. It downloads JBR 25.0.5.1 (b635.117), verifies its SHA-512 checksum and installs it under `.gradle/jbr/`. It does not change any global settings. On platforms other than macOS, install JBR inside the project and pass `-Photswap_jbr_home=<Java home>` to Gradle.
+2. Close any other development client. Then run `./gradlew runClientHotswap` in a terminal. The game starts on JBR with `-XX:+AllowEnhancedClassRedefinition`, the Mixin hotswap agent and a debugger port on localhost 5005. It does not wait for a debugger.
+3. In VS Code, select **Attach to Minecraft Client (Hotswap)** in **Run and Debug** and press **F5**. Save a Java file. With `java.debug.settings.hotCodeReplace` set to `auto`, VS Code compiles the change and replaces the class in the running game.
+
+Add this entry to the `configurations` list in `.vscode/launch.json`. `./gradlew vscode` keeps entries with other names.
+
+```json
+{
+    "type": "java",
+    "name": "Attach to Minecraft Client (Hotswap)",
+    "request": "attach",
+    "hostName": "localhost",
+    "port": 5005,
+    "projectName": "superhappyghast"
+}
+```
+
+| Change | What to do |
+| --- | --- |
+| Method bodies, including event lambdas | Save. The new code runs the next time the method is called. |
+| Added or removed methods and fields, or changed signatures | Save. JBR applies these changes. The standard JDK rejects them. |
+| Code that already ran, such as registrations in `onInitializeClient` | Restart the client. Hotswapping does not run initializers again. |
+| Files under `assets/` | Run `./gradlew processClientResources`, then press F3+T in game. Not yet verified. |
+| Files under `data/` | Run `./gradlew processResources`, then use `/reload` in a world. Not yet verified. |
+
+If VS Code reports that hot code replace failed, restart `runClientHotswap`. The debugger port only accepts local connections. Fabric recommends IntelliJ IDEA for mod development. Its run configurations can use the same JBR and options.
 
 ## Verify the pilot key
 
@@ -86,7 +122,8 @@ To change the key, find **Shoot Happy Ghast Fireball** under **Controls → Key 
 - [fabric.mod.json](../src/main/resources/fabric.mod.json) declares the mod ID `superhappyghast`, entry points and dependencies. Gradle fills in versions during resource processing.
 - [Client resources](../src/client/resources/) hold assets such as the English translation file.
 - [Tests](../src/test/java/) check that Fabric discovers the mod, Minecraft and Fabric API. [Game tests](../src/gametest/java/) exercise front-seat changes, targeting, duplicate requests and the key binding. Their separate test mod stays out of the release JAR.
-- `build/`, `.gradle/`, `.vscode/` and `run/` are local outputs. Keep the wrapper scripts and JAR in version control.
+- [scripts/](../scripts/) holds developer tooling, such as the hotswap JBR installer.
+- `build/`, `.gradle/`, `.vscode/` and `run/` are local outputs. `.gradle/jbr/` holds the hotswap runtime. Keep the wrapper scripts and JAR in version control.
 - Keep Markdown and Mermaid source in Git. Generated sites and archives stay under `build/`. For manual exports, `javadoc/` at the repository root, `docs/javadoc/`, `docs/generated/` and `*-javadoc.jar` files are also ignored. `./gradlew clean` removes the Gradle outputs, including the optional UML preview. `genSources` generates local game sources only.
 
 ## Javadoc validation
