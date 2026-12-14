@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-14 22:23:32 UTC
+**Last modified** 2026-12-14 23:10:55 UTC
 
 # Development journal
 
@@ -8,6 +8,64 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-14 23:10:55 UTC — Enforce null checks in the Gradle build
+
+- The owner asked for null analysis to be activated. VS Code's analysis was already `automatic`. The owner chose to enforce it in Gradle and fail the build. Added Error Prone 2.54.0 with NullAway 0.14.4 through the `net.ltgt.errorprone` 5.2.0 and `net.ltgt.nullaway` 3.3.0 plugins, with versions in `gradle.properties`.
+- NullAway runs at ERROR in JSpecify mode, only on `@NullMarked` code. Error Prone's other checks are off. Documented the [choice and verification](research/nullaway-gradle-2026-12-14.md) and added a [Null checking](code-base-setup.md#null-checking) section to the setup guide.
+- **Bug found.** `GhastFireballs.aimPoint` returned `null` from a callback that Minecraft declares non-null. It now returns a miss result, as vanilla's `clip` does. Behaviour is unchanged. A game test gained an explicit null check, because NullAway does not understand `assertTrue(hit != null, …)`.
+- **Checks.**
+  - Temporary methods that dereference a `@Nullable` parameter failed `compileJava` and `compileClientJava`. Removing them restored the build.
+  - The full build passed on JDK 25 with JUnit, 7 game tests and DocLint. All four source sets also compiled on the shell's Java 26.0.1.
+  - The release JAR contains no checker classes.
+- The new dependencies are stored in the user-level Gradle cache, which the owner approved as an exception. The first build needs network access to fetch them. Calls into unannotated JDK and Fabric code remain unchecked.
+
+## 2026-12-14 23:02:34 UTC — Charge shots with a horse-style bar
+
+- The owner asked for a horse-style charge bar. Holding fires bigger, stronger fireballs, and spamming causes a delay with barely harmful shots. They asked to reuse the horse code where possible and to choose the design by OOP principles. Added [FR-2](requirement/functional-requirement.md#fr-2--charged-shot) and the [design report](research/charged-shot-design-2026-12-14.md). Updated the architecture notes, setup guide, README and agent guide.
+- **Design decision.** Vanilla cannot be reused directly:
+  - Its charge curve is private to `LocalPlayer` and reads only the jump key.
+  - `JumpableVehicleBar` requires a jumping mount.
+  - Making the Happy Ghast a jumping mount would take over the jump key it uses to fly up.
+
+  Added these classes instead:
+  - `charge.ChargeMeter`, the exact horse curve plus a cooldown, and `charge.ChargeIndicator`.
+  - `ChargeBar` on vanilla's `ContextualBar` with the jump bar sprites, and `ChargeBarHud` through Fabric's HUD registry.
+  - The `FireballStrength` value object, and the new `superhappyghast:charged_fireball` entity extending vanilla `Fireball` with a synced, scaled hitbox and renderer.
+- **Tuning.** These values are my choice, because the request gave no numbers:
+  - **Tap:** size 0.5, 1 impact damage, no explosion.
+  - **Full charge:** size 2, 12 damage, explosion power 3.
+  - **Cooldown:** 10 ticks, matching the horse's post-jump delay.
+  - Presses during the cooldown are ignored, a deliberate difference from the horse, which restarts the charge. That ignoring is what makes spamming slow and weak.
+- **Bug found.** The first client test lost a quick tap. `pressKey` presses and releases within one tick, and the meter only saw `isDown()`. A press queued during the tick now counts as held for that tick, so taps fire the weakest shot.
+- JUnit tests now run in `build/junit/`. Fabric Loader treats the working directory as the game folder, and the new tests had created `logs/` at the repository root, which I removed. The empty root `mods/` came from earlier test runs and was left in place.
+- Added `@NullMarked` package-info files to every mod package. VS Code's null-analysis warnings dropped to unannotated JDK and Fabric calls. Removed an unused import.
+- **Checks.**
+  - Ran 11 JUnit tests: the curve against vanilla's formula, peak and drain, cooldown, spam, a held key, a tap, cancelling and strength interpolation.
+  - Server game tests now total 7. They show an uncharged shot costing a husk at most 1.5 health, a full charge costing at least 10, and hitboxes matching size.
+  - The offline `build` passed with DocLint.
+  - The graphical client test passed. It covers a partial charge on the jump bar, a large rising shot at the peak, a tap ignored during the cooldown, and a small tapped shot at a block beyond reach. Screenshots confirmed the bar, the cooldown sprite, the shooting face, and sizes 0.5, 1 and 2 next to a vanilla fireball (size 1 matches).
+- **Open.**
+  - The server trusts the client's charge, as vanilla does for horse jumps, and does not enforce the cooldown.
+  - The charged fireball is a new entity type, so both sides need the mod.
+  - Remote multiplayer is untested.
+  - The shooting face shows after the shot, not while charging. Showing it during the charge would need a charging-state message to other players.
+
+## 2026-12-14 22:44:18 UTC — Fire from the mouth, aim along the view ray and show the shooting face
+
+- The owner reported that shots appeared to leave the rider's feet. They asked for three changes: shots from the ghast's mouth through its rigid-body transform, a shooting animation using the Ghast's shooting texture, and aim along a view ray instead of the crosshair selection. Updated [FR-1](requirement/functional-requirement.md#defined-requirements), the [architecture notes](architecture/overview.md#mouth-position), the setup guide's manual checks, the README and the agent guide.
+- **Bug found.** `LargeFireball`'s constructor snaps the projectile to the ghast's feet. The old code then called `setPos`, which moves only the current position, so the previous position stayed at the feet. Shots also started at the ghast's eye height, inside the body. The fix uses `snapTo` with the mouth position, which sets both positions.
+- **Mouth.** Added `HappyGhastMouth`. It derives the mouth from the vanilla model and texture and maps it through translation, body yaw, pitch, roll and scale. Pitch and roll stay zero until the renderer tilts the body. The mouth sits 0.879 blocks up and 2.0 forward, or 0.949 up and 1.875 forward with a harness, because the model shrinks a harnessed body.
+- **Aim.** The client now sends an empty request. The server casts the rider's view ray up to 128 blocks against projectile collision shapes, ignoring fluids and entities, and stops at unloaded chunks instead of loading them. The 128-block range is my choice, because the request named no limit. The owner can change `GhastFireballs.AIM_RANGE`.
+- **Shooting face.** Added the `ghast_shot` clientbound payload, sent to modded players tracking the ghast. Added a runtime texture that puts `ghast_shooting.png` in the top half of a square image to match the Happy Ghast's texture layout. It reloads with resource packs and ships no Mojang art. Added the project's first mixin, on `HappyGhastRenderer`, which uses Fabric render state data. The face shows for 10 ticks, matching how long a vanilla Ghast shows it while charging.
+- **Checks.**
+  - Rewrote the server game tests. They check the mouth for both harness states and a turned body, a ray hit 5.6 blocks away (beyond the 4.5-block reach), the look fallback, seat rules and duplicate requests.
+  - The first run failed because each test arena is enclosed in barriers about 8 blocks deep, which the long ray hits. Tests now take an internal short aim range or aim downward inside the arena.
+  - The offline `build` passed with all five required tests and DocLint.
+  - The opt-in graphical client test passed. It checks rising sky and block shots, and that the face turns on and expires. The shooting screenshot shows red eyes, an open mouth and the fireball leaving the lower front face.
+- **Not verified.** Remote multiplayer and resource packs that change `ghast_shooting.png` are untested.
+- **Compatibility.** The serverbound payload changed shape, so clients and servers must run the same mod version.
+- VS Code's null analysis flags unannotated payload and provider code, as with the existing classes. Gradle does not enforce these warnings.
 
 ## 2026-12-14 22:23:32 UTC — Hotswap code changes into the dev client
 

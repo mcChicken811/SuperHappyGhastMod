@@ -1,10 +1,10 @@
 **Created** 2026-12-14 20:19:26 UTC
 
-**Last modified** 2026-12-14 22:23:32 UTC
+**Last modified** 2026-12-14 23:10:55 UTC
 
 # SuperHappyGhastMod · Agent guide
 
-SuperHappyGhastMod targets **Minecraft Java 26.4 with Fabric**. The front rider presses **V** to shoot a fireball at the selected block or along their look direction. The server checks the seat and computes aim. Performance targets remain open. See [codebase setup](code-base-setup.md) to build and run the mod. To apply code changes without restarting the game, use [`runClientHotswap`](code-base-setup.md#hotswap-code-changes). The owner approved the Homebrew JDK, the user-level Gradle cache and the user-profile VS Code extensions as exceptions to the local-files and isolated-setup rules. See the [journal](journal.md) for details.
+SuperHappyGhastMod targets **Minecraft Java 26.4 with Fabric**. The front rider holds **V** to charge a horse-style bar and releases it to shoot a fireball from the ghast's mouth. Its size and damage grow with the charge. It aims at the first block along the rider's view, or along the look direction when there is none, and the ghast briefly shows the Ghast's shooting face. The server checks the seat and computes the mouth position and aim. Performance targets remain open. See [codebase setup](code-base-setup.md) to build and run the mod. To apply code changes without restarting the game, use [`runClientHotswap`](code-base-setup.md#hotswap-code-changes). The owner approved the Homebrew JDK, the user-level Gradle cache and the user-profile VS Code extensions as exceptions to the local-files and isolated-setup rules. See the [journal](journal.md) for details.
 
 ## Documentation index
 
@@ -19,11 +19,13 @@ Start with the rules and the latest journal entry before making changes.
 | [Fabric version research](research/fabric-minecraft-versions-2026-12-14.md) | December 2026 activity, downloads and the rationale for 26.4. |
 | [VS Code extension check](research/vscode-fabric-26-4-2026-12-14.md) | Java, Gradle and debugger support for Fabric 26.4. |
 | [Java null analysis](research/java-null-analysis-2026-12-14.md) | VS Code null checks and a Happy Ghast passenger example. |
+| [NullAway in Gradle](research/nullaway-gradle-2026-12-14.md) | Build-time null checking that fails compilation, with versions and limits. |
 | [Minecraft mappings](research/fabric-26-4-mappings-2026-12-14.md) | Why 26.4 needs no mapping files and how to browse game sources. |
-| [Architecture](architecture/overview.md) | Fabric startup, key registration and server-side targeting. |
+| [Architecture](architecture/overview.md) | Fabric startup, networking, the mouth transform, targeting and the shooting face. |
 | [Javadoc and class diagrams](research/javadoc-class-diagrams-2026-12-14.md) | Tool comparison and the original Javadoc build experiment. |
 | [UMLDoclet evaluation](research/umldoclet-2026-12-14.md) | Generate detailed local class and package diagrams on demand. |
 | [Hotswap research](research/hotswap-fabric-26-4-2026-12-14.md) | Live code changes in the dev client, standard JDK versus JetBrains Runtime. |
+| [Charged shot design](research/charged-shot-design-2026-12-14.md) | Why the charge reuses the horse's bar this way, with the class design and tuning. |
 | [Codebase setup](code-base-setup.md) | Tool versions, project layout, build, test, debug and hotswap commands. |
 | [README](../README.md) | Repository entry point. |
 | [Introduction](introduction.md) | This guide and index. |

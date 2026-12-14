@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-14 22:23:32 UTC
+**Last modified** 2026-12-14 23:10:55 UTC
 
 # Codebase setup
 
@@ -16,6 +16,7 @@ On December 14, 2026, the project owner selected **Minecraft Java Edition 26.4 w
 | Fabric Loom | 1.19.7 | `loom_version` |
 | Gradle | 9.8.2 | [Wrapper configuration](../gradle/wrapper/gradle-wrapper.properties) |
 | Java | JDK 25 | [build.gradle](../build.gradle) targets Java 25 bytecode |
+| Error Prone and NullAway | 2.54.0 and 0.14.4 | `errorprone_version` and `nullaway_version`, with their plugin versions |
 
 The build follows [Fabric's setup guide](https://docs.fabricmc.net/develop/getting-started/creating-a-project), [26.4 release guidance](https://fabricmc.net/2026/12/08/264.html) and [26.4 example project](https://github.com/FabricMC/fabric-example-mod/tree/26.4). It uses a stable Loom patch and the example's Gradle wrapper version. Minecraft 26.4 ships unobfuscated, so the build uses `net.fabricmc.fabric-loom` and ordinary `implementation` dependencies without a mappings step.
 
@@ -38,7 +39,7 @@ Check the launcher and daemon JVMs in the version output. In the IDE, open the r
 
 ## VS Code
 
-The development Mac has Microsoft's [Extension Pack for Java](https://marketplace.visualstudio.com/items?itemName=vscjava.vscode-java-pack) 0.31.2 installed. The project owner enabled **automatic null analysis** in this workspace. VS Code uses it to flag potential null dereferences. Gradle and the running game do not enforce these editor checks.
+The development Mac has Microsoft's [Extension Pack for Java](https://marketplace.visualstudio.com/items?itemName=vscjava.vscode-java-pack) 0.31.2 installed. The project owner enabled **automatic null analysis** in this workspace. VS Code uses it to flag potential null dereferences as you type. Gradle enforces null safety separately with NullAway (see [Null checking](#null-checking)). The two checkers can word problems differently, so trust the Gradle build when they disagree.
 
 To reproduce the setup on a fresh checkout, follow these steps.
 
@@ -110,21 +111,32 @@ If VS Code reports that hot code replace failed, restart `runClientHotswap`. The
 
 Use a disposable world because vanilla large fireballs can damage nearby entities and terrain. For multiplayer, install the mod and Fabric API on both sides. The client skips shot requests if the server does not support them.
 
-1. Take the front seat of a Happy Ghast. Look up at empty sky and hold **V**. Expect one fireball to travel in your look direction.
-2. Release **V**. Look horizontally at a nearby block at rider eye level. When the selection outline appears, press **V** again. The shot should rise from the ghast's eyes toward the selected point.
-3. With a second player, check that only the front rider can fire. Have the front rider dismount and verify that the rider who takes the front seat can now fire.
+1. Take the front seat of a Happy Ghast. The experience bar becomes the jump bar. Look up at empty sky, hold **V** for half a second and release. Expect the bar to fill, then turn into the cooldown bar, and one large fireball to travel in your look direction. Holding longer makes the bar drain slightly before you release.
+2. Tap **V** quickly several times. Taps during the cooldown do nothing. The shots that do fire are small and barely harmful.
+3. Look horizontally at a block about 10 blocks away at rider eye level. It can be beyond the selection outline's reach. Press **V** again. The shot should leave the ghast's mouth and rise toward that point. The ghast should show red eyes and an open mouth for half a second, as seen from another player or in front third-person view (F5).
+4. With a second player, check that only the front rider can fire. Have the front rider dismount and verify that the rider who takes the front seat can now fire.
 
-To change the key, find **Shoot Happy Ghast Fireball** under **Controls → Key Binds → Gameplay**. The [client game test](../src/gametest/java/io/github/mcchicken811/superhappyghast/FireballKeyGameTest.java) exercises the first two steps with the default binding. The [server game tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFireballsGameTest.java) use simulated riders for the seat change.
+To change the key, find **Shoot Happy Ghast Fireball** under **Controls → Key Binds → Gameplay**. The [client game test](../src/gametest/java/io/github/mcchicken811/superhappyghast/FireballKeyGameTest.java) exercises the first two steps with the default binding. It checks the charge bar, the cooldown and the shooting face. It saves screenshots under `build/run/clientGameTest/screenshots/`: idle, charging and shooting views, plus a size comparison of charged and vanilla fireballs. The [server game tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFireballsGameTest.java) use simulated riders for the seat change, the mouth position and the view ray. Barriers enclose each server test about 10 blocks across, so those tests use a short aim range or aim at a block inside the arena.
 
 ## Project layout
 
-- [Shared Java](../src/main/java/) contains `SuperHappyGhast`, the initializer for both environments. [Client Java](../src/client/java/) contains `SuperHappyGhastClient`. Keep client-only imports in that source set.
+- [Shared Java](../src/main/java/) contains `SuperHappyGhast`, the initializer for both environments, plus the payloads, firing logic, mouth transform and charged fireball. Its `charge` package holds the reusable charge meter. [Client Java](../src/client/java/) contains `SuperHappyGhastClient`, the charge bar, the fireball renderer, the shooting face and the renderer mixin. Each package is `@NullMarked`, so types are non-null unless annotated `@Nullable`. Keep client-only imports in that source set.
+- [superhappyghast.client.mixins.json](../src/client/resources/superhappyghast.client.mixins.json) lists the client mixins. `fabric.mod.json` loads it on the client only.
 - [fabric.mod.json](../src/main/resources/fabric.mod.json) declares the mod ID `superhappyghast`, entry points and dependencies. Gradle fills in versions during resource processing.
 - [Client resources](../src/client/resources/) hold assets such as the English translation file.
-- [Tests](../src/test/java/) check that Fabric discovers the mod, Minecraft and Fabric API. [Game tests](../src/gametest/java/) exercise front-seat changes, targeting, duplicate requests and the key binding. Their separate test mod stays out of the release JAR.
+- [Tests](../src/test/java/) check that Fabric discovers the mod, Minecraft and Fabric API, and cover the charge meter and fireball strengths. [Game tests](../src/gametest/java/) exercise front-seat changes, the mouth position, view-ray targeting, duplicate requests, the key binding and the shooting face. Their separate test mod stays out of the release JAR.
 - [scripts/](../scripts/) holds developer tooling, such as the hotswap JBR installer.
 - `build/`, `.gradle/`, `.vscode/` and `run/` are local outputs. `.gradle/jbr/` holds the hotswap runtime. Keep the wrapper scripts and JAR in version control.
 - Keep Markdown and Mermaid source in Git. Generated sites and archives stay under `build/`. For manual exports, `javadoc/` at the repository root, `docs/javadoc/`, `docs/generated/` and `*-javadoc.jar` files are also ignored. `./gradlew clean` removes the Gradle outputs, including the optional UML preview. `genSources` generates local game sources only.
+
+## Null checking
+
+Every Java compile runs [NullAway](research/nullaway-gradle-2026-12-14.md) through Error Prone and fails on likely null bugs. It checks code in `@NullMarked` packages, which covers all mod and test packages, using JSpecify rules. Calls into unannotated libraries are not checked, and Error Prone's other checks are off.
+
+- **New packages.** Add a `package-info.java` annotated `@NullMarked` to each new package, or NullAway will skip it.
+- **Nullable values.** Mark a value that may be missing `@Nullable` (from `org.jspecify.annotations`). Check it before use.
+- **Test assertions.** NullAway does not know that a failed assertion stops the test. Use an `if (value == null)` check that throws before dereferencing.
+- **Requirements.** Error Prone requires JDK 21 or newer to run javac. The plugin forks javac with the flags it needs. Builds pass on JDK 25 and 26.
 
 ## Javadoc validation
 

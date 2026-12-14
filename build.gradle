@@ -1,5 +1,7 @@
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'net.ltgt.errorprone' version "${errorprone_plugin_version}"
+    id 'net.ltgt.nullaway' version "${nullaway_plugin_version}"
 }
 
 loom {
@@ -63,6 +65,20 @@ dependencies {
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+    errorprone "com.google.errorprone:error_prone_core:${project.errorprone_version}"
+    errorprone "com.uber.nullaway:nullaway:${project.nullaway_version}"
+}
+
+// Fail compilation on likely null bugs in @NullMarked code. Calls into unannotated libraries are not checked.
+nullaway {
+    onlyNullMarked = true
+    jspecifyMode = true
+    error()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // Run NullAway only. The plugin forks javac with the JVM flags Error Prone needs.
+    options.errorprone.disableAllChecks = true
 }
 
 processResources {
@@ -101,4 +117,7 @@ tasks.withType(JavaCompile).configureEach {
 
 test {
     useJUnitPlatform()
+    // Fabric Loader uses the working directory as the game directory. Keep its logs and folders under build/.
+    workingDir = layout.buildDirectory.dir('junit').get().asFile
+    doFirst { workingDir.mkdirs() }
 }

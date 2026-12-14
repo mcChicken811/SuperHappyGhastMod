@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-14 21:23:35 UTC
+**Last modified** 2026-12-14 23:02:34 UTC
 
 # Fabric startup and fireballs
 
@@ -14,16 +14,48 @@ sequenceDiagram
     participant Net as Fabric Networking
     participant Keys as Key bindings
     Loader->>Shared: onInitialize()
-    Shared->>Net: Register shoot_fireball payload and server receiver
+    Shared->>Shared: Register the charged_fireball entity type
+    Shared->>Net: Register shoot_fireball (to server) and ghast_shot (to clients) payloads
     opt Game client only
         Loader->>Client: onInitializeClient()
+        Client->>Client: Register the charged fireball renderer
         Client->>Keys: Register Shoot Happy Ghast Fireball and end tick listener
+        Client->>Client: Replace the HUD info bar with the charge bar while piloting
+        Client->>Net: Register the ghast_shot receiver
+        Client->>Client: Register the shooting-face texture when the client starts
     end
 ```
 
+Only the game client applies the [client mixin config](../../src/client/resources/superhappyghast.client.mixins.json). Its one mixin changes `HappyGhastRenderer`'s texture.
+
 ## Firing a shot
 
-The front rider's client sends a single flag describing whether the crosshair selected a block. The server checks the current first passenger, ignores duplicate requests for that ghast in the same tick and traces any requested block from the rider's eyes using their interaction reach. It aims from the ghast's eyes at the hit point or uses the rider's look vector on a miss. The ghast owns the vanilla fireball, so its passengers are excluded from the initial collision check. A nearby explosion can still cause damage.
+Each tick the front rider's client feeds the key's state to a `ChargeMeter`. On release it sends the charge as a power from 0 to 100. The server checks the current first passenger and ignores duplicate requests for that ghast in the same tick. It then casts a ray from the rider's eyes along their view, up to 128 blocks. The ray stops at blocks that would stop a projectile, and at unloaded chunks so it never loads them. The server spawns a `ChargedFireball` whose `FireballStrength` comes from the charge. It starts at the ghast's mouth and aims at the hit point, or along the rider's look vector on a miss. The ghast owns the vanilla fireball, so its passengers are excluded from the initial collision check. A nearby explosion can still cause damage.
+
+After a shot, the server sends `ghast_shot` with the ghast's ID to modded players tracking it. Each client shows the ghast's shooting face for 10 ticks.
+
+### Charged shots
+
+The charge reuses vanilla's horse jump design without pretending the ghast is a jumping mount. The [design report](../research/charged-shot-design-2026-12-14.md) explains the choice and includes a class diagram.
+
+- `charge.ChargeMeter` reproduces the horse curve and adds a cooldown. It implements `charge.ChargeIndicator`. Both are plain Java in the shared source set, and JUnit tests cover them.
+- `client.ChargeBar` implements vanilla's `ContextualBar` with the jump bar sprites. `client.ChargeBarHud` replaces Fabric's `INFO_BAR` and `INFO_BAR_FOREGROUND` elements. It shows the bar when a supplier returns an indicator.
+- `ChargedFireball` extends vanilla `Fireball`. It syncs its size to clients, scales its hitbox, and applies the impact damage and explosion power from its `FireballStrength`. `client.ChargedFireballRenderer` draws it like a vanilla large fireball, scaled by size.
+
+### Mouth position
+
+[HappyGhastMouth](../../src/main/java/io/github/mcchicken811/superhappyghast/HappyGhastMouth.java) treats the ghast as a rigid body. The mouth has a fixed position in the body frame, taken from the vanilla model and texture. The textures centre the mouth on the front face, 4.5 model pixels below the body's middle. `bodyToWorld` builds the transform: translate to the entity, turn by body yaw, then pitch and roll, then scale.
+
+| Ghast | Mouth relative to the feet, facing forward |
+| --- | --- |
+| No harness | 0.879 blocks up, 2.0 forward |
+| Harness (the model shrinks the body to 93.75%) | 0.949 blocks up, 1.875 forward |
+
+The client draws the body upright, so pitch and roll are currently zero. If the mod later tilts or rolls the rendered ghast, set the same angles in `bodyToWorld` so shots still leave the mouth.
+
+### Shooting face
+
+The Ghast's `ghast_shooting.png` and the Happy Ghast's texture share one body layout. The Happy Ghast's texture is twice as tall, with the body in the top half. [HappyGhastShootingFace](../../src/client/java/io/github/mcchicken811/superhappyghast/client/HappyGhastShootingFace.java) builds `superhappyghast:textures/entity/happy_ghast_shooting.png` by copying the Ghast texture into the top half of a square image. The texture manager rebuilds it on every resource reload, so it follows resource packs, and the mod ships no Mojang art. [HappyGhastRendererMixin](../../src/client/java/io/github/mcchicken811/superhappyghast/client/mixin/HappyGhastRendererMixin.java) records the shooting state on Fabric's render state data and returns the generated texture for adult ghasts while it is set.
 
 Place gameplay logic that must work on a dedicated server in `src/main/java`. Keep references to client-only Minecraft classes in `src/client/java`. Client code can use shared classes. Shared code must remain loadable without client classes.
 

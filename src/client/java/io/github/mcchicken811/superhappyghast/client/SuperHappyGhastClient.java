@@ -3,45 +3,76 @@ package io.github.mcchicken811.superhappyghast.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mcchicken811.superhappyghast.ShootFireballPayload;
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
+import io.github.mcchicken811.superhappyghast.SuperHappyGhastEntities;
+import io.github.mcchicken811.superhappyghast.charge.ChargeIndicator;
+import io.github.mcchicken811.superhappyghast.charge.ChargeMeter;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingContext;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.world.phys.HitResult;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Client-only entry point loaded after {@link SuperHappyGhast}.
  * Fabric skips this class on a dedicated server.
  */
 public final class SuperHappyGhastClient implements ClientModInitializer {
-    private boolean shootHeld;
+    // Client thread only. Shared by every Happy Ghast the player pilots.
+    private static final ChargeMeter SHOT_CHARGE = new ChargeMeter();
 
     /** Creates the client entry point for Fabric Loader. */
     public SuperHappyGhastClient() {}
 
-    /** Registers a rebindable in-game action for the front seat. */
+    /**
+     * Returns the pilot's shot charge while the player can fire, for display.
+     *
+     * @param client the game client
+     * @return the charge, or null when the player is not piloting a Happy Ghast on a supporting server
+     */
+    public static @Nullable ChargeIndicator pilotCharge(Minecraft client) {
+        return canFire(client) ? SHOT_CHARGE : null;
+    }
+
+    /**
+     * Registers the charged fireball's renderer, the rebindable shoot action with its charge bar, and the ghast's
+     * shooting face.
+     */
     @Override
     public void onInitializeClient() {
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, SuperHappyGhastEntities.CHARGED_FIREBALL,
+                ChargedFireballRenderer::new);
         KeyMapping shoot = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.superhappyghast.shoot_fireball", InputConstants.KEY_V, KeyMapping.Category.GAMEPLAY),
                 KeyMappingContext.IN_GAME);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            // Drain keyboard repeats and clicks made while riding in another seat.
-            boolean wasHeld = shootHeld;
-            shootHeld = shoot.isDown();
+            // A press and release within one tick leaves only a queued click. Count it as held for this tick,
+            // so the meter releases an empty charge on the next tick instead of missing the tap.
+            boolean pressed = false;
             while (shoot.consumeClick()) {
-                if (wasHeld || client.gui.screen() != null || client.isPaused() || client.player == null
-                        || ShootFireballPayload.frontSeatMount(client.player) == null
-                        || !ClientPlayNetworking.canSend(ShootFireballPayload.TYPE)) {
-                    continue;
-                }
-                wasHeld = true;
-                HitResult hit = client.hitResult;
-                ClientPlayNetworking.send(new ShootFireballPayload(hit != null && hit.getType() == HitResult.Type.BLOCK));
+                pressed = true;
+            }
+            if (canFire(client) && client.gui.screen() == null && !client.isPaused()) {
+                SHOT_CHARGE.tick(shoot.isDown() || pressed)
+                        .ifPresent(charge -> ClientPlayNetworking.send(ShootFireballPayload.ofCharge(charge)));
+            } else {
+                // Opening a screen or leaving the seat drops the charge instead of firing it.
+                SHOT_CHARGE.cancel();
+                SHOT_CHARGE.tick(false);
             }
         });
+        ChargeBarHud.register(() -> pilotCharge(Minecraft.getInstance()));
+        HappyGhastShootingFace.register();
         SuperHappyGhast.LOGGER.info("Super Happy Ghast client initialized");
+    }
+
+    private static boolean canFire(Minecraft client) {
+        var player = client.player;
+        return player != null && ShootFireballPayload.frontSeatMount(player) != null
+                && ClientPlayNetworking.canSend(ShootFireballPayload.TYPE);
     }
 }

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:45:04 UTC
 
-**Last modified** 2026-12-14 20:46:38 UTC
+**Last modified** 2026-12-14 23:10:55 UTC
 
 # Java null analysis in VS Code for Minecraft 26.4
 
@@ -37,4 +37,4 @@ The installed Red Hat Java extension (1.59.0) recognizes JSpecify. Minecraft's l
 
 In VS Code Settings, select **Workspace** and search for `java.compile.nullAnalysis.mode`. [Red Hat's extension documentation](https://github.com/redhat-developer/vscode-java/blob/main/README.md) lists three modes. The default `interactive` asks when it detects annotations. Use `automatic` to enable the checks when available or `disabled` to opt out.
 
-The setting affects Java diagnostics in VS Code. It does not add runtime checks or configure Gradle to enforce those diagnostics. Incomplete annotations can leave gaps or produce warnings that need review. Keep testing both occupied and unoccupied mounts when implementing riding logic.
+The setting affects Java diagnostics in VS Code. It does not add runtime checks. Since 23:10 UTC the Gradle build enforces null safety separately with NullAway, as described in the [NullAway report](nullaway-gradle-2026-12-14.md). Incomplete annotations can leave gaps or produce warnings that need review. Keep testing both occupied and unoccupied mounts when implementing riding logic.

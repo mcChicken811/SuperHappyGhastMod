@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-14 21:23:35 UTC
+**Last modified** 2026-12-14 23:02:34 UTC
 
 # Functional requirements
 
@@ -13,10 +13,20 @@ and the observable result that confirms it works. Link any associated
 
 ### FR-1 — Front-seat fireball
 
-- A player in the front seat of a Happy Ghast can press **Shoot Happy Ghast Fireball** (default **V**, rebindable under Gameplay) to fire one vanilla large fireball from the ghast. Holding the key does not repeat the action.
-- A selected block directs the shot from the ghast's eyes toward the point where the rider's crosshair meets the block. Selection uses the player's normal block interaction reach.
-- If the crosshair selects an entity, points into empty space or the server finds no block along the aim line, the shot follows the rider's yaw and pitch.
+- A player in the front seat of a Happy Ghast can press and release **Shoot Happy Ghast Fireball** (default **V**, rebindable under Gameplay) to fire one explosive fireball from the ghast. Its size and harm depend on the charge ([FR-2](#fr-2--charged-shot)). Holding the key never fires more than once.
+- The shot starts at the centre of the ghast's mouth. The mouth is a fixed point in the ghast's body frame, carried through the ghast's position, rotation and scale. A turned ghast therefore still fires from its mouth.
+- When the rider fires, the server casts a ray from the rider's eyes along their view, up to 128 blocks. The shot flies from the mouth toward the first point where the ray meets a block that would stop a projectile. Entities and fluids do not stop the ray, and it ends at unloaded chunks.
+- If the ray meets no block, the shot follows the rider's yaw and pitch.
 - Players on foot or in other seats cannot fire. When the first rider dismounts, the new front rider can fire. A dismounted rider's delayed request must have no effect.
-- The server owns spawning and validates the seat. A successful shot plays the ghast shooting sound and uses vanilla fireball collision and explosion behavior.
+- The server owns spawning and validates the seat. A successful shot plays the ghast shooting sound and collides and explodes like a vanilla fireball.
+- For half a second (10 ticks) after a shot, every player with the mod who can see the ghast sees its shooting face. The face is the vanilla Ghast's shooting texture, with red eyes and an open mouth. Players without the mod see the normal face.
 
-See the [test commands](../code-base-setup.md#commands) for automated coverage.
+### FR-2 — Charged shot
+
+- While the pilot holds the shoot key, a charge bar replaces the experience bar, as the jump bar does on a horse. The charge rises a tenth per tick and is full after 10 ticks (half a second). Holding longer makes it drain toward 80%.
+- Releasing the key fires at the current charge. With no charge, the shot is half the vanilla size, deals 1 impact damage and does not explode. At full charge it is twice the vanilla size, deals 12 impact damage and explodes with power 3. Charges in between scale linearly.
+- After each shot the bar shows the cooldown sprite for 10 ticks. Presses during the cooldown are ignored, so tapping repeatedly fires only small shots about every half second.
+- Opening a screen, pausing or leaving the front seat drops the charge without firing.
+- When the server has waypoints, the locator bar shows instead of the charge bar except while charging or cooling down, as vanilla does for a horse.
+
+See the [test commands](../code-base-setup.md#commands) for automated coverage and the [design report](../research/charged-shot-design-2026-12-14.md) for the rationale.

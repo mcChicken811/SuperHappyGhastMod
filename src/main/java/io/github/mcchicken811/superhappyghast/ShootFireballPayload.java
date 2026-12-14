@@ -12,18 +12,40 @@ import org.jspecify.annotations.Nullable;
 /**
  * Requests one shot. The server determines the mount, origin and aim from the rider.
  *
- * @param aimingAtBlock whether the crosshair picked a block instead of an entity or empty space
+ * @param power the released charge from 0 to {@value #MAX_POWER}, as a horse sends its jump power
  */
-public record ShootFireballPayload(boolean aimingAtBlock) implements CustomPacketPayload {
+public record ShootFireballPayload(int power) implements CustomPacketPayload {
     /** Channel advertised by servers supporting pilot fireballs. */
     public static final Type<ShootFireballPayload> TYPE =
             new Type<>(Identifier.fromNamespaceAndPath(SuperHappyGhast.MOD_ID, "shoot_fireball"));
 
+    /** Power of a fully charged shot. */
+    public static final int MAX_POWER = 100;
+
     static void register() {
         PayloadTypeRegistry.serverboundPlay().register(TYPE,
-                ByteBufCodecs.BOOL.map(ShootFireballPayload::new, ShootFireballPayload::aimingAtBlock));
+                ByteBufCodecs.VAR_INT.map(ShootFireballPayload::new, ShootFireballPayload::power));
         ServerPlayNetworking.registerGlobalReceiver(TYPE, (request, context) ->
-                GhastFireballs.fire(context.player(), request.aimingAtBlock()));
+                GhastFireballs.fire(context.player(), request.charge()));
+    }
+
+    /**
+     * Converts a released charge into a request, rounding down as vanilla does for horse jumps.
+     *
+     * @param charge the released charge from 0 to 1
+     * @return the request
+     */
+    public static ShootFireballPayload ofCharge(double charge) {
+        return new ShootFireballPayload((int) Math.floor(Math.clamp(charge, 0.0, 1.0) * MAX_POWER));
+    }
+
+    /**
+     * Returns the charge, clamped because the value comes from the client.
+     *
+     * @return the charge from 0 to 1
+     */
+    public float charge() {
+        return Math.clamp(power, 0, MAX_POWER) / (float) MAX_POWER;
     }
 
     /**

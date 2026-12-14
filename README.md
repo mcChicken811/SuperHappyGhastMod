@@ -1,13 +1,17 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-14 22:05:10 UTC
+**Last modified** 2026-12-14 23:02:34 UTC
 
 # SuperHappyGhastMod
 
-Ride in the front seat of a Happy Ghast and press **V** to fire a vanilla large fireball. Release the key before firing again. Rebind **Shoot Happy Ghast Fireball** under **Controls → Key Binds → Gameplay**.
+Ride in the front seat of a Happy Ghast, hold **V** to charge and release to fire. Rebind **Shoot Happy Ghast Fireball** under **Controls → Key Binds → Gameplay**.
 
-- If your crosshair selects a block within normal interaction reach, the ghast aims at the point you selected.
-- Otherwise, the fireball travels in the direction you face. This also applies when you aim at an entity or a distant block.
+- The charge bar works like a horse's jump bar. It fills in half a second, drains slightly if you keep holding, and needs half a second to recover after each shot.
+- A full charge fires a fireball twice the vanilla size that hits much harder. A quick tap fires a small one that barely hurts.
+
+- The fireball leaves the ghast's mouth, which briefly shows the Ghast's red-eyed shooting face.
+- If a block lies along your view within 128 blocks, the ghast aims at the point where your view meets it.
+- Otherwise, the fireball travels in the direction you face. Entities and water do not block the aim.
 
 Fireballs can cause explosion and fire damage, including to nearby riders.
 
