@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-14 20:50:31 UTC
+**Last modified** 2026-12-14 21:00:24 UTC
 
 # Development journal
 
@@ -8,6 +8,17 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-14 21:00:24 UTC — Generate Javadoc on every build
+
+- Enabled `withJavadocJar()` and included the preceding Javadoc research report. Gradle now builds HTML and a separate documentation archive, reusing unchanged outputs.
+- Ran `./gradlew --offline clean build` on JDK 25. Verified the index and shared initializer page against the JAR and checked the Fabric test result. Four missing documentation warnings remain. Client coverage follows separately.
+
+## 2026-12-14 20:56 UTC — Evaluate Javadoc and class diagrams
+
+- Added the [research report](research/javadoc-class-diagrams-2026-12-14.md) with a Mermaid diagram of the current initializers. Linked the report from the setup guide and introduction.
+- The default Javadoc task covered only shared code and logged four warnings. A temporary Gradle script added client sources and their compile classpath. Verified both pages in the generated HTML and Javadoc JAR. The combined task logged six documentation warnings. The tracked build remains unchanged.
+- Checked the diagram against source and compiled dependencies. The initial `jdeps` run could not resolve Fabric interfaces until the Loader JAR was on the classpath. Its multi-release format required `--multi-release 25`. Confirmed local Mermaid support. No third-party tools were installed.
 
 ## 2026-12-14 20:50 UTC — Verify Minecraft 26.4 naming and source navigation
 

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-14 20:50:31 UTC
+**Last modified** 2026-12-14 21:00:24 UTC
 
 # Codebase setup
 
@@ -54,7 +54,8 @@ Git ignores `.vscode/` and `run/`. Each checkout has its own editor settings, la
 | --- | --- |
 | `./gradlew classes clientClasses` | Compile shared and client sources and process resources. |
 | `./gradlew test` | Run [Fabric Loader JUnit tests](https://docs.fabricmc.net/develop/automatic-testing). Open `build/reports/tests/test/index.html` for results. |
-| `./gradlew clean build` | Rebuild from scratch, run checks and package the mod and its sources in `build/libs/`. |
+| `./gradlew javadoc` | Generate shared API docs in `build/docs/javadoc/index.html`. See the [class diagram and combined Javadoc experiment](research/javadoc-class-diagrams-2026-12-14.md) for client coverage. |
+| `./gradlew clean build` | Rebuild from scratch, run checks and package the mod, sources and Javadoc in `build/libs/`. |
 | `./gradlew vscode` | Generate local VS Code launch configurations. Use Run and Debug to launch a configuration with breakpoints. |
 | `./gradlew configureClientLaunch` | Prepare the launch files and download game assets without opening the client. |
 | `./gradlew runClient` | Launch the development client. Look for both initialization messages in `run/logs/latest.log`. |
@@ -62,7 +63,7 @@ Git ignores `.vscode/` and `run/`. Each checkout has its own editor settings, la
 | `./gradlew runClient --debug-jvm` | Suspend startup for a Java debugger on localhost port 5005. Attach from the IDE. |
 | `./gradlew tasks --all` | List available Gradle and Loom tasks. |
 
-The current installable artifact is `build/libs/superhappyghast-0.1.0-SNAPSHOT.jar`. Install it alongside Fabric API for 26.4 on a Fabric Loader installation. The `-sources.jar` is for source inspection. The development client and server use `run/` for local game data.
+The current installable artifact is `build/libs/superhappyghast-0.1.0-SNAPSHOT.jar`. Install it alongside Fabric API for 26.4 on a Fabric Loader installation. The `-sources.jar` and `-javadoc.jar` are for development. Each build also generates or reuses `build/docs/javadoc/index.html`. The development client and server use `run/` for local game data.
 
 A local development client can log HTTP 401 responses for profile, Realms and signaling services. Check for `Super Happy Ghast initialized` and `Super Happy Ghast client initialized` to verify local startup. These messages do not verify online play.
 
