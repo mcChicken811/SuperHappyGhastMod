@@ -1,9 +1,11 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-14 20:36:55 UTC
+**Last modified** 2026-12-14 21:05:06 UTC
 
 # SuperHappyGhastMod
 
 A Fabric mod for Minecraft Java Edition 26.4. Use JDK 25 and run `./gradlew build` from the project root. See [codebase setup](docs/code-base-setup.md) for launch and debug instructions.
+
+Each build checks Javadoc and writes the shared and client API reference to `build/docs/javadoc/index.html`. Generated output stays local. Browse the [startup sequence](docs/architecture/overview.md) and [class diagram](docs/architecture/class-diagram.md) in Markdown.
 
 Start with the [agent guide](docs/introduction.md) for the project status, open decisions and documentation index.

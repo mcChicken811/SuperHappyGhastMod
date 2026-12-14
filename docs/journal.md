@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-14 21:04:36 UTC
+**Last modified** 2026-12-14 21:05:06 UTC
 
 # Development journal
 
@@ -8,6 +8,11 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-14 21:05:06 UTC — Exclude generated documentation from version control
+
+- Confirmed that `build/` already excludes Gradle's HTML, SVG previews and archives. Added targeted ignores for exported Javadoc sites, `docs/generated/` and standalone `*-javadoc.jar` files. Updated the README and setup guide with output locations.
+- Verified ignore rules with `git check-ignore --no-index`. The Mermaid Markdown, research reports and wrapper JAR remain trackable. No tracked paths match the exclusions. An offline `build --rerun-tasks` passed with DocLint, the discovery test and both class pages in the Javadoc JAR.
 
 ## 2026-12-14 21:04:36 UTC — Evaluate UMLDoclet 2.3.4 on JDK 25
 

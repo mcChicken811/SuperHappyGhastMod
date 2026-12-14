@@ -4,6 +4,12 @@ build/
 run/
 out/
 
+# Generated API docs and diagram exports outside Gradle's ignored build/ tree
+/javadoc/
+/docs/javadoc/
+/docs/generated/
+*-javadoc.jar
+
 # Local IDE files
 .idea/
 *.iml

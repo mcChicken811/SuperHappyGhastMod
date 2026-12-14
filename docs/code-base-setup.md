@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-14 21:04:36 UTC
+**Last modified** 2026-12-14 21:05:06 UTC
 
 # Codebase setup
 
@@ -74,7 +74,7 @@ A local development client can log HTTP 401 responses for profile, Realms and si
 - [Client resources](../src/client/resources/) hold assets such as the English translation file.
 - [Tests](../src/test/java/) check that Fabric discovers the mod, Minecraft and Fabric API. Gameplay behavior and performance tests are still open.
 - `build/`, `.gradle/`, `.vscode/` and `run/` are local outputs. Keep the wrapper scripts and JAR in version control.
-- Markdown documentation is maintained by hand. `genSources` generates local game sources only.
+- Keep Markdown and Mermaid source in Git. Generated sites and archives stay under `build/`. For manual exports, `javadoc/` at the repository root, `docs/javadoc/`, `docs/generated/` and `*-javadoc.jar` files are also ignored. `./gradlew clean` removes the Gradle outputs, including the optional UML preview. `genSources` generates local game sources only.
 
 ## Javadoc validation
 
