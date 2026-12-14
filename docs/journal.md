@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-14 20:46:53 UTC
+**Last modified** 2026-12-14 20:50:31 UTC
 
 # Development journal
 
@@ -8,6 +8,12 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-14 20:50 UTC — Verify Minecraft 26.4 naming and source navigation
+
+- Checked Fabric's Loom and migration guides against the 26.4 build. Added the [mappings report](research/fabric-26-4-mappings-2026-12-14.md) and linked it from setup and the agent guide.
+- Verified the client JAR checksum and inspected the Happy Ghast class with JDK 25's `javap`. Readable names were present in both the original game and generated sources. The loader's mappings notice is expected.
+- Checked document links and journal order. No build changes were needed.
 
 ## 2026-12-14 20:46 UTC — Commit the Fabric 26.4 development environment
 

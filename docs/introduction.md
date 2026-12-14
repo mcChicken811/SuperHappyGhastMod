@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:19:26 UTC
 
-**Last modified** 2026-12-14 20:46:38 UTC
+**Last modified** 2026-12-14 20:50:31 UTC
 
 # SuperHappyGhastMod · Agent guide
 
@@ -23,6 +23,7 @@ Start with the rules and the latest journal entry before making changes.
 | [Fabric version research](research/fabric-minecraft-versions-2026-12-14.md) | December 2026 activity, downloads and the rationale for 26.4. |
 | [VS Code extension check](research/vscode-fabric-26-4-2026-12-14.md) | Java, Gradle and debugger support for Fabric 26.4. |
 | [Java null analysis](research/java-null-analysis-2026-12-14.md) | VS Code null checks and a Happy Ghast passenger example. |
+| [Minecraft mappings](research/fabric-26-4-mappings-2026-12-14.md) | Why 26.4 needs no mapping files and how to browse game sources. |
 | [Codebase setup](code-base-setup.md) | Tool versions, project layout, build, test and debug commands. |
 | [README](../README.md) | Repository entry point. |
 | [Introduction](introduction.md) | This guide and index. |

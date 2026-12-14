@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-14 20:46:38 UTC
+**Last modified** 2026-12-14 20:50:31 UTC
 
 # Codebase setup
 
@@ -18,6 +18,8 @@ On December 14, 2026, the project owner selected **Minecraft Java Edition 26.4 w
 | Java | JDK 25 | [build.gradle](../build.gradle) targets Java 25 bytecode |
 
 The build follows [Fabric's setup guide](https://docs.fabricmc.net/develop/getting-started/creating-a-project), [26.4 release guidance](https://fabricmc.net/2026/12/08/264.html) and [26.4 example project](https://github.com/FabricMC/fabric-example-mod/tree/26.4). It uses a stable Loom patch and the example's Gradle wrapper version. Minecraft 26.4 ships unobfuscated, so the build uses `net.fabricmc.fabric-loom` and ordinary `implementation` dependencies without a mappings step.
+
+The loader may log `Mappings not present!` at INFO level. This is expected for 26.4. See the [mappings check](research/fabric-26-4-mappings-2026-12-14.md) for the verified Happy Ghast class and method names.
 
 ## First run
 
