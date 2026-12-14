@@ -39,6 +39,14 @@ java {
     withJavadocJar()
 }
 
+// Gradle includes main by default. Loom keeps client-only code in a separate source set.
+def clientSources = sourceSets.client
+tasks.named('javadoc', Javadoc) {
+    source clientSources.allJava
+    classpath += clientSources.compileClasspath
+    options.encoding = 'UTF-8'
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.release = 25
     options.encoding = 'UTF-8'

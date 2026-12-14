@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-14 21:00:24 UTC
+**Last modified** 2026-12-14 21:00:48 UTC
 
 # Codebase setup
 
@@ -54,7 +54,7 @@ Git ignores `.vscode/` and `run/`. Each checkout has its own editor settings, la
 | --- | --- |
 | `./gradlew classes clientClasses` | Compile shared and client sources and process resources. |
 | `./gradlew test` | Run [Fabric Loader JUnit tests](https://docs.fabricmc.net/develop/automatic-testing). Open `build/reports/tests/test/index.html` for results. |
-| `./gradlew javadoc` | Generate shared API docs in `build/docs/javadoc/index.html`. See the [class diagram and combined Javadoc experiment](research/javadoc-class-diagrams-2026-12-14.md) for client coverage. |
+| `./gradlew javadoc` | Generate the combined `main` and `client` API reference at `build/docs/javadoc/index.html`. Test and game sources are excluded. |
 | `./gradlew clean build` | Rebuild from scratch, run checks and package the mod, sources and Javadoc in `build/libs/`. |
 | `./gradlew vscode` | Generate local VS Code launch configurations. Use Run and Debug to launch a configuration with breakpoints. |
 | `./gradlew configureClientLaunch` | Prepare the launch files and download game assets without opening the client. |

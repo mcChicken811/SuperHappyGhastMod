@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-14 21:00:24 UTC
+**Last modified** 2026-12-14 21:00:48 UTC
 
 # Development journal
 
@@ -8,6 +8,11 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-14 21:00:48 UTC — Include client classes in the API reference
+
+- Extended Gradle's main Javadoc task with Loom's client sources and compile classpath. The runtime source sets remain separate.
+- A clean offline build and discovery test passed. Verified that both initializer pages match the JAR contents and that the test class is absent. Six documentation warnings remain for the two entry points.
 
 ## 2026-12-14 21:00:24 UTC — Generate Javadoc on every build
 
