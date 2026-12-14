@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-14 21:00:48 UTC
+**Last modified** 2026-12-14 21:01:36 UTC
 
 # Codebase setup
 
@@ -75,6 +75,10 @@ A local development client can log HTTP 401 responses for profile, Realms and si
 - [Tests](../src/test/java/) check that Fabric discovers the mod, Minecraft and Fabric API. Gameplay behavior and performance tests are still open.
 - `build/`, `.gradle/`, `.vscode/` and `run/` are local outputs. Keep the wrapper scripts and JAR in version control.
 - Markdown documentation is maintained by hand. `genSources` generates local game sources only.
+
+## Javadoc validation
+
+`./gradlew javadoc` checks HTML, accessibility, syntax, references and missing documentation with `-Xdoclint:all`. Errors such as unresolved `{@link ...}` targets fail the task and the build. Warnings remain advisory. Write comments for public types and members and inspect the generated HTML when changing API contracts.
 
 ## Documentation workflow
 

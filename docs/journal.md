@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-14 21:00:48 UTC
+**Last modified** 2026-12-14 21:01:36 UTC
 
 # Development journal
 
@@ -8,6 +8,11 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-14 21:01:36 UTC — Validate API documentation with DocLint
+
+- Enabled all DocLint groups on the Javadoc task and made error handling explicit. Documented both entry points, their public no-argument constructors and the shared constants. This cleared the six warnings.
+- An isolated temporary source with a broken `@link` failed Javadoc as expected. The zsh probe used a reserved variable after that failure, so I inspected the Gradle log and ran the clean offline build separately. Both HTML pages, the Javadoc JAR and the Fabric test passed without documentation warnings.
 
 ## 2026-12-14 21:00:48 UTC — Include client classes in the API reference
 

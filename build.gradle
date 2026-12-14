@@ -45,6 +45,8 @@ tasks.named('javadoc', Javadoc) {
     source clientSources.allJava
     classpath += clientSources.compileClasspath
     options.encoding = 'UTF-8'
+    options.addBooleanOption('Xdoclint:all', true)
+    failOnError = true
 }
 
 tasks.withType(JavaCompile).configureEach {
