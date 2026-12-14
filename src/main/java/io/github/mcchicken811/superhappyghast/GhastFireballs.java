@@ -1,5 +1,6 @@
 package io.github.mcchicken811.superhappyghast;
 
+import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -10,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
@@ -66,7 +68,9 @@ final class GhastFireballs {
         Vec3 mouth = HappyGhastMouth.worldPosition(ghast);
         Vec3 direction = aim(mouth, look, aimPoint(level, rider.getEyePosition(), look, aimRange));
         // Vanilla projectiles ignore their owner's passenger group until they clear it.
-        ChargedFireball fireball = new ChargedFireball(level, ghast, direction, strengthFor(charge));
+        // The ghast's form decides the projectile: a fireball, a soul fireball or a dragon fireball.
+        AbstractHurtingProjectile fireball = GhastAttachments.form(ghast).form().shot()
+                .create(level, ghast, direction, strengthFor(charge));
         // The constructor starts at the ghast's feet. Move the current and previous positions to the mouth.
         fireball.snapTo(mouth.x, mouth.y - fireball.getBbHeight() / 2.0, mouth.z,
                 fireball.getYRot(), fireball.getXRot());

@@ -15,6 +15,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -39,13 +40,19 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
     }
 
     /**
-     * Registers the charged fireball's renderer, the rebindable shoot action with its charge bar, and the ghast's
-     * shooting face.
+     * Registers the projectile renderers, the rebindable shoot action with its charge bar, and the ghast's faces and
+     * form textures.
      */
     @Override
     public void onInitializeClient() {
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, SuperHappyGhastEntities.CHARGED_FIREBALL,
                 ChargedFireballRenderer::new);
+        // Vanilla's large fireball item is drawn 1.5 blocks wide, and its dragon fireball 2 blocks wide.
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, SuperHappyGhastEntities.SOUL_FIREBALL,
+                context -> new BillboardProjectileRenderer<>(context, GhastFormTextures.SOUL_FIREBALL, 1.5F));
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER,
+                SuperHappyGhastEntities.CHARGED_DRAGON_FIREBALL, context -> new BillboardProjectileRenderer<>(context,
+                        Identifier.withDefaultNamespace("textures/entity/enderdragon/dragon_fireball.png"), 2.0F));
         KeyMapping shoot = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.superhappyghast.shoot_fireball", InputConstants.KEY_V, KeyMapping.Category.GAMEPLAY),
                 KeyMappingContext.IN_GAME);
@@ -67,6 +74,7 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
         });
         ChargeBarHud.register(() -> pilotCharge(Minecraft.getInstance()));
         HappyGhastShootingFace.register();
+        GhastFormTextures.register();
         SuperHappyGhast.LOGGER.info("Super Happy Ghast client initialized");
     }
 

@@ -1,5 +1,6 @@
 package io.github.mcchicken811.superhappyghast;
 
+import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.phys.Vec3;
@@ -44,8 +45,8 @@ public final class HappyGhastMouth {
     /**
      * Builds the transform from the ghast's body frame to world coordinates.
      *
-     * <p>The body turns about its feet by yaw ({@code yBodyRot}), then pitch and roll, and scales with the entity.
-     * The client currently draws the body upright, so pitch and roll are zero.
+     * <p>The body turns about its feet by yaw ({@code yBodyRot} plus any transformation turn), then pitch and roll,
+     * and scales with the entity. The client currently draws the body upright, so pitch and roll are zero.
      *
      * @param ghast the ghast whose pose to read
      * @return a transform taking body-frame points in blocks to world positions
@@ -56,7 +57,7 @@ public final class HappyGhastMouth {
         double scale = ghast.getScale();
         return new Matrix4d()
                 .translation(ghast.getX(), ghast.getY(), ghast.getZ())
-                .rotateY(Math.toRadians(-ghast.yBodyRot))
+                .rotateY(Math.toRadians(-(ghast.yBodyRot + GhastFeeding.spinDegrees(ghast, 0.0F))))
                 .rotateX(pitch)
                 .rotateZ(roll)
                 .scale(scale);

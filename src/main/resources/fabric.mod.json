@@ -10,6 +10,7 @@
     "client": ["io.github.mcchicken811.superhappyghast.client.SuperHappyGhastClient"]
   },
   "mixins": [
+    "superhappyghast.mixins.json",
     {
       "config": "superhappyghast.client.mixins.json",
       "environment": "client"

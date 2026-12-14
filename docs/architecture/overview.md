@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-14 23:02:34 UTC
+**Last modified** 2026-12-14 23:43:12 UTC
 
 # Fabric startup and fireballs
 
@@ -14,11 +14,12 @@ sequenceDiagram
     participant Net as Fabric Networking
     participant Keys as Key bindings
     Loader->>Shared: onInitialize()
-    Shared->>Shared: Register the charged_fireball entity type
+    Shared->>Shared: Register the fireball entity types and ghast attachments
+    Shared->>Shared: Register item, block and entity use callbacks for feeding
     Shared->>Net: Register shoot_fireball (to server) and ghast_shot (to clients) payloads
     opt Game client only
         Loader->>Client: onInitializeClient()
-        Client->>Client: Register the charged fireball renderer
+        Client->>Client: Register projectile renderers
         Client->>Keys: Register Shoot Happy Ghast Fireball and end tick listener
         Client->>Client: Replace the HUD info bar with the charge bar while piloting
         Client->>Net: Register the ghast_shot receiver
@@ -26,7 +27,7 @@ sequenceDiagram
     end
 ```
 
-Only the game client applies the [client mixin config](../../src/client/resources/superhappyghast.client.mixins.json). Its one mixin changes `HappyGhastRenderer`'s texture.
+Both environments apply the [shared mixin config](../../src/main/resources/superhappyghast.mixins.json). It adds the favourite-rider goal and a per-tick form update to `HappyGhast`. Only the game client applies the [client mixin config](../../src/client/resources/superhappyghast.client.mixins.json). Its one mixin sets `HappyGhastRenderer`'s texture and adds the transformation turn.
 
 ## Firing a shot
 
@@ -60,3 +61,13 @@ The Ghast's `ghast_shooting.png` and the Happy Ghast's texture share one body la
 Place gameplay logic that must work on a dedicated server in `src/main/java`. Keep references to client-only Minecraft classes in `src/client/java`. Client code can use shared classes. Shared code must remain loadable without client classes.
 
 When changing entry points, update this sequence alongside the metadata. Check both launch paths using the [setup guide](../code-base-setup.md). The discovery test checks mod availability, while launch logs show which initializers actually ran.
+
+## Forms and feeding
+
+The `form` package holds the feature, and the [design report](../research/ghast-forms-design-2026-12-14.md) covers it in detail.
+
+- `GhastForm` lists normal, bone and dragon. Each has its food, particle and `ShotFactory`. `GhastFireballs` asks the current form for its projectile, so bone ghasts fire `SoulFireball` and dragon ghasts fire `ChargedDragonFireball`.
+- `GhastFormState`, an immutable record, holds the form, the feeding streak and the transformation start. The `FORM` attachment saves it and syncs it to clients. `RideHistory` stays on the server in the `RIDE_HISTORY` attachment.
+- `GhastFeeding` handles right-clicks through Fabric's use callbacks. `HappyGhastMixin` calls its `tick` each server tick, which records riders and runs the transformation.
+- The transformation turn feeds both the renderer's body yaw and `HappyGhastMouth.bodyToWorld`, so shots follow the turning mouth.
+- On the client, `GhastFormTextures` builds the bone and dragon textures, idle and shooting, with `GhastSkinPainter`, plus the soul fireball texture. `BillboardProjectileRenderer` draws the soul and dragon fireballs at their size.

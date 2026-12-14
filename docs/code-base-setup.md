@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-14 23:10:55 UTC
+**Last modified** 2026-12-14 23:43:12 UTC
 
 # Codebase setup
 
@@ -118,13 +118,24 @@ Use a disposable world because vanilla large fireballs can damage nearby entitie
 
 To change the key, find **Shoot Happy Ghast Fireball** under **Controls → Key Binds → Gameplay**. The [client game test](../src/gametest/java/io/github/mcchicken811/superhappyghast/FireballKeyGameTest.java) exercises the first two steps with the default binding. It checks the charge bar, the cooldown and the shooting face. It saves screenshots under `build/run/clientGameTest/screenshots/`: idle, charging and shooting views, plus a size comparison of charged and vanilla fireballs. The [server game tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFireballsGameTest.java) use simulated riders for the seat change, the mouth position and the view ray. Barriers enclose each server test about 10 blocks across, so those tests use a short aim range or aim at a block inside the arena.
 
+## Verify feeding and forms
+
+1. Ride a Happy Ghast holding 64 bone blocks and right-click repeatedly. Blue particles at the mouth should grow with each feed.
+2. On the 64th, the ghast turns a full circle, sprays blue particles and disappears in smoke. It comes out as a bone ghast with blue eyes. Charged shots are now blue soul fireballs.
+3. Feed dragon's breath for a dragon ghast. Feeding switches to purple particles, the bottles come back, and shots leave dragon's breath that can be bottled. Snow blocks turn it back to normal.
+4. Feed a few of one food, then one of another. The count restarts. Snow blocks to a normal ghast are refused and stay in your hand.
+5. Dismount, hold food and stand facing the ghast's mouth to right-click it. To check following, ride the ghast for a while, dismount, and have a second player hold food closer to it. The ghast should float toward you.
+
+The [forms client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFormsClientGameTest.java) covers steps 1 to 3 and saves screenshots of feeding, the turn, the smoke and each form shooting. The [forms server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFormsGameTest.java) cover the rules, the projectiles and the choice of whom to follow.
+
 ## Project layout
 
 - [Shared Java](../src/main/java/) contains `SuperHappyGhast`, the initializer for both environments, plus the payloads, firing logic, mouth transform and charged fireball. Its `charge` package holds the reusable charge meter. [Client Java](../src/client/java/) contains `SuperHappyGhastClient`, the charge bar, the fireball renderer, the shooting face and the renderer mixin. Each package is `@NullMarked`, so types are non-null unless annotated `@Nullable`. Keep client-only imports in that source set.
-- [superhappyghast.client.mixins.json](../src/client/resources/superhappyghast.client.mixins.json) lists the client mixins. `fabric.mod.json` loads it on the client only.
+- [superhappyghast.mixins.json](../src/main/resources/superhappyghast.mixins.json) lists the shared mixins. [superhappyghast.client.mixins.json](../src/client/resources/superhappyghast.client.mixins.json) lists the client mixins, which `fabric.mod.json` loads on the client only.
+- The shared `form` package holds feeding, forms, ride history and the following goal. The [food tag](../src/main/resources/data/superhappyghast/tags/item/happy_ghast_food.json) lists what Happy Ghasts eat. Data packs can extend it.
 - [fabric.mod.json](../src/main/resources/fabric.mod.json) declares the mod ID `superhappyghast`, entry points and dependencies. Gradle fills in versions during resource processing.
 - [Client resources](../src/client/resources/) hold assets such as the English translation file.
-- [Tests](../src/test/java/) check that Fabric discovers the mod, Minecraft and Fabric API, and cover the charge meter and fireball strengths. [Game tests](../src/gametest/java/) exercise front-seat changes, the mouth position, view-ray targeting, duplicate requests, the key binding and the shooting face. Their separate test mod stays out of the release JAR.
+- [Tests](../src/test/java/) check that Fabric discovers the mod, Minecraft and Fabric API, and cover the charge meter, fireball strengths, form rules and ride history. [Game tests](../src/gametest/java/) exercise front-seat changes, the mouth position, view-ray targeting, duplicate requests, the key binding, the shooting face, feeding, transformations and the form projectiles. Their separate test mod stays out of the release JAR.
 - [scripts/](../scripts/) holds developer tooling, such as the hotswap JBR installer.
 - `build/`, `.gradle/`, `.vscode/` and `run/` are local outputs. `.gradle/jbr/` holds the hotswap runtime. Keep the wrapper scripts and JAR in version control.
 - Keep Markdown and Mermaid source in Git. Generated sites and archives stay under `build/`. For manual exports, `javadoc/` at the repository root, `docs/javadoc/`, `docs/generated/` and `*-javadoc.jar` files are also ignored. `./gradlew clean` removes the Gradle outputs, including the optional UML preview. `genSources` generates local game sources only.

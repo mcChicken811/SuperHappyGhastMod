@@ -65,17 +65,28 @@ public final class HappyGhastShootingFace {
         return until != null && ghast.tickCount < until;
     }
 
+    /**
+     * Builds a Happy Ghast sheet with the Ghast's shooting face from the current resources.
+     *
+     * @param resourceManager the client's resources
+     * @return the sheet and the Ghast texture's metadata. The caller closes it.
+     * @throws IOException if the Ghast texture cannot be read
+     */
+    static TextureContents shootingSheet(ResourceManager resourceManager) throws IOException {
+        try (TextureContents ghast = TextureContents.load(resourceManager, GHAST_SHOOTING)) {
+            NativeImage source = ghast.image();
+            int width = source.getWidth();
+            // The Happy Ghast's UV space is square. Its body uses the top half, as the Ghast's does.
+            NativeImage sheet = new NativeImage(source.format(), width, width, true);
+            source.copyRect(sheet, 0, 0, 0, 0, width, Math.min(source.getHeight(), width), false, false);
+            return new TextureContents(sheet, ghast.metadata());
+        }
+    }
+
     private static final class Provider extends TextureProvider2d {
         @Override
         public TextureContents prepareState(ResourceManager resourceManager, Identifier identifier) throws IOException {
-            try (TextureContents ghast = TextureContents.load(resourceManager, GHAST_SHOOTING)) {
-                NativeImage source = ghast.image();
-                int width = source.getWidth();
-                // The Happy Ghast's UV space is square. Its body uses the top half, as the Ghast's does.
-                NativeImage sheet = new NativeImage(source.format(), width, width, true);
-                source.copyRect(sheet, 0, 0, 0, 0, width, Math.min(source.getHeight(), width), false, false);
-                return new TextureContents(sheet, ghast.metadata());
-            }
+            return shootingSheet(resourceManager);
         }
     }
 }

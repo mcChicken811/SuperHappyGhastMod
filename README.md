@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-14 23:02:34 UTC
+**Last modified** 2026-12-14 23:43:12 UTC
 
 # SuperHappyGhastMod
 
@@ -14,6 +14,14 @@ Ride in the front seat of a Happy Ghast, hold **V** to charge and release to fir
 - Otherwise, the fireball travels in the direction you face. Entities and water do not block the aim.
 
 Fireballs can cause explosion and fire damage, including to nearby riders.
+
+Feed your Happy Ghast by right-clicking with food while riding, or by right-clicking its mouth from outside. It follows the player who rode it most in the last 20 minutes when they hold food.
+
+- **64 bone blocks in a row:** a bone ghast that fires blue soul fireballs.
+- **64 dragon's breath in a row:** a dragon ghast whose fireballs leave dragon's breath.
+- **64 snow blocks in a row:** back to a normal Happy Ghast.
+
+Feeding a different food restarts the count. Particles grow as the ghast gets close, and it turns a full circle in a cloud of smoke as it changes.
 
 Install the mod and Fabric API on the client and server for Minecraft Java Edition 26.4. Use JDK 25 and run `./gradlew build` from the project root. See [codebase setup](docs/code-base-setup.md) for launch and debug instructions.
 

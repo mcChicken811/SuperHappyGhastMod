@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>It behaves like vanilla's large fireball, which hard-codes those values. Clients receive the size so they can
  * draw and collide with it at the right scale.
  */
-public class ChargedFireball extends Fireball {
+public class ChargedFireball extends Fireball implements SizedProjectile {
     private static final EntityDataAccessor<Float> DATA_SIZE =
             SynchedEntityData.defineId(ChargedFireball.class, EntityDataSerializers.FLOAT);
 
@@ -52,7 +52,21 @@ public class ChargedFireball extends Fireball {
      * @param strength how big and harmful the fireball is
      */
     public ChargedFireball(Level level, LivingEntity owner, Vec3 direction, FireballStrength strength) {
-        super(SuperHappyGhastEntities.CHARGED_FIREBALL, owner, direction, level);
+        this(SuperHappyGhastEntities.CHARGED_FIREBALL, level, owner, direction, strength);
+    }
+
+    /**
+     * Creates a fireball of a subclass's type launched by a mob.
+     *
+     * @param type the subclass's registered entity type
+     * @param level the level to spawn in
+     * @param owner the mob credited with the shot
+     * @param direction the flight direction
+     * @param strength how big and harmful the fireball is
+     */
+    protected ChargedFireball(EntityType<? extends ChargedFireball> type, Level level, LivingEntity owner,
+            Vec3 direction, FireballStrength strength) {
+        super(type, owner, direction, level);
         setStrength(strength);
     }
 
@@ -76,11 +90,7 @@ public class ChargedFireball extends Fireball {
         entityData.set(DATA_SIZE, strength.size());
     }
 
-    /**
-     * Returns the scale shared with clients.
-     *
-     * @return the size, where 1 is a vanilla fireball
-     */
+    @Override
     public float size() {
         return entityData.get(DATA_SIZE);
     }

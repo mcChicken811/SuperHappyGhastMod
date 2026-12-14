@@ -4,7 +4,13 @@
   "version": "1.0.0",
   "name": "Super Happy Ghast Game Tests",
   "entrypoints": {
-    "fabric-gametest": ["io.github.mcchicken811.superhappyghast.GhastFireballsGameTest"],
-    "fabric-client-gametest": ["io.github.mcchicken811.superhappyghast.FireballKeyGameTest"]
+    "fabric-gametest": [
+      "io.github.mcchicken811.superhappyghast.GhastFireballsGameTest",
+      "io.github.mcchicken811.superhappyghast.GhastFormsGameTest"
+    ],
+    "fabric-client-gametest": [
+      "io.github.mcchicken811.superhappyghast.FireballKeyGameTest",
+      "io.github.mcchicken811.superhappyghast.GhastFormsClientGameTest"
+    ]
   }
 }

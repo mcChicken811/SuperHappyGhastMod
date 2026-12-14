@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-14 23:02:34 UTC
+**Last modified** 2026-12-14 23:43:12 UTC
 
 # Functional requirements
 
@@ -29,4 +29,19 @@ and the observable result that confirms it works. Link any associated
 - Opening a screen, pausing or leaving the front seat drops the charge without firing.
 - When the server has waypoints, the locator bar shows instead of the charge bar except while charging or cooling down, as vanilla does for a horse.
 
-See the [test commands](../code-base-setup.md#commands) for automated coverage and the [design report](../research/charged-shot-design-2026-12-14.md) for the rationale.
+### FR-3 — Feeding and forms
+
+- Happy Ghast food is the `superhappyghast:happy_ghast_food` item tag: bone blocks, dragon's breath, snow blocks and snowballs. Only adults eat.
+- A rider in any seat feeds the mount by right-clicking with food. This replaces placing the block or throwing the snowball. A player outside feeds a ghast by right-clicking within 1 block of its mouth.
+- Eating 64 of one form's food in a row transforms the ghast: bone blocks into a bone ghast, dragon's breath into a dragon ghast, and snow blocks back to normal. Any other food restarts the count. Snowballs heal 1 health and break the streak.
+- The ghast refuses food for its current form, and any food while transforming. Refused food is not used up. Dragon's breath leaves a glass bottle.
+- Each feed shows particles at the mouth, growing with the streak: blue toward bone, purple toward dragon and fire toward normal.
+- The transformation lasts 3 seconds. The ghast turns a full circle while particles shoot out. Smoke hides it when the texture changes halfway through.
+- A bone ghast looks skeletal with blue eyes and mouth and fires soul fireballs. A dragon ghast is black with purple eyes and mouth and fires dragon fireballs that leave a dragon's breath cloud. Both use the charge from FR-2.
+
+### FR-4 — Following the favourite rider
+
+- An unridden, unleashed adult Happy Ghast floats toward a nearby player holding its food, up to 16 blocks away, and stops about 7 blocks short.
+- Among food holders it prefers the player who rode it longest in the last 20 minutes of game time, in any seat. Otherwise it picks the nearest. This also works while it wears a harness.
+
+See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-14 23:10:55 UTC
+**Last modified** 2026-12-14 23:49:21 UTC
 
 # Development journal
 
@@ -8,6 +8,44 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-14 23:43:12 UTC — Feeding, bone and dragon ghasts, and favourite riders
+
+- **Request.** The owner asked for:
+  - feeding while riding or at the mouth;
+  - following the longest recent rider holding food;
+  - 64-in-a-row transformations into bone, dragon and normal ghasts, each with its own textures and projectiles;
+  - growing particles while feeding;
+  - a turning, smoke-covered transformation.
+
+  Added [FR-3 and FR-4](requirement/functional-requirement.md#fr-3--feeding-and-forms), the [design report](research/ghast-forms-design-2026-12-14.md), and updates to the architecture notes, setup guide, README and agent guide.
+- **Design.**
+  - A `GhastForm` enum owns each form's food, particle and projectile factory.
+  - The immutable `GhastFormState` holds all feeding and transformation rules, saved and synced through a Fabric data attachment.
+  - A server-only `RideHistory` attachment counts riding per player in minute buckets.
+  - `GhastFeeding` handles the use callbacks and the tick logic, and `FavouriteRiderTemptGoal` extends vanilla's tempt goal.
+  - The first shared mixin adds the goal and the tick hook. The transformation turn goes through `HappyGhastMouth.bodyToWorld`, so shots follow the mouth.
+  - Added `SoulFireball`, `ChargedDragonFireball` (a sibling of vanilla's `DragonFireball`, whose cloud size is fixed), the `SizedProjectile` interface and one billboard renderer.
+- **Textures.** `GhastSkinPainter` builds bone and dragon skins, idle and shooting, and the soul fireball texture, at run time from vanilla textures. A scratch preview program tuned them before the game used them. After the first client screenshots showed thin smoke, I made the swap smoke much thicker.
+- **My choices**, because the request did not specify them:
+  - Snowballs count as food: they heal and break the streak.
+  - Food for the current form, or offered during a transformation, is refused and kept.
+  - Dragon's breath returns its bottle.
+  - Mouth reach is 1 block.
+  - The transformation takes 60 ticks.
+  - Dragon cloud harm scales with the charge.
+  - Following uses the 16-block tempt range and vanilla's 7-block stop distance, and works with a harness.
+
+  All of these are listed in the design report.
+- **Checks.**
+  - The full build passed with 18 JUnit tests, 16 server game tests, NullAway and DocLint.
+  - The client tests passed. A rider fed 64 bone blocks with real right-clicks.
+  - Screenshots confirmed the feeding particles, the turn, the smoke cover, the bone and dragon looks and projectiles, and the returned bottles.
+  - Mock players are not in the level's player list, so the favourite-rider selection now takes its candidates as a parameter.
+- **Owner check.** The owner confirmed in single player that a ghast flies to its favourite rider holding food and that clicking its mouth feeds it.
+- **Open.**
+  - **Multiplayer is not tested.** Nobody has checked feeding, transformations, form syncing to other players, favourite-rider following or the new projectiles on a dedicated or remote server.
+  - The new entities, attachments and payloads require the mod on both sides.
 
 ## 2026-12-14 23:10:55 UTC — Enforce null checks in the Gradle build
 

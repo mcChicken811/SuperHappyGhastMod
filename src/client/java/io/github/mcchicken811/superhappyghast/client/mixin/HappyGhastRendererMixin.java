@@ -1,32 +1,51 @@
 package io.github.mcchicken811.superhappyghast.client.mixin;
 
+import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
+import io.github.mcchicken811.superhappyghast.client.GhastFormTextures;
 import io.github.mcchicken811.superhappyghast.client.HappyGhastShootingFace;
+import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
+import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
+import io.github.mcchicken811.superhappyghast.form.GhastForm;
+import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.renderer.entity.HappyGhastRenderer;
 import net.minecraft.client.renderer.entity.state.HappyGhastRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Swaps an adult Happy Ghast's texture for the shooting face while it fires. */
+/** Draws an adult Happy Ghast in its form's texture, with the shooting face and the transformation turn. */
 @Mixin(HappyGhastRenderer.class)
 abstract class HappyGhastRendererMixin {
+    @Unique
+    private static final RenderStateDataKey<GhastForm> FORM =
+            RenderStateDataKey.create(() -> SuperHappyGhast.MOD_ID + ":form");
+
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/animal/happyghast/HappyGhast;"
             + "Lnet/minecraft/client/renderer/entity/state/HappyGhastRenderState;F)V", at = @At("TAIL"))
-    private void superhappyghast$extractShooting(HappyGhast ghast, HappyGhastRenderState state, float partialTicks,
+    private void superhappyghast$extractForm(HappyGhast ghast, HappyGhastRenderState state, float partialTicks,
             CallbackInfo ci) {
-        // Render states can be reused, so write the flag every frame.
+        // Render states can be reused, so write every value every frame.
         state.setData(HappyGhastShootingFace.SHOOTING, HappyGhastShootingFace.isShooting(ghast));
+        state.setData(FORM, GhastAttachments.form(ghast).form());
+        // The transformation turns the body once. The server adds the same turn when it places the mouth.
+        state.bodyRot += GhastFeeding.spinDegrees(ghast, partialTicks);
     }
 
     @Inject(method = "getTextureLocation(Lnet/minecraft/client/renderer/entity/state/HappyGhastRenderState;)"
             + "Lnet/minecraft/resources/Identifier;", at = @At("HEAD"), cancellable = true)
-    private void superhappyghast$shootingTexture(HappyGhastRenderState state, CallbackInfoReturnable<Identifier> cir) {
-        if (!state.isBaby && state.getDataOrDefault(HappyGhastShootingFace.SHOOTING, false)) {
-            cir.setReturnValue(HappyGhastShootingFace.TEXTURE);
+    private void superhappyghast$formTexture(HappyGhastRenderState state, CallbackInfoReturnable<Identifier> cir) {
+        if (state.isBaby) {
+            return;
+        }
+        Identifier texture = GhastFormTextures.texture(state.getDataOrDefault(FORM, GhastForm.NORMAL),
+                state.getDataOrDefault(HappyGhastShootingFace.SHOOTING, false));
+        if (texture != null) {
+            cir.setReturnValue(texture);
         }
     }
 }
