@@ -1,10 +1,10 @@
 **Created** 2026-12-14 20:19:26 UTC
 
-**Last modified** 2026-12-14 21:23:35 UTC
+**Last modified** 2026-12-14 22:10:53 UTC
 
 # SuperHappyGhastMod · Agent guide
 
-SuperHappyGhastMod targets **Minecraft Java 26.4 with Fabric**. The front rider presses **V** to shoot a fireball at the selected block or along their look direction. The server checks the seat and computes aim. Performance targets remain open. See [codebase setup](code-base-setup.md) to build and run the mod.
+SuperHappyGhastMod targets **Minecraft Java 26.4 with Fabric**. The front rider presses **V** to shoot a fireball at the selected block or along their look direction. The server checks the seat and computes aim. Performance targets remain open. See [codebase setup](code-base-setup.md) to build and run the mod. The owner approved the Homebrew JDK, the user-level Gradle cache and the user-profile VS Code extensions as exceptions to the local-files and isolated-setup rules. See the [journal](journal.md) for details.
 
 ## Documentation index
 
@@ -12,7 +12,7 @@ Start with the rules and the latest journal entry before making changes.
 
 | Document | What it covers |
 | --- | --- |
-| [Project rules](project-rule.md) | Owner approval, documentation and commit requirements. |
+| [Project rules](project-rule.md) | Owner approval, documentation, commit, local-file and isolated-setup requirements. |
 | [Development journal](journal.md) | Recent changes, decisions, test results and known issues, newest first. |
 | [Functional requirements](requirement/functional-requirement.md) | What the mod must do and how to verify each behavior. |
 | [Performance requirements](requirement/performance-requirement.md) | Performance targets, test conditions and measurement methods. |

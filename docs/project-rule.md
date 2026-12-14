@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:07:40 UTC
 
-**Last modified** 2026-12-14 20:27:00 UTC
+**Last modified** 2026-12-14 22:09:07 UTC
 
 # Project rules
 
@@ -10,3 +10,5 @@
 4. Every project document must begin with **Created** and **Last modified** dates and times in UTC. Keep the original creation timestamp and update **Last modified** whenever the document changes.
 5. Keep [the introduction](introduction.md) concise and up to date. After one read, a new agent should understand the project's purpose, current state, open decisions and next steps. Link to supporting documents for details.
 6. For each research task assigned to an agent, write a separate Markdown report in `docs/research/`. After the UTC timestamps and report title, begin with an **Abstract** that summarizes the key findings.
+7. Keep all project files inside the project directory. Storing project files elsewhere on the computer requires the project owner's explicit permission for each exception. Record each approved exception in the journal.
+8. Perform all setup in an isolated, project-local environment. Do not install, upgrade or configure anything in the computer's global setup, such as system packages, globally installed SDKs and tools, shell profiles or user-level tool configuration.

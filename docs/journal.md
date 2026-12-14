@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-14 22:05:19 UTC
+**Last modified** 2026-12-14 22:10:53 UTC
 
 # Development journal
 
@@ -8,6 +8,20 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-14 22:09:07 UTC — Require local project files and isolated setup
+
+- Added Rules 7 and 8 to the [project rules](project-rule.md) with the owner's explicit consent. Project files must stay inside the project directory unless the owner explicitly approves an exception. All setup must happen in an isolated, project-local environment and must not change the computer's global setup.
+- Updated the agent guide's rules summary and noted that the existing setup predates these rules. No build, Java or setup changes were made.
+- **Approved exceptions to Rules 7 and 8.** At 22:10 UTC the owner explicitly approved keeping these three items, which were set up before the rules. No migration is needed.
+  - JDK 25 comes from a global Homebrew install at `/opt/homebrew/opt/openjdk@25`.
+  - The Gradle wrapper distribution, dependency caches and Loom's Minecraft files live in the user-level `~/.gradle`.
+  - The Java extension pack is installed in a VS Code user profile.
+  - These exceptions cover only these items. Any other global or out-of-project change still needs the owner's explicit permission.
+- **Known documentation inconsistencies.** The owner said to leave these as they are for now.
+  - `introduction.md` has no explicit open-decisions or next-steps section, though Rule 5 asks for both and the README says the guide covers them.
+  - Before this entry, the introduction's **Last modified** time (21:23:35 UTC) was older than the 22:05 fireball commit that changed the project's state.
+  - [The UMLDoclet evaluation](research/umldoclet-2026-12-14.md) says the download's SHA-512 was verified, but its script and the [setup guide](code-base-setup.md#generate-the-site) check a SHA-256 checksum.
 
 ## 2026-12-14 22:05:19 UTC — Add front-seat Happy Ghast fireballs
 
