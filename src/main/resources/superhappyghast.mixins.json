@@ -8,6 +8,7 @@
     "BlockItemMixin",
     "EnchantingTableBlockEntityMixin",
     "EntityMixin",
+    "HappyGhastFollowMixin",
     "HappyGhastMixin",
     "LeashableMixin",
     "LevelMixin",

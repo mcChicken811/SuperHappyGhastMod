@@ -14,9 +14,11 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.state.level.BlockOutlineRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -32,6 +34,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import static io.github.mcchicken811.superhappyghast.GhastCameraClientGameTest.board;
 import static io.github.mcchicken811.superhappyghast.GhastCameraClientGameTest.check;
@@ -197,50 +200,125 @@ public class GhastCameraBuildClientGameTest implements FabricClientGameTest {
                 + travelled + " blocks in one tick");
     }
 
-    // The pilot turns round to their ghast. What is under the crosshair is outlined, and a click places there.
+    // The pilot turns round to their ghast and works on it in their own time. It holds its heading meanwhile.
     private static void buildsFromTheSeat(ClientGameTestContext context, TestServerContext server) {
         build(server, List.of());
+        server.runCommand("gamemode survival @p");
+        server.runCommand("clear @p");
         server.runCommand("give @p minecraft:oak_planks 16");
         context.getInput().pressKey(options -> options.keyHotbarSlots[0]);
         context.getInput().lookAt(0.0F, 0.0F);
         context.waitTicks(40);
-        context.getInput().lookAt(180.0F, 60.0F);
-        BlockPos aimed = null;
-        for (int i = 0; i < 12 && aimed == null; i++) {
-            context.waitTick();
-            aimed = context.computeOnClient(GhastCameraBuildClientGameTest::agreedCell);
-        }
-        check(aimed != null, "The crosshair never reached the ghast's top");
-        // At once, because the ghast keeps turning after its pilot.
-        context.getInput().pressKey(options -> options.keyUse);
-        context.waitTicks(3);
-        context.takeScreenshot(TestScreenshotOptions.of("build_from_seat_placed"));
-        List<BlockPos> placed = server.computeOnServer(mc -> cells(mc.overworld().getEntities(
-                EntityTypes.HAPPY_GHAST, ghast -> true).getFirst()));
-        SuperHappyGhast.LOGGER.info("Camera test: aimed at {} and placed {}", aimed, placed);
-        // The ghast turns on while the key goes down, so the square beside can come under the crosshair.
-        check(placed.size() == 1 && aimed != null && placed.getFirst().distManhattan(aimed.above()) <= 1,
-                "Aimed at " + aimed + " but placed " + placed);
 
-        // Mine a block of a small wall with the same view. In creative one hit breaks it.
-        List<BlockPos> wall = new ArrayList<>(line(new BlockPos(-2, 0, -1), 1, 0, 0, 4));
-        wall.addAll(line(new BlockPos(-2, 1, -1), 1, 0, 0, 4));
-        build(server, wall);
-        server.runCommand("clear @p");
-        context.getInput().lookAt(0.0F, 0.0F);
-        context.waitTicks(40);
-        float yaw = context.computeOnClient(client -> player(client).getYRot());
-        context.getInput().lookAt(yaw + 180.0F, 35.0F);
-        aimed = null;
-        for (int i = 0; i < 12 && aimed == null; i++) {
-            context.waitTick();
-            aimed = context.computeOnClient(GhastCameraBuildClientGameTest::agreedCell);
+        // Three in a row, each where the outline was.
+        List<BlockPos> expected = new ArrayList<>();
+        for (float[] look : new float[][] {{150.0F, 60.0F}, {180.0F, 60.0F}, {210.0F, 60.0F}}) {
+            context.getInput().lookAt(look[0], look[1]);
+            context.waitTicks(40);
+            BlockPos aimed = context.computeOnClient(GhastCameraBuildClientGameTest::agreedCell);
+            if (aimed == null) {
+                throw new AssertionError("Looking at " + look[0] + " should put the crosshair on the ghast");
+            }
+            check(Objects.equals(aimed, outlined(context)), "The outline is at " + outlined(context) + ", not at " + aimed);
+            context.takeScreenshot(TestScreenshotOptions.of("build_from_seat_" + (int) look[0]));
+            context.getInput().pressKey(options -> options.keyUse);
+            context.waitTicks(5);
+            expected.add(aimed.above());
+            check(placed(server).size() == expected.size() && placed(server).containsAll(expected),
+                    "Expected " + expected + " but found " + placed(server));
         }
-        check(aimed != null, "The crosshair never reached the blocks");
-        context.getInput().pressKey(options -> options.keyAttack);
-        context.waitTicks(3);
-        check(server.computeOnServer(mc -> cells(mc.overworld().getEntities(EntityTypes.HAPPY_GHAST, ghast -> true)
-                .getFirst()).size()) == wall.size() - 1, "The pilot should mine the block under the crosshair");
+
+        // Mine one by hand. Dirt takes a rider almost four seconds.
+        List<BlockPos> wall = line(new BlockPos(-2, 0, -1), 1, 0, 0, 4);
+        build(server, wall);
+        server.runOnServer(mc -> {
+            HappyGhast ghast = mc.overworld().getEntities(EntityTypes.HAPPY_GHAST, any -> true).getFirst();
+            wall.forEach(cell -> mc.overworld().setBlockAndUpdate(new DeckRegion(ghast).anchor(cell),
+                    Blocks.DIRT.defaultBlockState()));
+        });
+        server.runCommand("clear @p");
+        context.getInput().lookAt(180.0F, 45.0F);
+        context.waitTicks(40);
+        BlockPos mined = context.computeOnClient(GhastCameraBuildClientGameTest::agreedCell);
+        check(mined != null && wall.contains(mined), "The crosshair should be on the dirt, not " + mined);
+        context.getInput().holdKey(options -> options.keyAttack);
+        context.waitTicks(40);
+        check(placed(server).size() == 4, "Mining should take a while");
+        context.takeScreenshot(TestScreenshotOptions.of("build_from_seat_mining"));
+        for (int i = 0; i < 80 && placed(server).size() == 4; i++) {
+            context.waitTick();
+        }
+        context.getInput().releaseKey(options -> options.keyAttack);
+        check(placed(server).size() == 3 && !placed(server).contains(mined), "The pilot should have mined " + mined);
+
+        // Open a chest.
+        BlockPos chest = new BlockPos(0, 0, -1);
+        build(server, List.of());
+        server.runOnServer(mc -> {
+            HappyGhast ghast = mc.overworld().getEntities(EntityTypes.HAPPY_GHAST, any -> true).getFirst();
+            mc.overworld().setBlockAndUpdate(new DeckRegion(ghast).anchor(chest), Blocks.CHEST.defaultBlockState());
+        });
+        // It stands a little to the side of straight behind.
+        context.getInput().lookAt(-166.0F, 45.0F);
+        context.waitTicks(40);
+        check(Blocks.CHEST == context.computeOnClient(client -> client.hitResult instanceof BlockHitResult hit
+                && client.level != null ? client.level.getBlockState(hit.getBlockPos()).getBlock() : Blocks.AIR),
+                "The crosshair should be on the chest");
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitFor(client -> client.player != null && client.player.containerMenu instanceof ChestMenu);
+        context.waitTicks(10);
+        context.takeScreenshot(TestScreenshotOptions.of("build_from_seat_chest"));
+        check(context.computeOnClient(client -> client.player != null
+                && client.player.containerMenu instanceof ChestMenu), "The chest should stay open");
+        context.getInput().pressKey(options -> options.keyInventory);
+        context.waitFor(client -> client.gui.screen() == null);
+
+        movingOffAndStopping(context, server);
+    }
+
+    // With a tall build, the camera has the furthest to go when a key is pressed or let go. It mustn't jump.
+    private static void movingOffAndStopping(ClientGameTestContext context, TestServerContext server) {
+        build(server, builds().getOrDefault("tower", List.of()));
+        float heading = context.computeOnClient(client -> player(client).getVehicle() instanceof HappyGhast ghast
+                ? ghast.getYRot() : 0.0F);
+        context.getInput().lookAt(heading + 150.0F, 20.0F);
+        context.waitTicks(40);
+        double fastest = 0.0;
+        double jolt = 0.0;
+        Vector3d last = context.computeOnClient(client -> place(client));
+        double lastSpeed = 0.0;
+        for (int tick = 0; tick < 50; tick++) {
+            if (tick == 5) {
+                context.getInput().holdKey(options -> options.keyUp);
+            } else if (tick == 12) {
+                context.getInput().releaseKey(options -> options.keyUp);
+            }
+            context.waitTick();
+            Vector3d now = context.computeOnClient(client -> place(client));
+            double speed = now.distance(last);
+            fastest = Math.max(fastest, speed);
+            jolt = Math.max(jolt, Math.abs(speed - lastSpeed));
+            last = now;
+            lastSpeed = speed;
+        }
+        SuperHappyGhast.LOGGER.info("Camera test: moving off and stopping under a tower moves the camera at most {} blocks "
+                + "in a tick, changing by at most {}", fastest, jolt);
+        check(fastest < 2.0 && jolt < 0.8, "The camera moved " + fastest + " blocks in a tick, changing by " + jolt);
+    }
+
+    private static List<BlockPos> placed(TestServerContext server) {
+        return server.computeOnServer(mc -> cells(mc.overworld().getEntities(EntityTypes.HAPPY_GHAST, any -> true)
+                .getFirst()));
+    }
+
+    private static @Nullable BlockPos outlined(ClientGameTestContext context) {
+        return context.computeOnClient(client -> {
+            BlockOutlineRenderState outline =
+                    client.gameRenderer.gameRenderState().levelRenderState.blockOutlineRenderState;
+            DeckRegion region = client.level != null && outline != null
+                    ? DeckRegion.at(client.level, outline.pos()) : null;
+            return region != null && outline != null ? region.cell(outline.pos()) : null;
+        });
     }
 
     /** The ghast's cell the game picked, if the camera's own line of sight meets the same one within reach. */

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 18:18:35 UTC
+**Last modified** 2026-12-15 18:46:56 UTC
 
 # Functional requirements
 
@@ -107,7 +107,10 @@ and the observable result that confirms it works. Link any associated
 ### FR-10 — Hover and fly modes
 
 - The pilot of a harnessed adult Happy Ghast presses **Switch Hover/Fly Mode** (default **X**) to switch modes. Every ride starts in hover mode.
-- **Hover mode** has the normal controls: steer by looking, ascend, and descend ([FR-6](#fr-6--descend-and-leave-keys)).
+- **Hover mode** has the normal controls: move, ascend and descend ([FR-6](#fr-6--descend-and-leave-keys)).
+  - While the pilot holds forward, back, left or right, the ghast turns toward where they look, at vanilla's speed. It moves along their look from the start, even while it is still turning.
+  - With none of those held, the ghast keeps its heading, body and head, however the pilot looks. Ascending and descending don't turn it.
+  - This holds in every view, and everyone sees the same heading.
 - **Fly mode** flies the ghast like a spaceship.
   - The mouse drags a cursor away from the screen's centre, and the ghast keeps turning toward it. The cursor is a circle joined to the centre by a thin line, in place of the crosshair.
   - The cursor follows the mouse with some damping: smoothly for small corrections, quickly for large movements, and never past where it was dragged. It feels the same at any frame rate.
@@ -182,7 +185,7 @@ and the observable result that confirms it works. Link any associated
   - The camera goes at most 64 blocks back. If a build still doesn't fit, the middle stays free and its far ends leave the screen.
   - It moves smoothly when the build changes. Walls and ceilings stop it, as in vanilla.
 - In that view the crosshair also shows while hovering. Shots, clicks, attacks, arrows and thrown items go to what it covers, within the usual reach. The pilot's own build never catches a shot.
-- A hovering pilot who looks round at their ghast without moving can place and mine blocks under the crosshair, until the ghast has turned after them.
+- A hovering pilot who looks round at their ghast without moving can place, mine and use blocks under the crosshair for as long as they like.
 - Both parts can be turned off ([FR-11](#fr-11--client-options)).
 
 See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [pilot's camera](../research/pilot-camera-design-2026-12-15.md), [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), the [deck](../research/ghast-deck-design-2026-12-15.md) and its [working blocks](../research/ghast-deck-blocks-design-2026-12-15.md), the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

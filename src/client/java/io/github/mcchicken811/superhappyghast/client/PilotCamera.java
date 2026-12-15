@@ -12,7 +12,6 @@ import io.github.mcchicken811.superhappyghast.flight.PilotViewSwitch;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
@@ -47,7 +46,8 @@ public final class PilotCamera {
     // Degrees between the pilot's look and the ghast's face.
     private static final double ROUND_FROM = 30.0;
     private static final double ROUND_FULLY = 50.0;
-    // Blocks above the pilot's eyes where the crosshair passes while they look round.
+    // Blocks above the pilot's eyes where the crosshair passes while they look round. The camera is then as near as for a
+    // bare ghast, however large the build, so that squares are easy to aim at.
     private static final double OVER_HEAD = 0.8;
 
     // Client thread only.
@@ -59,6 +59,8 @@ public final class PilotCamera {
     private static @Nullable PilotView view;
     // In ticks of the ghast's age.
     private static double lastFrame;
+    // How far the camera is on its way to the place for looking round, from 0 to 1.
+    private static double round;
 
     private PilotCamera() {}
 
@@ -135,23 +137,20 @@ public final class PilotCamera {
         if (ghast == null) {
             return null;
         }
-        PilotView goal = goal(client, ghast, eyes, rotation, vanillaBack, partialTick);
         double now = ghast.tickCount + partialTick;
-        PilotView last = view;
-        if (last == null) {
-            // Boarding starts from vanilla's place. Coming back with F5 doesn't.
-            last = justBoarded ? new PilotView(0.0, 0.0, vanillaBack) : goal;
-            justBoarded = false;
-        }
-        double share = 1.0 - Math.exp(-Math.max(0.0, now - lastFrame) / EASE);
-        PilotView next = last.toward(goal, view == null ? 0.0 : share);
-        view = next;
+        double share = view == null ? 1.0 : 1.0 - Math.exp(-Math.max(0.0, now - lastFrame) / EASE);
         lastFrame = now;
+        PilotView goal = goal(client, ghast, eyes, rotation, vanillaBack, partialTick, share);
+        // Boarding starts from vanilla's place. Coming back with F5 doesn't.
+        PilotView next = view != null ? view.toward(goal, share)
+                : justBoarded ? new PilotView(0.0, 0.0, vanillaBack) : goal;
+        justBoarded = false;
+        view = next;
         return next;
     }
 
     private static PilotView goal(Minecraft client, HappyGhast ghast, Vec3 eyes, Quaterniondc rotation,
-            float vanillaBack, float partialTick) {
+            float vanillaBack, float partialTick, double share) {
         Vec3 position = ghast.getPosition(partialTick);
         Quaterniond body = GhastFrame.rotation(ghast, partialTick);
         Vec3 localEyes = GhastFrame.toLocal(ghast, eyes, position, body);
@@ -185,17 +184,15 @@ public final class PilotCamera {
         }
         side = ahead.choose(side, usual);
         PilotView clear = now.view(side, Math.max(usual, ahead.distance(side)));
-        double round = lookingRound(client, toView);
-        return round > 0.0 ? clear.toward(new PilotView(0.0, OVER_HEAD, clear.back()), round) : clear;
+        // Eased by itself too, so the camera gathers speed when the pilot presses or lets go of a movement key.
+        round += (lookingRound(client, toView) - round) * share;
+        return clear.toward(new PilotView(0.0, OVER_HEAD, usual), round);
     }
 
-    // Whether a hovering pilot turns to look at their own ghast, from 0 to 1. The crosshair then has to pass over it,
-    // not clear of it, so they can click what is on it. The ghast turns after them, which ends this. Steering also turns
-    // away from the way the ghast faces, but with a movement key held.
+    // Whether a hovering pilot looks round at their own ghast, from 0 to 1. The crosshair then has to pass over it, not
+    // clear of it, so they can click what is on it. The ghast holds its heading until they move it.
     private static double lookingRound(Minecraft client, Quaterniondc toView) {
-        Options options = client.options;
-        if (FlightControls.inFlyMode() || options.keyUp.isDown() || options.keyDown.isDown()
-                || options.keyLeft.isDown() || options.keyRight.isDown() || options.keyJump.isDown()) {
+        if (client.player == null || FlightControls.inFlyMode() || HoverSteering.isMoving(client.player)) {
             return 0.0;
         }
         Vector3d face = toView.transform(new Vector3d(0.0, 0.0, 1.0));

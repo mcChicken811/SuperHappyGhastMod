@@ -1,6 +1,6 @@
 **Created** 2026-12-15 17:14:14 UTC
 
-**Last modified** 2026-12-15 18:18:35 UTC
+**Last modified** 2026-12-15 18:46:56 UTC
 
 # The pilot's third-person camera
 
@@ -67,7 +67,7 @@ Each of these limits moves in proportion to the distance. So only a few extremes
 
 **Walls.** `CameraMixin` wraps vanilla's call to `getMaxZoom`. It first moves the camera up and across as far as there is room, then lets vanilla move it back from there with its own check. A wall behind only brings the camera closer, and the middle stays free. A ceiling or a wall beside the pilot can bring the ghast in front of the crosshair.
 
-**Looking round.** The rules above keep the ghast away from the crosshair, so the pilot couldn't click on it. If a hovering pilot looks more than 30 to 50 degrees away from the ghast's heading, without a movement key, the crosshair passes just above their head instead. They can then place and mine on the ghast behind them. The ghast turns after its pilot, which ends this within about a second.
+**Looking round.** The rules above keep the ghast away from the crosshair, so the pilot couldn't click on it. If a hovering pilot looks more than 30 to 50 degrees away from the ghast's heading, without moving, the crosshair passes just above their head instead. They can then place, mine and use blocks on the ghast behind them for as long as they like, because it [holds its heading](rider-controls-design-2026-12-15.md#hover-steering). The camera stands as near as for a bare ghast, so that squares stay easy to aim at under a tall build. Moving off or stopping eases between the two places: under a 20-block tower the camera moves at most 0.9 blocks in a tick, and gathers speed by at most 0.4.
 
 ### Aiming
 
@@ -100,7 +100,8 @@ Each of these limits moves in proportion to the distance. So only a few extremes
   - the seven builds of 0 to 50 blocks above but the tallest, hovering at five angles from 75 degrees up to 89 down, and in level and rolled flight. The test projects every corner through the game's camera;
   - a house and a tower at 50° and 110°, and in windows of 1280x480 and 600x600;
   - towers of 50 blocks at 70°, which fits, and at 30°, which doesn't;
-  - a shot past a tower, easing, and placing and mining from the pilot's seat.
+  - a shot past a tower, and easing while building, moving off and stopping;
+  - from the pilot's seat in survival: three blocks placed where they were outlined, one mined by hand for almost four seconds, and a chest opened.
 - **Screenshots** of every build, hovering and flying, looked at by eye.
 - **Other mods:** both camera tests and the deck test passed with Sodium, Iris and Complementary shaders at once, and the pictures show the same framing.
 
@@ -108,8 +109,9 @@ Each of these limits moves in proportion to the distance. So only a few extremes
 
 ## Limits
 
-- **Building as the pilot is quick work.** The ghast turns after its pilot, so there is about a second to click. Mining most blocks takes longer. Only a change to the steering could help, such as not turning while the pilot stands still.
-- **Using** a chest or a furnace from the pilot's seat in this view works the same way as placing and mining, but has no test of its own.
+- **Blocks straight ahead of the pilot,** such as a plank out of the front, can't be clicked in this view, because the camera keeps them clear of the crosshair. First person can.
+- **From 20 blocks away** a square of the ghast is small on screen. First person is better for fine work.
+- While looking round, parts of a large build can leave the screen or stand between the camera and the pilot. What the crosshair covers counts, and if that is out of reach, the click goes on to the world.
 - The ghast's tentacles hang below its box and are partly behind the hotbar.
 - A field of view changed by speed, water or a zoom mod isn't followed, so the fit can be off meanwhile.
 - With a very distant camera, terrain between it and the ghast brings it closer more often.

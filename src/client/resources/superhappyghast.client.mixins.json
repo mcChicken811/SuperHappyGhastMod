@@ -12,6 +12,7 @@
     "EntityViewMixin",
     "HappyGhastDescendMixin",
     "HappyGhastFlightMixin",
+    "HappyGhastHoverMixin",
     "HappyGhastRendererMixin",
     "HudMixin",
     "KeyboardInputMixin",

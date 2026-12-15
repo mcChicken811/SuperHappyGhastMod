@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 18:18:35 UTC
+**Last modified** 2026-12-15 18:46:56 UTC
 
 # Development journal
 
@@ -8,6 +8,18 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 18:46:56 UTC — A hovering ghast keeps its heading
+
+- **Request.** The owner decided: "make it so that ghast hold its head while player aren't pressing movement key, ghast turn toward player facing direction whilst movement key is pressed in hover mode." This gives pilots time to build from their seat. Updated [FR-10](requirement/functional-requirement.md#fr-10--hover-and-fly-modes), [FR-13](requirement/functional-requirement.md#fr-13--pilots-third-person-view) and the [rider controls report](research/rider-controls-design-2026-12-15.md#hover-steering).
+- **My defaults.** Going up and down doesn't turn the ghast. When the pilot presses a key, the ghast flies along their look at once, even while it still has to turn, and the turn starts gently.
+- **Change.** `HoverSteering` steers on the pilot's client. The server and other players' clients now only follow the heading that client sends. Vanilla turned the ghast there too, which put its body up to 14 degrees off.
+- **Camera.** The crosshair stays on the ghast for as long as a hovering pilot looks round at it. Moving off and stopping ease between the two camera places.
+- **Checks.**
+  - The full offline build passed with 79 server game tests, one of them new, and all fifteen client game tests passed. The new hover test uses real keys in first and third person and compares the server's heading every tick.
+  - From the pilot's seat in survival, a test places three blocks, mines one by hand for almost four seconds and opens a chest.
+- **For tests.** Vanilla's plain mock player leaves a ghast's movement to the server. Use `makeMockServerPlayerInLevel` to test a ghast that a client steers.
+- **Open.** Another player's client is untested. A pilot who boards by clicking the ghast's face starts out looking at it, because the ghast no longer turns round by itself. Rocket boosts in hover mode still go the way the ghast faces, even if the pilot looks behind.
 
 ## 2026-12-15 18:18:35 UTC — The pilot's camera fits the build
 

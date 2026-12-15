@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 18:18:35 UTC
+**Last modified** 2026-12-15 18:46:56 UTC
 
 # Fabric startup and fireballs
 
@@ -111,6 +111,7 @@ The [design report](../research/rider-controls-design-2026-12-15.md) explains wh
 - `client.RiderControls` registers **Descend** and **Leave** under the `RIDING_HAPPY_GHAST` key context. The context is active in game while riding a Happy Ghast on a server that advertises `leave_ghast`, and it conflicts only with itself.
 - Pressing Leave sends `LeaveGhastPayload`, after `FlightControls` has levelled and stopped the ghast if its pilot was in [fly mode](#hover-and-fly-modes). The server dismounts the sender if they ride a Happy Ghast.
 - `KeyboardInputMixin` clears the sneak flag in that context, so the server never dismounts the rider for sneaking. Unmodded clients and vanilla servers keep vanilla behaviour.
+- `client.HoverSteering` and `flight.HoverTurn` hold the hovering ghast's heading until its pilot moves it, through `HappyGhastHoverMixin`. Everywhere but on the pilot's client, `HappyGhastFollowMixin` keeps the heading that client sends. So the ghast's heading and its pilot's look can be far apart.
 - `HappyGhastDescendMixin` subtracts vanilla's jump lift from `getRiddenInput` for this client's pilot. The pilot's client moves the ghast, so descending needs no packet.
 
 ## Shields
@@ -145,7 +146,7 @@ The [free building report](../research/ghast-deck-grid-design-2026-12-15.md) des
 
 ## Hover and fly modes
 
-The `flight` package and its [design report](../research/ghast-flight-modes-design-2026-12-15.md) cover the feature. Hover mode is vanilla's movement plus the [rider controls](#rider-controls). Everything below is fly mode.
+The `flight` package and its [design report](../research/ghast-flight-modes-design-2026-12-15.md) cover the feature. Hover mode is vanilla's movement with the steering and keys of the [rider controls](#rider-controls). Everything below is fly mode.
 
 - Each side keeps a `FlightAttitude` per ghast, advanced at the end of its tick. It is a quaternion from the body frame to the world in fly mode and while levelling out, and inactive otherwise. `GhastFrame`, the seats, `client.FlightTilt` and `client.FlightCamera` all read it.
 - The pilot's client flies the ghast. `client.FlightControls` steps `FlightModel` from `HappyGhast.tickRidden` and moves it in `travel`. Vanilla's vehicle packet carries the position, and `FlyPayload` carries the attitude and boost each tick.

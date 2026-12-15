@@ -1,12 +1,14 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 18:18:35 UTC
+**Last modified** 2026-12-15 18:46:56 UTC
 
 # SuperHappyGhastMod
 
 Ride in the front seat of a Happy Ghast, hold **V** to charge and release to fire. Rebind **Shoot Happy Ghast Fireball** under **Controls → Key Binds → Super Happy Ghast**, where all the mod's keys are.
 
 Hold **Space** to rise and **Left Shift** to sink. Press **Z** to leave the ghast from any seat, since Shift no longer dismounts. Rebind **Descend Happy Ghast** and **Leave Happy Ghast**. Without the mod on the server, vanilla controls apply.
+
+While you hold **W**, **A**, **S** or **D**, the ghast turns to where you look and flies that way. Let go, and it keeps facing the way it does while you look round, build on it or shoot.
 
 You see your ghast from behind while you pilot it, with everything you built on it, and shots, arrows and clicks go where the crosshair points. Press **F5** for another view. Leaving the seat brings your earlier view back.
 
