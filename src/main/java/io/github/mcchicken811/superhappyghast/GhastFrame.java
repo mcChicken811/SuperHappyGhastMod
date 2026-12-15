@@ -5,6 +5,7 @@ import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Quaterniondc;
@@ -122,5 +123,22 @@ public final class GhastFrame {
     public static Vec3 directionToLocal(HappyGhast ghast, Vec3 direction) {
         Vector3d local = rotation(ghast).transformInverse(new Vector3d(direction.x, direction.y, direction.z));
         return new Vec3(local.x, local.y, local.z);
+    }
+
+    /**
+     * Returns the smallest upright box around a turned one.
+     *
+     * @param centre the turned box's centre
+     * @param box a box of its size, anywhere, before turning
+     * @param rotation how it is turned
+     * @return the box around it, along the world's axes
+     */
+    public static AABB turnedBox(Vec3 centre, AABB box, Quaterniondc rotation) {
+        Vector3d x = rotation.transform(new Vector3d(box.getXsize() / 2.0, 0.0, 0.0)).absolute();
+        Vector3d y = rotation.transform(new Vector3d(0.0, box.getYsize() / 2.0, 0.0)).absolute();
+        Vector3d z = rotation.transform(new Vector3d(0.0, 0.0, box.getZsize() / 2.0)).absolute();
+        Vector3d half = x.add(y).add(z);
+        return new AABB(centre.x - half.x, centre.y - half.y, centre.z - half.z, centre.x + half.x, centre.y + half.y,
+                centre.z + half.z);
     }
 }

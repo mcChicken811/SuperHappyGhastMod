@@ -1,8 +1,10 @@
 **Created** 2026-12-15 08:32:36 UTC
 
-**Last modified** 2026-12-15 16:30:19 UTC
+**Last modified** 2026-12-15 17:37:58 UTC
 
 # Working blocks on a Happy Ghast's deck
+
+> **Update:** [free building](ghast-deck-grid-design-2026-12-15.md) replaced the fifteen spots, the gaps for decorations, sneaking to place and take back, and the outline before placing. It also changed `DeckCell` to `DeckRegion`. How blocks run at anchors, what is too heavy, and light still apply.
 
 ## Abstract
 

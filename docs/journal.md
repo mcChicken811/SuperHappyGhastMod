@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 17:14:24 UTC
+**Last modified** 2026-12-15 17:41:01 UTC
 
 # Development journal
 
@@ -9,12 +9,19 @@
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
 
-## 2026-12-15 17:02:23 UTC — Two worktrees for building on the ghast and the pilot's camera
+## 2026-12-15 17:37:58 UTC — Free building on the ghast
 
-- **Request.** The owner asked for free building on the ghast's whole 4x4 top, with collision and up to 50 blocks, and for a third-person view for the pilot. They asked for several agents in two git worktrees, merged at the end.
-- **Owner's choices.** 50 is the total number of blocks on one ghast. A block on either square under a seat closes it. Builds can go past the 4x4 edge. Blocks on a ghast affect each other, but never blocks on the ground.
-- **Change.** `.worktrees/` is ignored by git. It holds `deck-grid` (branch `feat/deck-grid`) and `pilot-camera` (branch `feat/pilot-camera`) until they are merged into `feat/flee-mode`.
-- **Checks.** None needed, because no code changed.
+- **Request.** The owner asked for building on the ghast's whole 4x4 top, on and against other blocks, up to 50 blocks, instead of fifteen spots. Placing needs no sneaking, removing is by mining, and boarding needs an empty hand. This is the first phase. Collision follows. Wrote the [design report](research/ghast-deck-grid-design-2026-12-15.md) and rewrote [FR-9](requirement/functional-requirement.md#fr-9--building-on-the-ghast).
+- **Change.** `DeckGrid` and `DeckRegion` replace `DeckSpot` and `DeckCell`. Each ghast now has one region of neighbouring positions, so vanilla's blocks see each other. Doors, beds and tall plants fit. The preview outline of the last entry is gone, because vanilla now outlines the aimed square or block itself.
+- **Saves.** Cells are saved by coordinates. Blocks from older saves move to the nearest free square with their contents. A world saved with this version can't go back to an older one.
+- **Bugs fixed.**
+  - Chips and the sound of mining a block on the ghast were missing.
+  - What the client predicted could flicker when the server's answer crossed it.
+- **Checks.**
+  - The full offline build passed with 77 server game tests. The 26 for the deck are rewritten.
+  - The deck client test passed alone and with Sodium, Iris, Lithium, MoreCulling, ImmediatelyFast, EntityCulling and Complementary shaders. The seats, rider controls, forms, flight and shields client tests passed without other mods. I looked through the screenshots of the deck test.
+- **For tests.** EntityCulling stops ghasts that are out of view, so a test that turns a ghast must look at it and wait for the client's body to turn.
+- **Open.** Collision. A pilot can hardly build, because the ghast turns to where they look. Multiplayer is untested.
 
 ## 2026-12-15 17:14:24 UTC — A third-person camera for the pilot
 
@@ -27,9 +34,16 @@ flaky tests, workarounds, or open issues relevant to the next contributor.
 - **Checks.** The full offline build passed with 71 server game tests. All thirteen client game tests passed. A new one covers the camera. The screenshots were compared by eye.
 - **Open.** Looking steeply up puts the ghast in front of the crosshair. Arrows and thrown items follow the look while hovering, so they land below the crosshair. The camera's line of sight doesn't look for deck blocks. Multiplayer and other camera mods are untested.
 
+## 2026-12-15 17:02:23 UTC — Two worktrees for building on the ghast and the pilot's camera
+
+- **Request.** The owner asked for free building on the ghast's whole 4x4 top, with collision and up to 50 blocks, and for a third-person view for the pilot. They asked for several agents in two git worktrees, merged at the end.
+- **Owner's choices.** 50 is the total number of blocks on one ghast. A block on either square under a seat closes it. Builds can go past the 4x4 edge. Blocks on a ghast affect each other, but never blocks on the ground.
+- **Change.** `.worktrees/` is ignored by git. It holds `deck-grid` (branch `feat/deck-grid`) and `pilot-camera` (branch `feat/pilot-camera`) until they are merged into `feat/flee-mode`.
+- **Checks.** None needed, because no code changed.
+
 ## 2026-12-15 16:30:19 UTC — An outline before placing on the deck
 
-- **Request.** The owner found gaps hard to aim at and asked for an outline that shows where a block will go, using vanilla code where possible. They also found the new armour textures good enough. Updated [FR-9](requirement/functional-requirement.md#fr-9--blocks-on-the-deck) and the [design report](research/ghast-deck-blocks-design-2026-12-15.md).
+- **Request.** The owner found gaps hard to aim at and asked for an outline that shows where a block will go, using vanilla code where possible. They also found the new armour textures good enough. Updated [FR-9](requirement/functional-requirement.md#fr-9--building-on-the-ghast) and the [design report](research/ghast-deck-blocks-design-2026-12-15.md).
 - **Change.** While a player sneaks with a block and aims at the ghast, vanilla's block outline shows the spot. `GhastDeck.preview` works out the block and the spot without placing anything. No outline means that the click would place nothing. Small decorations show the space of their spot, because their own outline can be hidden behind the ghast's edge from the ground.
 - **Bug fixed.** When the ghast was too far away to click but its deck blocks weren't, the crosshair picked them through its body. The new client test found it.
 - **Checks.**
@@ -57,7 +71,7 @@ flaky tests, workarounds, or open issues relevant to the next contributor.
 
 ## 2026-12-15 09:19:56 UTC — Shaders checked, and LambDynamicLights support
 
-- **Request.** The owner asked that lights on the ghast brighten it with shaders. They also agreed to my looking into LambDynamicLights for lighting the world around it. Updated the [compatibility report](research/mod-compatibility-2026-12-15.md) and [FR-9](requirement/functional-requirement.md#fr-9--blocks-on-the-deck).
+- **Request.** The owner asked that lights on the ghast brighten it with shaders. They also agreed to my looking into LambDynamicLights for lighting the world around it. Updated the [compatibility report](research/mod-compatibility-2026-12-15.md) and [FR-9](requirement/functional-requirement.md#fr-9--building-on-the-ghast).
 - **Result.** With Iris, the ghast lights up in Complementary, BSL and MakeUp. No change was needed, because shader packs light entities from the same value that the mod raises.
 - **Change.** `LambDynamicLightsSupport` makes deck blocks light the world when LambDynamicLights is installed. Its API comes from `maven.gegy.dev`, is only needed to compile, and isn't in the release JAR. The first build after this change needs network access.
 - **Bug found.** Classes beside mixins can't be loaded, so optional mixins moved to `client.compat.mixin`.
@@ -86,7 +100,7 @@ flaky tests, workarounds, or open issues relevant to the next contributor.
 
 ## 2026-12-15 08:40:39 UTC — Small decorations between the deck's blocks
 
-- **Request.** The owner asked for spots in the gaps between the seven deck spots, where small decorative blocks such as lanterns, torches, skulls and pots can stand, and left me to decide what fits. Updated [FR-9](requirement/functional-requirement.md#fr-9--blocks-on-the-deck) and the [design report](research/ghast-deck-blocks-design-2026-12-15.md).
+- **Request.** The owner asked for spots in the gaps between the seven deck spots, where small decorative blocks such as lanterns, torches, skulls and pots can stand, and left me to decide what fits. Updated [FR-9](requirement/functional-requirement.md#fr-9--building-on-the-ghast) and the [design report](research/ghast-deck-blocks-design-2026-12-15.md).
 - **Change.** Eight new `DeckSpot`s, each half a block wide, including one on either side of the pilot. A block counts as small if its outline is at most 10 pixels wide and centred. Two new block tags adjust that.
 - **My choices.**
   - Banners, standing signs and dragon heads are left out, because they look much larger than their outline.
@@ -105,7 +119,7 @@ flaky tests, workarounds, or open issues relevant to the next contributor.
   - blocks that act on the world around them only for show;
   - lights that brighten the ghast, and added that this must show with shaders.
 
-  Rewrote [FR-9](requirement/functional-requirement.md#fr-9--blocks-on-the-deck) and wrote the [design report](research/ghast-deck-blocks-design-2026-12-15.md).
+  Rewrote [FR-9](requirement/functional-requirement.md#fr-9--building-on-the-ghast) and wrote the [design report](research/ghast-deck-blocks-design-2026-12-15.md).
 - **Working overnight.** The owner was asleep during this and the next entries and couldn't answer questions. Their choices came from questions asked beforehand. The design reports mark mine.
 - **Design.** Each spot has a fixed block position above any world, where a few mixins make vanilla's own block code find the deck's block. The chest types and menus of the first version are gone. Chests and contents saved by it still load.
 - **My choices.** Deck blocks can be mined like blocks in the world, where attacking a chest used to hit the ghast. Clicking a plain block doesn't board. The design report lists the others.
@@ -362,7 +376,7 @@ flaky tests, workarounds, or open issues relevant to the next contributor.
   - seat blocking both ways;
   - placing code general enough for other things later.
 
-  They first described 16 edge positions with three under the pilot (13 usable), then reduced it to 8 with one under the pilot (7 usable). In answer to questions, they chose real storage, and taking a chest back by sneak-using an empty hand, which drops its contents. Added [FR-9](requirement/functional-requirement.md#fr-9--blocks-on-the-deck) and the [design report](research/ghast-deck-design-2026-12-15.md).
+  They first described 16 edge positions with three under the pilot (13 usable), then reduced it to 8 with one under the pilot (7 usable). In answer to questions, they chose real storage, and taking a chest back by sneak-using an empty hand, which drops its contents. Added [FR-9](requirement/functional-requirement.md#fr-9--building-on-the-ghast) and the [design report](research/ghast-deck-design-2026-12-15.md).
 - **Design.**
   - A new `deck` package: `DeckSpot` (the seven spots), and `DeckFixtureType` as the extension point, with chest and ender chest types registered in `DeckFixtureTypes`.
   - A saved, synced `DECK` attachment and a saved, unsynced `STORAGE` attachment.

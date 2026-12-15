@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 17:14:14 UTC
+**Last modified** 2026-12-15 17:41:01 UTC
 
 # Fabric startup and fireballs
 
@@ -34,7 +34,7 @@ Both environments apply the [shared mixin config](../../src/main/resources/super
 - `LeashableMixin` pulls whatever hangs from a tilted ghast toward its turned body. Vanilla turns the rope points only by yaw.
 - `AbstractArrowAccessor` reads an arrow's base damage for shield wear.
 - `ServerPlayerMixin` opens that screen.
-- `LevelMixin`, `ServerLevelMixin`, `PlayerListMixin`, `PlayerMixin`, `ServerGamePacketListenerImplMixin`, `ServerPlayerGameModeMixin`, `WorldBorderMixin`, `SignBlockEntityMixin` and `EnchantingTableBlockEntityMixin` make blocks on the [deck](#deck) work. `BlockItemAccessor` asks a block item what it would place there.
+- `LevelMixin`, `ServerLevelMixin`, `PlayerListMixin`, `PlayerMixin`, `ServerGamePacketListenerImplMixin`, `ServerPlayerGameModeMixin`, `WorldBorderMixin`, `SignBlockEntityMixin`, `EnchantingTableBlockEntityMixin`, `LevelTicksMixin`, `BlockItemMixin`, `TallBlockMixin`, `ScaffoldingBlockItemMixin`, `PistonBaseBlockMixin`, `PistonMovingBlockEntityMixin` and `TntBlockMixin` make blocks on the [deck](#deck) work.
 
 Only the game client applies the [client mixin config](../../src/client/resources/superhappyghast.client.mixins.json):
 
@@ -42,7 +42,7 @@ Only the game client applies the [client mixin config](../../src/client/resource
 - `ClientPacketListenerMixin` opens the equipment screen from vanilla's mount screen packet and names the leave key in the boarding prompt.
 - `KeyboardInputMixin` withholds sneak from the server while riding a Happy Ghast.
 - `HappyGhastDescendMixin` lowers the pilot's ghast while the descend key is held.
-- `LocalPlayerMixin`, `LevelRendererMixin`, `ClientLevelMixin` and `LevelEventHandlerMixin` aim at, outline and sound [deck blocks](#deck) on the ghast.
+- `LocalPlayerMixin`, `LevelRendererMixin`, `ClientLevelMixin`, `LevelEventHandlerMixin`, `ParticleMixin` and `ParticleEngineMixin` aim at, outline and sound [deck blocks](#deck) on the ghast, and show their particles. `MultiPlayerGameModeMixin`, `BlockStatePredictionHandlerMixin` and `MinecraftMixin` predict clicks on them.
 - `HappyGhastFlightMixin` flies the ghast this client's player pilots in fly mode.
 - `CameraMixin` and `LivingEntityRendererMixin` tilt the pilot's view, the ghast and its riders. `CameraMixin` also records where the pilot's eyes are, for aiming in third person, and places the [pilot's camera](#pilots-camera).
 - `HudMixin`, `MinecraftMixin` and `EntityViewMixin` show the crosshair in the pilot's third-person view and make clicks go to what it covers.
@@ -133,16 +133,15 @@ The `seat` package and its [design report](../research/ghast-seats-design-2026-1
 
 ## Deck
 
-The `deck` package has two design reports: the [spots and seats](../research/ghast-deck-design-2026-12-15.md), and the [working blocks](../research/ghast-deck-blocks-design-2026-12-15.md).
+The [free building report](../research/ghast-deck-grid-design-2026-12-15.md) describes the design. The reports on the [first spots](../research/ghast-deck-design-2026-12-15.md) and the [working blocks](../research/ghast-deck-blocks-design-2026-12-15.md) came before it.
 
-- `DeckSpot` lists the seven spots for any block on a harnessed top, and the eight gaps for small decorations. `GhastFrame` converts between the world and the frame of the ghast's drawn body, including the transformation turn. Seat clicks use it too.
-- Every spot has a fixed block position above any world, its `DeckCell` anchor. Mixins on `Level` and a few other classes answer for anchors, so block code, menus and packets work there unchanged. **Never use an anchor as a place in the world:** convert it with `DeckCell.toWorld` or `centre`.
-- `DeckBlock` holds a working block with its block entity and ticks. `DeckBlocks.of` returns a ghast's blocks on this side. To change one, call `Level.setBlock` on its anchor.
-- `DeckRules` decides which blocks a ghast can carry, with block tags.
-- The `DECK` attachment holds each spot's block, saved and synced. `DATA` holds block entities, saved and not synced.
-- `GhastDeck` places blocks through Fabric's `UseEntityCallback` and takes them back through `UseBlockCallback`. Any other click on a deck block is vanilla's.
-- `GhastSeats.isOpen` treats a seat with a block as taken, and `canAddPassenger` refuses riders when no seat is open.
-- `GhastDeckClient` draws the blocks, raises the light on the ghast and its riders, and lets the crosshair hit blocks. It also outlines what a click would place: `GhastDeck.preview` works out the block and spot by the same steps as `place`, and vanilla draws the outline. Keep the two in step.
+- `DeckGrid` is the grid of cells in the ghast's frame, with the limit and the seats' cells. `GhastFrame` converts between the world and that frame, which follows the ghast's drawn body, including the transformation turn. Seat clicks use it too.
+- Every ghast has a `DeckRegion`: block positions above any normal world, one for each cell, where neighbouring cells are neighbours. Mixins on `Level` and a few other classes answer for them, so block code, menus and packets work there unchanged. **Never use such a position as a place in the world:** convert it with `DeckRegion.toWorld` or `centre`.
+- `DeckBlock` holds a working block with its block entity. `DeckBlocks.of` returns a ghast's blocks on this side, and changes, ticks, counts and syncs them. To change one, call `Level.setBlock` at its anchor. `DeckBlocks.near` finds ghasts by their builds, which can reach far past their hit boxes.
+- `GhastDeck` has the rules for players: `refusal` says why a block can't be placed, and `clip` finds what the crosshair aims at. `DeckRules` has the block tags. `DeckView` turns a player's look into the ghast's frame during a click.
+- The `DECK` attachment holds each cell's block, saved and synced. `DATA` holds block entities, saved and not synced. `DeckKeys` names cells in saves and moves blocks from older ones.
+- `GhastSeats.isOpen` treats a seat that blocks close as taken, and `canAddPassenger` refuses riders when no seat is open.
+- `GhastDeckClient` draws the blocks, raises the light on the ghast and its riders, and lets the crosshair hit blocks, and the top face with a block in hand.
 
 ## Hover and fly modes
 

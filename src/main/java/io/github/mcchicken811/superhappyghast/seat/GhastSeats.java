@@ -87,7 +87,7 @@ public final class GhastSeats {
      *
      * @param ghast the ghast
      * @param seat the seat
-     * @return true if nobody sits there and no deck block stands on it
+     * @return true if nobody sits there and no deck block closes it
      */
     public static boolean isOpen(HappyGhast ghast, int seat) {
         return seats(ghast).isFree(seat) && !GhastDeck.blocksSeat(ghast, seat);
@@ -109,8 +109,8 @@ public final class GhastSeats {
     }
 
     /**
-     * Seats a player who clicked a harnessed ghast in the seat on the side they clicked. A taken seat, or one a deck
-     * block stands on, leaves them standing.
+     * Seats a player who clicked a harnessed ghast in the seat on the side they clicked. A taken seat, or one that
+     * deck blocks close, leaves them standing.
      *
      * @param ghast the ghast, on the server
      * @param player the clicking player

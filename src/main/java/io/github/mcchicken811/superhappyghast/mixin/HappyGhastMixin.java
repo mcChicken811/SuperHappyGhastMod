@@ -1,7 +1,9 @@
 package io.github.mcchicken811.superhappyghast.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import io.github.mcchicken811.superhappyghast.armor.GhastArmor;
 import io.github.mcchicken811.superhappyghast.armor.GhastInventoryOpener;
 import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
@@ -30,6 +32,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -124,6 +127,20 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
         super.dropEquipment(level);
         GhastShields.dropAll((HappyGhast) (Object) this, level);
         GhastDeck.dropAll((HappyGhast) (Object) this, level);
+    }
+
+    // Boarding needs an empty hand, because a held block builds and other items have their own use.
+    @ModifyExpressionValue(method = "mobInteract", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/animal/happyghast/HappyGhast;isWearingBodyArmor()Z"))
+    private boolean superhappyghast$boardWithEmptyHand(boolean harnessed, @Local(argsOnly = true) Player player) {
+        return harnessed && player.getMainHandItem().isEmpty();
+    }
+
+    // Blocks changed since the ghast last ticked are saved too.
+    @Override
+    public void saveWithoutId(ValueOutput output) {
+        GhastDeck.deck((HappyGhast) (Object) this);
+        super.saveWithoutId(output);
     }
 
     // A clicking player sits in the seat on the side they clicked, or stays off if it is taken.

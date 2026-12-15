@@ -3,7 +3,7 @@ package io.github.mcchicken811.superhappyghast.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import io.github.mcchicken811.superhappyghast.deck.DeckCell;
+import io.github.mcchicken811.superhappyghast.deck.DeckRegion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.EnchantingTableBlockEntity;
@@ -18,7 +18,7 @@ abstract class EnchantingTableBlockEntityMixin {
             target = "Lnet/minecraft/world/entity/player/Player;getX()D"))
     private static double superhappyghast$playerX(Player player, Operation<Double> original,
             @Local(argsOnly = true) BlockPos table) {
-        return DeckCell.nextTo(player.level(), table,
+        return DeckRegion.nextTo(player.level(), table,
                 new Vec3(original.call(player), player.getY(), player.getZ())).x;
     }
 
@@ -26,7 +26,7 @@ abstract class EnchantingTableBlockEntityMixin {
             target = "Lnet/minecraft/world/entity/player/Player;getZ()D"))
     private static double superhappyghast$playerZ(Player player, Operation<Double> original,
             @Local(argsOnly = true) BlockPos table) {
-        return DeckCell.nextTo(player.level(), table,
+        return DeckRegion.nextTo(player.level(), table,
                 new Vec3(player.getX(), player.getY(), original.call(player))).z;
     }
 }

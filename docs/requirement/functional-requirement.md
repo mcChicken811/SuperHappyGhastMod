@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 17:14:14 UTC
+**Last modified** 2026-12-15 17:41:01 UTC
 
 # Functional requirements
 
@@ -76,33 +76,33 @@ and the observable result that confirms it works. Link any associated
 
 ### FR-8 — Choosing a seat
 
-- Right-clicking a harnessed adult Happy Ghast seats the player in the seat on the side their cursor points at: front, back, left or right. Clicking the top near an edge picks that edge's seat.
-- If that seat is taken, the player doesn't board.
+- Right-clicking a harnessed adult Happy Ghast with an empty main hand, without sneaking, seats the player in the seat on the side their cursor points at: front, back, left or right. Clicking the top near an edge picks that edge's seat.
+- If that seat is taken, or [blocks](#fr-9--building-on-the-ghast) close it, the player doesn't board.
 - Riders keep their seats until they get off. Only the front seat's rider steers, fires and raises shields. A ghast with an empty front seat has no pilot.
 - `/ride` and other ways aboard take the first free seat, front first.
 
-### FR-9 — Blocks on the deck
+### FR-9 — Building on the ghast
 
-- A player who sneaks and uses a block on a harnessed adult Happy Ghast places it on top. It goes on the deck spot nearest the aimed point, facing the player in quarter turns of the ghast, and uses one item.
-- The deck has eight spots, evenly spaced around the top's edge: the four corners and the middle of each edge. The front middle is the pilot's seat and takes nothing, which leaves seven. Aiming nearest the front middle, or at a taken spot, places nothing.
-- Eight more spots fill the half-block gaps between those and beside the pilot. They take small decorations, such as lanterns, torches, skulls, flower pots, candles and flowers, and don't affect seats. A decoration goes to the nearest spot of either kind, and other blocks only to the seven.
-- While a sneaking player holding a block aims at the ghast within reach, an outline shows where a click would place it. It looks like vanilla's outline of an aimed block and follows the same settings.
-  - Most blocks show their own shape, turned as they would stand. Small decorations show the space they go in: a whole block, or half a block in a gap.
-  - When the click would place nothing, there is no outline: on a taken spot or the pilot's seat, with a block the ghast can't carry, or with food it would eat at the mouth.
-- Any block that fits in one block space can be placed, unless it is too heavy. Blocks as hard as obsidian or harder, and unbreakable ones, are too heavy. Heavy cores are too heavy too. Beds, doors and other larger blocks don't fit, and dragon eggs can't be placed. A message says why a block was refused.
-- The left, back and right edge middles are also seats. A block there keeps riders off that seat, and a rider there keeps blocks off that spot.
-- Deck blocks work as they do in the world, from the ground, from on top or while riding:
+- A harnessed adult Happy Ghast can be built on like a 4x4x4 piece of ground. With a block in either hand, a player aims at its top face or at any block on it and clicks. Sneaking is only needed against a block that opens, as in vanilla. The ghast's sides and underside take nothing.
+- Blocks stand in a grid that turns with the ghast. They can go on top of and against each other, past the edges and down the sides. They face the player as they would in the world.
+- Vanilla's outline shows the aimed square of the top while a player holds a block, and the aimed block at any time.
+- One ghast carries at most 50 blocks. A door or a bed counts as two and is never placed by half.
+- Any block can be placed unless it is too heavy. Blocks as hard as obsidian or harder, unbreakable ones and heavy cores are too heavy. Dragon eggs can't be placed. Liquids can't be poured out.
+- A message above the hotbar says why a block was refused: too heavy, not allowed, the ghast is full, or someone is sitting there.
+- Each seat sits across two squares. A block on either, or right above them, closes the seat. While someone sits there, nothing can be placed in those four spaces. Nothing can be placed where a player or mob stands either.
+- Attacking a block mines it, with the usual speed, cracks and drops. That is the only way to take one off.
+- Blocks work as they do in the world, from the ground, from on top or while riding:
   - menus such as crafting tables, anvils and chests open, and contents are saved with the ghast;
   - furnaces, brewing stands and campfires keep working in flight;
   - items work on them, such as an axe on a log or a bucket on a cauldron;
-  - signs can be written on, and a jukebox's music follows the ghast;
-  - attacking one breaks it, with the usual speed, cracks and drops.
-- Blocks that would act on the world around them are only for show and can't be used: TNT, hoppers, spawners, vaults, beehives and sculk blocks, among others. Redstone, crops and bookshelves have no effect on their neighbours.
-- Blocks that give off light brighten the ghast, its riders and the other deck blocks, with shaders too. With LambDynamicLights installed, they also light the world around it.
+  - signs can be written on, and a jukebox's music follows the ghast.
+- Blocks on one ghast affect each other: chests join, bookshelves help an enchanting table, hoppers move items, and redstone and pistons work. They don't affect blocks in the world, or the other way round.
+- TNT, spawners, vaults, beehives, conduits, lodestones, sculk blocks and beds, among others, are only for show and can't be used.
+- Blocks that give off light brighten the ghast, its riders and the other blocks, with shaders too. With LambDynamicLights installed, they also light the world around it.
 - While something stands at the front, the harness's goggles stay down over the ghast's eyes, even without a rider.
-- Sneaking and using an empty hand on a block takes it back into the inventory and drops its contents.
 - Blocks and their contents drop when the ghast dies.
-- Data packs can change which blocks are too heavy, allowed or only for show ([design](../research/ghast-deck-blocks-design-2026-12-15.md#how-it-works)).
+- Blocks from saves with the earlier fifteen spots move to the nearest free square, with their contents.
+- Data packs can change which blocks are too heavy, allowed or only for show ([design](../research/ghast-deck-grid-design-2026-12-15.md#how-it-works)).
 
 ### FR-10 — Hover and fly modes
 

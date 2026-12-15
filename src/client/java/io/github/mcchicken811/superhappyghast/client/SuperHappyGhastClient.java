@@ -42,7 +42,7 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
     /**
      * Registers the projectile renderers, the rebindable shoot action with its charge bar, the descend, leave and
      * shield keys, fly mode with its cursor and stamina bar, the ghast's faces and form textures, and its armour,
-     * shields, deck fixtures and rockets.
+     * shields, deck blocks and rockets.
      */
     @Override
     public void onInitializeClient() {
