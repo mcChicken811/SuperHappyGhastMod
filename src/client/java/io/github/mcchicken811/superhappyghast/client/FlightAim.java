@@ -1,28 +1,56 @@
 package io.github.mcchicken811.superhappyghast.client;
 
+import io.github.mcchicken811.superhappyghast.HappyGhastMouth;
+import io.github.mcchicken811.superhappyghast.ShootFireballPayload;
+import io.github.mcchicken811.superhappyghast.flight.AimSway;
 import io.github.mcchicken811.superhappyghast.flight.FlightCursor;
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
+import io.github.mcchicken811.superhappyghast.flight.ShotFlight;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 import org.joml.Vector3d;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
+import java.util.random.RandomGenerator;
+
 /**
- * Finds where the flight cursor points in the world. Only the client can, because it depends on the field of view and
- * on where the camera is.
+ * Finds what a shot in fly mode aims at: the hostile mob in the aiming circle, or else where the cursor points in the
+ * world. Only the client can, because both depend on the field of view and on where the camera is.
+ *
+ * <p>Locking is off unless the player turns on auto-aim in {@link ClientConfig}. A locked aim points ahead of a moving mob, to where the shot will meet it. It sways at first and steadies while the
+ * lock holds. The cross on screen shows the aim, sway included, and the shot goes there. The server checks the mob again
+ * before it accepts the lock.
  */
 public final class FlightAim {
     // As far as the server looks for a block.
-    private static final double RANGE = 128.0;
+    private static final double RANGE = ShootFireballPayload.MAX_AIM_RANGE;
+    // A locked mob stays locked until it is this many times the circle's radius away, so the lock doesn't flicker when
+    // a mob moves along the edge.
+    private static final double HOLD = 1.25;
+    // Share of each tick's movement that counts toward a mob's estimated velocity. Low, to even out hops and turns.
+    private static final double VELOCITY_UPDATE = 0.2;
+
+    private static final AimSway SWAY = new AimSway(RandomGenerator.getDefault());
 
     // Client thread only. The pilot's eyes in the last frame, before third person moved the camera back from them.
     private static Vec3 lastEyes = Vec3.ZERO;
+    private static @Nullable Mob locked;
+    private static Vec3 lockedVelocity = Vec3.ZERO;
+    // From the middle of the locked mob to the aim, now and a tick ago.
+    private static Vec3 aimOffset = Vec3.ZERO;
+    private static Vec3 lastAimOffset = Vec3.ZERO;
+    private static boolean onTarget;
 
     private FlightAim() {}
 
@@ -33,6 +61,105 @@ public final class FlightAim {
      */
     public static void seenFrom(Vec3 eyes) {
         lastEyes = eyes;
+    }
+
+    /**
+     * Looks for a target again and steadies the aim. Called once every tick.
+     *
+     * @param client the game client
+     */
+    static void update(Minecraft client) {
+        LocalPlayer player = client.player;
+        FlightCursor cursor = FlightControls.cursor();
+        Vec3 direction = direction(client);
+        if (player == null || cursor == null || direction == null
+                || !(player.getVehicle() instanceof HappyGhast ghast)) {
+            locked = null;
+            onTarget = false;
+            return;
+        }
+        Vec3 eye = GhastFlight.pilotEye(ghast, player);
+        Mob before = locked;
+        Mob mob = findMob(client, player, ghast, cursor, eye);
+        locked = mob;
+        if (mob != null) {
+            followMob(client.gameRenderer.mainCamera(), ghast, mob, mob != before);
+        }
+        onTarget = locked != null || clip(player, eye, eye.add(direction.scale(RANGE))) != null;
+    }
+
+    /**
+     * Returns the mob a shot would go to.
+     *
+     * @return the locked mob, or null to aim through the cursor
+     */
+    public static @Nullable Mob lockedMob() {
+        return locked;
+    }
+
+    /**
+     * Returns how far a locked aim can sway now.
+     *
+     * @return a share of the circle's radius, 0 once steady or without a lock
+     */
+    public static double sway() {
+        return locked != null ? SWAY.reach() : 0.0;
+    }
+
+    /**
+     * Returns whether a shot has something to aim at.
+     *
+     * @return true with a locked mob, or a block under the cursor
+     */
+    public static boolean onTarget() {
+        return onTarget;
+    }
+
+    /**
+     * Returns where a locked aim points.
+     *
+     * @param partialTick the frame's partial tick
+     * @return the point in the world, or null without a lock
+     */
+    public static @Nullable Vec3 lockedAim(float partialTick) {
+        Mob mob = locked;
+        return mob == null ? null : mob.getPosition(partialTick).add(0.0, mob.getBbHeight() / 2.0, 0.0)
+                .add(lastAimOffset.lerp(aimOffset, partialTick));
+    }
+
+    /**
+     * Builds the request for a shot at the current target.
+     *
+     * @param client the game client
+     * @param charge the released charge from 0 to 1
+     * @return the request
+     */
+    static ShootFireballPayload shot(Minecraft client, double charge) {
+        Mob mob = locked;
+        ShootFireballPayload.Lock lock = mob != null && mob.isAlive()
+                ? new ShootFireballPayload.Lock(mob.getId(), aimOffset) : null;
+        return ShootFireballPayload.ofCharge(charge, direction(client), lock);
+    }
+
+    /**
+     * Returns where a point in the world appears on screen.
+     *
+     * @param camera the camera
+     * @param point the point
+     * @return its offset from the centre, right and down, as shares of the screen's height, and the share that a block
+     *     covers at its distance, or null behind the camera
+     */
+    static @Nullable OnScreen onScreen(Camera camera, Vec3 point) {
+        Vec3 offset = point.subtract(camera.position());
+        Vector3f view = new Vector3f((float) offset.x, (float) offset.y, (float) offset.z)
+                .rotate(camera.rotation().conjugate(new Quaternionf()));
+        double depth = -view.z;
+        if (depth < 0.1) {
+            return null;
+        }
+        // The screen's height spans the field of view.
+        double perBlock = 1.0 / (2.0 * depth * Math.tan(Math.toRadians(camera.getFov()) / 2.0));
+        return new OnScreen(view.x * perBlock, -view.y * perBlock, perBlock);
     }
 
     /**
@@ -65,8 +192,93 @@ public final class FlightAim {
         // Start level with the eyes, so nothing between the camera and the ghast counts.
         Vec3 from = eye.add(back.x, back.y, back.z).add(direction.scale(back.length() / body.z));
         Vec3 to = from.add(direction.scale(RANGE));
+        Vec3 hit = clip(player, from, to);
+        return (hit != null ? hit : to).subtract(eye).normalize();
+    }
+
+    // The mob already locked while it stays in or near the circle, or else the one nearest the circle's centre.
+    private static @Nullable Mob findMob(Minecraft client, LocalPlayer player, HappyGhast ghast, FlightCursor cursor,
+            Vec3 eye) {
+        ClientLevel level = client.level;
+        // The front view looks back at the pilot, so mobs on screen are behind the ghast.
+        if (!ClientConfig.autoAim() || level == null || client.options.getCameraType().isMirrored()) {
+            return null;
+        }
+        Camera camera = client.gameRenderer.mainCamera();
+        double radius = FlightControls.circle().radius();
+        Mob held = locked;
+        if (held != null && held.level() == level && outside(camera, cursor, held) <= radius * HOLD
+                && canLock(player, ghast, held, eye)) {
+            return held;
+        }
+        Mob best = null;
+        double nearest = radius;
+        for (Entity entity : level.entitiesForRendering()) {
+            if (entity instanceof Mob mob) {
+                double outside = outside(camera, cursor, mob);
+                if (outside <= nearest && canLock(player, ghast, mob, eye)) {
+                    best = mob;
+                    nearest = outside;
+                }
+            }
+        }
+        return best;
+    }
+
+    // Points the aim at where a shot would meet the mob, plus the sway. A new lock starts with the full sway.
+    private static void followMob(Camera camera, HappyGhast ghast, Mob mob, boolean newLock) {
+        Vec3 moved = new Vec3(mob.getX() - mob.xo, mob.getY() - mob.yo, mob.getZ() - mob.zo);
+        if (newLock) {
+            SWAY.restart();
+            lockedVelocity = moved;
+        } else {
+            SWAY.tick();
+            lockedVelocity = lockedVelocity.lerp(moved, VELOCITY_UPDATE);
+        }
+        Vec3 middle = mob.getBoundingBox().getCenter();
+        Vec3 aim = ShotFlight.meetingPoint(HappyGhastMouth.worldPosition(ghast), middle, lockedVelocity,
+                ghast.getDeltaMovement());
+        OnScreen at = onScreen(camera, aim);
+        if (at != null) {
+            // The sway is a distance on screen, so it covers more blocks further away.
+            double blocks = FlightControls.circle().radius() / at.perBlock;
+            Vector3f sway = new Vector3f((float) (SWAY.x() * blocks), (float) (-SWAY.y() * blocks), 0.0F)
+                    .rotate(camera.rotation());
+            aim = aim.add(sway.x, sway.y, sway.z);
+        }
+        lastAimOffset = newLock ? aim.subtract(middle) : aimOffset;
+        aimOffset = aim.subtract(middle);
+    }
+
+    // How far on screen a mob's near edge is from the circle's centre. 0 when the mob covers the centre.
+    private static double outside(Camera camera, FlightCursor cursor, Mob mob) {
+        OnScreen at = onScreen(camera, mob.getBoundingBox().getCenter());
+        if (at == null) {
+            return Double.MAX_VALUE;
+        }
+        double distance = Math.hypot(at.x - cursor.x() * FlightCursor.SCREEN_REACH,
+                at.y - cursor.y() * FlightCursor.SCREEN_REACH);
+        return Math.max(0.0, distance - Math.min(mob.getBbWidth(), mob.getBbHeight()) / 2.0 * at.perBlock);
+    }
+
+    private static boolean canLock(LocalPlayer player, HappyGhast ghast, Mob mob, Vec3 eye) {
+        Vec3 centre = mob.getBoundingBox().getCenter();
+        return ShootFireballPayload.isTarget(ghast, mob) && !mob.isInvisibleTo(player)
+                && centre.distanceToSqr(eye) <= RANGE * RANGE && clip(player, eye, centre) == null;
+    }
+
+    private static @Nullable Vec3 clip(LocalPlayer player, Vec3 from, Vec3 to) {
         HitResult hit = player.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, player));
-        return (hit.getType() == HitResult.Type.BLOCK ? hit.getLocation() : to).subtract(eye).normalize();
+        return hit.getType() == HitResult.Type.BLOCK ? hit.getLocation() : null;
     }
+
+    /**
+     * A point on screen.
+     *
+     * @param x how far right of the centre, as a share of the screen's height
+     * @param y how far below the centre
+     * @param perBlock the share a block covers at that distance
+     */
+    record OnScreen(double x, double y, double perBlock) {}
 }

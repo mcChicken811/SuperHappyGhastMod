@@ -1,6 +1,6 @@
 **Created** 2026-12-15 03:32:46 UTC
 
-**Last modified** 2026-12-15 04:55:35 UTC
+**Last modified** 2026-12-15 05:44:44 UTC
 
 # Hover and fly modes: flying a Happy Ghast like a spaceship
 
@@ -14,7 +14,7 @@ The ghast's whole attitude is one quaternion per side, so it can loop and roll w
 
 ## History
 
-Fly mode began as **flee mode**: held rather than toggled, with stamina drained by all flying and no shooting or shields. A config file could then allow shooting and scale the drain. After playing it, the owner found it too much fun to keep for escapes. They asked for two toggled modes, and for the config to go to keep things simple. None of the earlier versions was released, so nothing reads the old file or key names. The [journal](../journal.md) has both earlier versions.
+Fly mode began as **flee mode**: held rather than toggled, with stamina drained by all flying and no shooting or shields. A config file could then allow shooting and scale the drain. After playing it, the owner found it too much fun to keep for escapes. They asked for two toggled modes, and for the config to go to keep things simple. None of the earlier versions was released, so nothing uses the old options or key names. The later auto-aim option reuses the file name, and ignores old options still in the file. The [journal](../journal.md) has both earlier versions.
 
 ## Decisions
 
@@ -30,7 +30,9 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 | Stamina | Only boosting drains it. It refills slowly and is kept between uses. Its bar takes the charge bar's place. | Owner |
 | Shooting and shields | Both work in fly mode | Owner |
 | Standing | Nobody can stand on a ghast in fly mode | Owner |
-| Config | None. The file and both options were removed. | Owner |
+| Server config | None. The earlier file and both its options were removed. | Owner |
+| Auto-aim option | Mob locking is off by default, because the owner found it distracting. A config option turns it on. When off, the cross stays in the centre. | Owner |
+| Where the option lives | In the player's own file, read again on entering fly mode. It is a preference, so nothing is synced. | **My choice** |
 | Running out | The boost ends and fly mode stays on. Boosting again takes 10% stamina and a new press of the boost key. | **My choice** |
 | Stamina amounts | 6 seconds of boost, 60 seconds to refill | **My choice** |
 | Leaving | Z works in fly mode, which flee mode had blocked, because fly mode can stay on indefinitely | **My choice** |
@@ -44,6 +46,15 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 | Turn rates | Up to 60° a second in pitch and yaw and 90° in roll, easing in and out | **My choice** |
 | Cursor | Stays where it is left, limited to a circle, with a small dead zone for flying straight | **My choice** |
 | Aim | A shot goes to the block under the cursor, or the way the ghast faces if there is none | Owner |
+| Target ring | A second circle around the cursor shows that the aim has something to hit | Owner |
+| Locking onto mobs | A cross, at the circle's centre by default, locks onto hostile mobs in the circle, and shots fly to them | Owner |
+| Moving mobs | The lock aims ahead of them | Owner |
+| Sway | A random distortion of the locked cross, to weaken the lock. It shrinks while the aim holds and starts over when it ends. | Owner |
+| Sway amounts | Up to 80% of the circle's radius at first, gone after 2 seconds. A larger circle therefore locks more easily but is less accurate at first. | **My choice** |
+| What counts as hostile | Vanilla's `Enemy` marker, which includes endermen and zombified piglins even when calm | **My choice** |
+| Circle size | Scrolling resizes it within limits, by steps in proportion to the square root of its radius | Owner |
+| Size limits | 2.5% to 20% of the screen's height, starting at 4.5%. About 12 notches from the default to the largest, and 3 to the smallest. | **My choice** |
+| Which mob | The one nearest the circle's centre, kept until it is 25% past the edge, so the lock doesn't flicker | **My choice** |
 | Aim in third person | What the cursor covers on screen, although the camera is behind the ghast. The front view faces the pilot, so there it aims as in first person. | **My choice** |
 | Boost key | Its own key, Left Shift by default, so descend can be rebound separately | **My choice** |
 | View | Fixed to the ghast like a cockpit, so the horizon rolls. Passengers keep their own upright view. | **My choice** |
@@ -72,18 +83,24 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 - **Aiming.** Where the cursor points depends on the field of view and the camera, which only the client knows.
   - `FlightAim` turns the cursor's place on screen into a direction from the pilot's eyes and sends it with the shot. In third person it first finds what the cursor covers from the camera, because the camera sits behind the eyes.
   - The server casts that ray from the pilot's tilted eyes, with the same 128-block search as a hover mode shot. It aims the mouth at the block it finds, or along the ghast's face.
+- **Auto-aim option.** `client.ClientConfig` reads `autoAim` from `config/superhappyghast.json`. It adds the option to a file that lacks it and keeps everything else, such as the options of the earlier server config.
+- **Locking.** With auto-aim on, `FlightAim` looks for a mob every tick, by projecting each one through the camera and comparing it with the `AimCircle`. It must be within 128 blocks and not behind blocks. The shot request carries the mob's ID and the aim's offset from the middle of the mob. The server checks again that it is a lockable mob, in range, ahead of the ghast and in the open, and otherwise aims through the cursor. It adds the offset to the mob's position on the server.
+- **Aiming ahead.** `ShotFlight` has the formula for how far a fireball gets in a given time, including the speed carried from the ghast, and searches for the time when it reaches the moving mob. All three forms' projectiles fly alike. `FlightAim` estimates the mob's velocity from how far it moves each tick on the client, averaged over a few ticks to even out hops.
+- **Sway.** `AimSway` drifts between random points in a circle that shrinks with time. It is measured on screen, so it covers more blocks at a distance. The client works it out because the cross must show it.
+- **Circle size.** `AimCircle` changes the square root of the radius evenly with the scroll, which makes the radius grow in proportion to its square root. Scrolling back restores the size. Scrolling is read before vanilla rounds it, so trackpads are smooth, and sideways scrolling counts too, because macOS turns the wheel sideways while Shift is held.
 - **Shot speed.** In fly mode a shot also carries the ghast's speed, and more at an angle, so it keeps pace along the ghast's path. Fireballs start almost still and take about a second to outpace a boost, so without this the ghast could overtake its own shot and be hit from behind.
 - **Leaving.** The pilot's client moves the ghast, so it also does the waiting. `FlightControls` ends fly mode, slows the ghast by 18% a tick in place of vanilla's movement, and sends the leave request once the ghast is upright and slower than 0.02 blocks a tick. Vanilla then holds the empty ghast still while a player stands on it.
 - **Blocking.** The client drops presses of every blocked key, so they don't act after switching back. The server also refuses item use, attacks and the equipment screen from a pilot in fly mode.
 
 ## Verification
 
-- **JUnit** (20 tests) covers turn directions, a full loop through upside down, speeds, the return to level, the boost's drain and refill, the cursor's damping and limits, and the direction it points in.
-- **Server game tests** (`GhastFlightGameTest`, 11 tests) cover:
+- **JUnit** (29 tests) covers turn directions, a full loop through upside down, speeds, the return to level, the boost's drain and refill, the cursor's damping and limits, the direction it points in, the circle's growth and limits, the sway, and aiming ahead against a tick-by-tick simulation of a fireball.
+- **Server game tests** (`GhastFlightGameTest`, 12 tests) cover:
   - the seat, mouth and frame on a rolled ghast, and levelling out;
   - who can switch modes, and broken requests;
   - stamina used only by boosting, and fly mode outlasting it;
   - shooting, shields and blocked items, with the shot's carried speed and tilted aim;
+  - shots to a locked aim with its offset, and locks the server refuses;
   - shots to a block under the cursor, straight ahead without one, and keeping pace at an angle;
   - a left shield deflecting an arrow from straight above on a ghast rolled right;
   - passing through a ghast in fly mode;
@@ -100,6 +117,7 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 
   Screenshots show the cursor and line, both bars, the rolled horizon in all three views, and the ghast halfway back to level.
 - **Aiming client game test** (`GhastFlightAimClientGameTest`) projects the aimed block back through the game's own camera. It landed within 0.2% of half the screen's height from the circle's centre, in first person and from behind. A real shot passed 0.7 blocks from that point, 26° off the screen's centre. With only sky under the cursor, the shot followed the ghast's face.
+- **Locking client game test** (`GhastFlightLockClientGameTest`) first checks that a husk isn't locked with auto-aim off, and how the option is added, read and rejected. With it on, the test ignores a cow, then scrolls until a husk off to the side is inside the circle. It checks the lock in first and third person, that a wall breaks it, and that the sway shrinks and starts over. With the husk walking sideways, the aim led it by 2 blocks and a real shot hit it. It also checks both size limits. Screenshots show the single circle, the second ring, and the cross on and ahead of the husk.
 
 ## Limits
 
@@ -110,6 +128,9 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 - The camera rolls with the ghast, which may cause motion sickness. There is no option to turn that off.
 - The server trusts the client's attitude, movement and boost, as vanilla trusts it to move mounts. A modified client could boost without stamina.
 - Where the cursor covers a nearby block that the mouth can't reach in a straight line, the shot hits whatever is in between, as in hover mode.
-- Only blocks count as a target. A shot at a mob against the sky goes straight ahead, as hover mode also ignores mobs.
+- With auto-aim off, mobs don't count as something to hit. A shot at a mob with only sky behind it goes the way the ghast faces, even with the cross on the mob.
+- Aiming ahead assumes the mob keeps its course. Shots don't home in, so a mob that turns or stops can be missed, more so at a distance.
+- The server trusts the client's offset up to 64 blocks, so a modified client could remove the sway.
+- There is no locking in the front view, where the camera faces the pilot, or in hover mode.
 - The stamina bar shows only in fly mode, and gives way to the charge bar during a shot.
 - Speeds, stamina and cursor damping have not been tuned by play testing.

@@ -4,6 +4,7 @@ import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
 import io.github.mcchicken811.superhappyghast.flight.FlyPayload;
 import io.github.mcchicken811.superhappyghast.flight.FlightStamina;
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
+import io.github.mcchicken811.superhappyghast.flight.ShotFlight;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
 import io.github.mcchicken811.superhappyghast.shield.ShieldGuard;
 import io.github.mcchicken811.superhappyghast.shield.ShieldSide;
@@ -12,6 +13,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
@@ -24,6 +26,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Quaternionf;
+
+import java.util.List;
 
 public class GhastFlightGameTest {
     // Facing south and rolled a quarter turn right, so the ghast's right side (west) points down and its top west.
@@ -182,7 +186,7 @@ public class GhastFlightGameTest {
         if (hit == null) {
             throw test.assertionException("The cursor should be over the stone");
         }
-        GhastFireballs.fire(pilot, 0.0F, aim, 8.0);
+        GhastFireballs.fire(pilot, 0.0F, aim, null, 8.0);
         Vec3 expected = hit.subtract(HappyGhastMouth.worldPosition(ghast)).normalize();
         Vec3 direction = test.getEntities(SuperHappyGhastEntities.CHARGED_FIREBALL).getFirst().getDeltaMovement()
                 .normalize();
@@ -197,7 +201,7 @@ public class GhastFlightGameTest {
         GhastFlight.request(pilot, fly(FlightAttitude.upright(0.0), false));
         GhastFlight.tick(ghast);
         // Up and to the side, where a short aim finds nothing. The ghast faces south.
-        GhastFireballs.fire(pilot, 0.0F, new Vec3(0.5, 0.5, 1.0).normalize(), 1.0);
+        GhastFireballs.fire(pilot, 0.0F, new Vec3(0.5, 0.5, 1.0).normalize(), null, 1.0);
         Vec3 direction = test.getEntities(SuperHappyGhastEntities.CHARGED_FIREBALL).getFirst().getDeltaMovement()
                 .normalize();
         test.assertTrue(direction.z > 0.99999, "The shot should go the way the ghast faces: " + direction);
@@ -205,12 +209,66 @@ public class GhastFlightGameTest {
     }
 
     @GameTest
+    public void shotsGoWhereALockedAimPoints(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = rider(test, ghast);
+        GhastFlight.request(pilot, fly(FlightAttitude.upright(0.0), false));
+        GhastFlight.tick(ghast);
+        ghast.positionRider(pilot);
+        var husk = test.spawnWithNoFreeWill(EntityTypes.HUSK, 6, 1, 7);
+        Vec3 mouth = HappyGhastMouth.worldPosition(ghast);
+        Vec3 middle = husk.getBoundingBox().getCenter();
+        // The cursor points straight ahead at nothing in range. The lock takes the shot to the husk instead.
+        test.assertTrue(lockedShot(test, ghast, pilot, husk, Vec3.ZERO).dot(middle.subtract(mouth).normalize())
+                > 0.99999, "The shot should go to the locked mob");
+        Vec3 offset = new Vec3(-1.5, 0.5, 0.0);
+        test.assertTrue(lockedShot(test, ghast, pilot, husk, offset).dot(middle.add(offset).subtract(mouth).normalize())
+                > 0.99999, "The shot should include the aim's lead and sway");
+        // An impossible offset is dropped, not followed.
+        test.assertTrue(lockedShot(test, ghast, pilot, husk, new Vec3(0.0, 1_000.0, 0.0))
+                .dot(middle.subtract(mouth).normalize()) > 0.99999, "The server followed a huge offset");
+
+        // The server ignores locks the client couldn't have: anything but a hostile mob, or one behind blocks.
+        var cow = test.spawnWithNoFreeWill(EntityTypes.COW, 1, 1, 7);
+        var golem = test.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, 1, 1, 6);
+        for (Entity friend : List.of(cow, golem, ghast, pilot)) {
+            test.assertTrue(lockedShot(test, ghast, pilot, friend, Vec3.ZERO).z > 0.99999,
+                    "The aim locked onto " + friend.getPlainTextName());
+        }
+        for (int x = 3; x <= 7; x++) {
+            for (int y = 1; y <= 7; y++) {
+                test.setBlock(x, y, 6, Blocks.STONE);
+            }
+        }
+        test.assertTrue(lockedShot(test, ghast, pilot, husk, Vec3.ZERO).dot(middle.subtract(mouth).normalize()) < 0.95,
+                "The lock went through a wall");
+        test.succeed();
+    }
+
+    /** Fires with the cursor straight ahead and a lock, and returns the shot's direction. */
+    private static Vec3 lockedShot(GameTestHelper test, HappyGhast ghast, Player pilot, Entity target, Vec3 offset) {
+        ghast.tickCount++; // One shot per tick.
+        GhastFireballs.fire(pilot, 0.0F, new Vec3(0.0, 0.0, 1.0),
+                new ShootFireballPayload.Lock(target.getId(), offset), 1.0);
+        return takeShot(test);
+    }
+
+    /** Removes the only fireball and returns its direction. */
+    private static Vec3 takeShot(GameTestHelper test) {
+        var shots = test.getEntities(SuperHappyGhastEntities.CHARGED_FIREBALL);
+        test.assertTrue(shots.size() == 1, "Expected one fireball, found " + shots.size());
+        Vec3 direction = shots.getFirst().getDeltaMovement().normalize();
+        shots.getFirst().discard();
+        return direction;
+    }
+
+    @GameTest
     public void angledShotsKeepPaceWithTheGhast(GameTestHelper test) {
         Vec3 movement = new Vec3(0.0, 0.0, 1.2);
         Vec3 angled = new Vec3(0.4, 0.0, 1.0).normalize();
-        test.assertTrue(Math.abs(angled.scale(GhastFireballs.carriedSpeed(movement, angled)).z - 1.2) < 1.0E-9,
+        test.assertTrue(Math.abs(angled.scale(ShotFlight.carriedSpeed(movement, angled)).z - 1.2) < 1.0E-9,
                 "An angled shot should match the ghast along its path");
-        test.assertTrue(GhastFireballs.carriedSpeed(movement, new Vec3(0.0, 0.0, -1.0)) == 0.0,
+        test.assertTrue(ShotFlight.carriedSpeed(movement, new Vec3(0.0, 0.0, -1.0)) == 0.0,
                 "A shot backward needs no extra speed");
         test.succeed();
     }

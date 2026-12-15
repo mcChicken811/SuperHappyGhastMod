@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 04:55:35 UTC
+**Last modified** 2026-12-15 05:34:37 UTC
 
 # Development journal
 
@@ -8,6 +8,33 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 05:34:37 UTC — Target ring and mob locking in fly mode
+
+- **Request.** The owner asked for:
+  - a second circle around the cursor when it aims at something;
+  - a cross at the circle's centre that locks onto mobs inside the circle, with fireballs flying to them;
+  - scrolling to resize the circle, within limits, by steps in proportion to the square root of its radius.
+
+  After seeing the first version, they decided that it should lock onto hostile mobs only and aim ahead of moving ones. To weaken the lock, the cross should sway at random, less and less while the aim holds, and start over when it ends.
+
+  After playing with it, they found the auto-aim distracting and asked for a config option, off by default, that keeps the cross in the centre. Updated [FR-10](requirement/functional-requirement.md#fr-10--hover-and-fly-modes), added [FR-11](requirement/functional-requirement.md#fr-11--client-options) and updated the [design report](research/ghast-flight-modes-design-2026-12-15.md).
+- **Changes.**
+  - `AimCircle` holds the circle's size, `ShotFlight` aims ahead and `AimSway` adds the sway. `FlightAim` combines them every tick, and `FlightCrosshair` draws the ring and the cross.
+  - The cross shows exactly where the shot goes. The shoot payload carries the locked mob's ID and the aim's offset from it, so clients and servers must run the same version. The server checks the mob first.
+  - The default circle is larger than before, so there is room for the cross and for mobs.
+  - `ClientConfig` holds the `autoAim` option in `config/superhappyghast.json`. It is the player's own, unlike the removed server config of the same name, so it isn't synced. It is read again on entering fly mode.
+- **My choices.**
+  - The size limits, and locking the mob nearest the centre and holding it slightly past the edge.
+  - Vanilla's `Enemy` marker for hostile, which includes calm endermen and zombified piglins.
+  - A sway of up to 80% of the circle's radius that takes 2 seconds to settle.
+- **Checks.**
+  - The full offline build passed with 54 server game tests (1 new), JUnit (9 new), NullAway and DocLint.
+  - All ten client game tests passed. The new one checks the option off, broken and on, ignores a cow, locks onto a husk by scrolling, watches the sway shrink and restart, and hits the walking husk with a real shot.
+- **Open.**
+  - The sway's strength needs a play test. `START` and `STEADY_TICKS` in `AimSway` adjust it.
+  - With auto-aim off, a shot at a mob with only sky behind it still goes straight ahead, because only blocks count as targets.
+  - Multiplayer is untested.
 
 ## 2026-12-15 04:50:56 UTC — Level out and stop before the pilot gets off
 

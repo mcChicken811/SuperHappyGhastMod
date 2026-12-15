@@ -3,6 +3,7 @@ package io.github.mcchicken811.superhappyghast.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mcchicken811.superhappyghast.LeaveGhastPayload;
 import io.github.mcchicken811.superhappyghast.charge.ChargeIndicator;
+import io.github.mcchicken811.superhappyghast.flight.AimCircle;
 import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
 import io.github.mcchicken811.superhappyghast.flight.FlightCursor;
 import io.github.mcchicken811.superhappyghast.flight.FlightModel;
@@ -77,6 +78,8 @@ public final class FlightControls {
             InputConstants.KEY_LSHIFT, KeyMapping.Category.MOVEMENT);
 
     private static final FlightCursor CURSOR = new FlightCursor();
+    // Keeps its size between flights.
+    private static final AimCircle CIRCLE = new AimCircle();
 
     // Client thread only.
     private static long lastFrame = System.nanoTime();
@@ -104,6 +107,7 @@ public final class FlightControls {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!client.isPaused()) {
                 FlightCamera.endTick(client);
+                FlightAim.update(client);
             }
         });
     }
@@ -174,6 +178,30 @@ public final class FlightControls {
      */
     public static @Nullable FlightCursor cursor() {
         return flight != null ? CURSOR : null;
+    }
+
+    /**
+     * Returns the aiming circle around the cursor.
+     *
+     * @return the circle
+     */
+    public static AimCircle circle() {
+        return CIRCLE;
+    }
+
+    /**
+     * Resizes the aiming circle with the mouse wheel instead of switching items.
+     *
+     * @param x vanilla's scaled sideways scroll. macOS turns the wheel sideways while Shift, the boost, is held.
+     * @param y vanilla's scaled scroll, positive away from the player
+     * @return whether the circle took the scroll
+     */
+    public static boolean scrollCircle(double x, double y) {
+        if (flight == null) {
+            return false;
+        }
+        CIRCLE.scroll(y != 0.0 ? y : -x);
+        return true;
     }
 
     /**
@@ -333,6 +361,8 @@ public final class FlightControls {
         Flight started = new Flight(ghast, new FlightModel(attitude.active() ? attitude.rotation()
                 : FlightAttitude.upright(ghast.yBodyRot)));
         CURSOR.centre();
+        // Each time, so a change to the file applies without a restart.
+        ClientConfig.load();
         flight = started;
         player.stopUsingItem();
         if (client.gameMode != null) {

@@ -67,8 +67,7 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
             }
             if (canFire(client) && client.gui.screen() == null && !client.isPaused()) {
                 SHOT_CHARGE.tick(shoot.isDown() || pressed)
-                        .ifPresent(charge -> ClientPlayNetworking.send(ShootFireballPayload.ofCharge(charge,
-                                FlightAim.direction(client))));
+                        .ifPresent(charge -> ClientPlayNetworking.send(FlightAim.shot(client, charge)));
             } else {
                 // Opening a screen or leaving the seat drops the charge instead of firing it.
                 SHOT_CHARGE.cancel();
@@ -76,6 +75,7 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
             }
         });
         RiderControls.register();
+        ClientConfig.load();
         FlightControls.register();
         FlightCrosshair.register();
         ChargeBarHud.register(() -> {

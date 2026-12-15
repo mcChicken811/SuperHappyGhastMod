@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 04:55:35 UTC
+**Last modified** 2026-12-15 05:34:37 UTC
 
 # Functional requirements
 
@@ -109,7 +109,15 @@ and the observable result that confirms it works. Link any associated
   - When it runs out, the boost ends and fly mode stays on. Boosting again takes 10% stamina and a new press of the key.
   - In fly mode a stamina bar replaces the charge bar, except during a shot and its cooldown.
 - In fly mode the pilot can shoot ([FR-2](#fr-2--charged-shot)), raise shields ([FR-7](#fr-7--mounted-shields)) and leave.
-  - A shot flies from the mouth to the first block under the cursor, up to 128 blocks away. With no block there, it goes the way the ghast faces, not toward the cursor. This holds in first person and from behind in third person.
+  - A small cross marks where a shot goes: the cursor's centre, or with auto-aim on, the aim at a locked mob.
+  - A second ring around the cursor's circle shows when a shot has something to hit, either a locked mob or a block within 128 blocks. With nothing to hit there is one circle.
+  - Auto-aim is off by default ([FR-11](#fr-11--client-options)), and the cross then always stays at the cursor's centre. With it on, the aim locks onto a hostile mob that is at least partly inside the circle, nearest the centre first. It keeps the same mob until it leaves the circle by a small margin, dies or goes behind blocks.
+  - Only mobs the game counts as monsters can be locked, in view within 128 blocks. That includes endermen and zombified piglins. Animals, villagers, golems, players and invisible mobs can't be.
+  - A locked aim points ahead of a moving mob, to where the shot will meet it if the mob keeps its course.
+  - A new lock sways at random around that point, by up to 80% of the circle's radius. The sway shrinks evenly to nothing over 2 seconds of holding the lock. When the lock ends or moves to another mob, the sway starts over in full.
+  - The cross shows the aim with its sway, and a shot goes where the cross is.
+  - Scrolling enlarges or shrinks the circle instead of switching items. Each step changes the radius in proportion to the square root of the radius, between 2.5% and 20% of the screen's height. It starts at 4.5% and keeps its size between flights.
+  - With no mob locked, a shot flies from the mouth to the first block under the cursor, up to 128 blocks away. With no block there, it goes the way the ghast faces, not toward the cursor. This holds in first person and from behind in third person.
   - Shots carry the ghast's speed, so a boosting ghast doesn't run into its own.
   - Shields cover the sides they are drawn on, however the ghast is turned.
   - The pilot can't open the inventory, or use, drop or switch items. Passengers can.
@@ -122,5 +130,17 @@ and the observable result that confirms it works. Link any associated
   - Passengers always leave at once. In fly mode they drop off the ghast, which is intended.
 - The ghast also hovers again if the pilot leaves the front seat in any other way.
 - Both keys are under **Controls → Key Binds → Movement**. Shift is not flagged as a conflict.
+
+### FR-11 — Client options
+
+- Each player's own options are in `config/superhappyghast.json` in their game folder. They apply on any server, and servers don't need the file.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `autoAim` | `false` | Whether fly mode locks onto hostile mobs inside the circle ([FR-10](#fr-10--hover-and-fly-modes)) |
+
+- The file is read when the game starts and each time the player enters fly mode, so a change needs no restart.
+- If the file or the option is missing, it is added with its default, and anything else in the file stays.
+- If the file has a mistake, the defaults apply, the log says what is wrong, and the file is left unchanged.
 
 See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), the [deck](../research/ghast-deck-design-2026-12-15.md), the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

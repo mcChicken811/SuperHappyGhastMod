@@ -1,6 +1,7 @@
 package io.github.mcchicken811.superhappyghast;
 
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
+import io.github.mcchicken811.superhappyghast.flight.ShotFlight;
 import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -11,6 +12,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile;
@@ -28,7 +30,7 @@ import java.util.WeakHashMap;
 
 final class GhastFireballs {
     /** Longest distance, in blocks, that the rider's aim ray searches for a block. */
-    static final double AIM_RANGE = 128.0;
+    static final double AIM_RANGE = ShootFireballPayload.MAX_AIM_RANGE;
 
     /** A shot released with no charge, such as a quick tap: small and barely harmful. */
     static final FireballStrength WEAKEST = new FireballStrength(0.5F, 1.0F, 0.0F);
@@ -52,25 +54,23 @@ final class GhastFireballs {
     }
 
     static void fire(Player rider, float charge) {
-        fire(rider, charge, null);
-    }
-
-    static void fire(Player rider, float charge, @Nullable Vec3 cursorAim) {
-        fire(rider, charge, cursorAim, AIM_RANGE);
+        fire(rider, charge, AIM_RANGE);
     }
 
     static void fire(Player rider, float charge, double aimRange) {
-        fire(rider, charge, null, aimRange);
+        fire(rider, charge, null, null, aimRange);
     }
 
     /**
-     * Fires at the block the rider aims at, or straight ahead if there is none.
+     * Fires at the mob the rider's aim is locked onto, or else the block they aim at, or else straight ahead.
      *
      * @param cursorAim in fly mode, the direction from the rider's eyes to what their cursor covers. Without one, or
      *     while hovering, the aim follows the rider's look.
+     * @param lock in fly mode, the mob the rider's client says its aim is locked onto, or null
      * @param aimRange how far to look for a block. Game tests use a short range to stay inside their arena.
      */
-    static void fire(Player rider, float charge, @Nullable Vec3 cursorAim, double aimRange) {
+    static void fire(Player rider, float charge, @Nullable Vec3 cursorAim, ShootFireballPayload.@Nullable Lock lock,
+            double aimRange) {
         HappyGhast ghast = ShootFireballPayload.frontSeatMount(rider);
         if (ghast == null || !(rider.level() instanceof ServerLevel level)) {
             return;
@@ -89,7 +89,9 @@ final class GhastFireballs {
         boolean flyMode = GhastFlight.inFlyMode(ghast);
         Vec3 aimed = flyMode && cursorAim != null && usable(cursorAim) ? cursorAim.normalize() : look;
         Vec3 mouth = HappyGhastMouth.worldPosition(ghast);
-        Vec3 direction = aim(mouth, look, aimPoint(level, GhastFlight.pilotEye(ghast, rider), aimed, aimRange));
+        Vec3 eye = GhastFlight.pilotEye(ghast, rider);
+        Vec3 target = flyMode && lock != null ? lockedPoint(level, ghast, lock, eye, look) : null;
+        Vec3 direction = aim(mouth, look, target != null ? target : aimPoint(level, eye, aimed, aimRange));
         // Vanilla projectiles ignore their owner's passenger group until they clear it.
         // The ghast's form decides the projectile: a fireball, a soul fireball or a dragon fireball.
         AbstractHurtingProjectile fireball = GhastAttachments.form(ghast).form().shot()
@@ -99,7 +101,7 @@ final class GhastFireballs {
                 fireball.getYRot(), fireball.getXRot());
         if (flyMode) {
             fireball.setDeltaMovement(fireball.getDeltaMovement()
-                    .add(direction.scale(carriedSpeed(ghast.getKnownMovement(), direction))));
+                    .add(direction.scale(ShotFlight.carriedSpeed(ghast.getKnownMovement(), direction))));
         }
         if (level.addFreshEntity(fireball)) {
             LAST_SHOT_TICK.put(ghast, ghast.tickCount);
@@ -133,18 +135,22 @@ final class GhastFireballs {
         return hit.getType() == HitResult.Type.BLOCK ? hit.getLocation() : null;
     }
 
-    /**
-     * Returns the extra speed that keeps a shot ahead of the ghast that fired it. Fireballs start slowly, so a boosting
-     * ghast would otherwise fly into its own.
-     *
-     * @param movement the ghast's movement per tick
-     * @param direction the shot's direction
-     * @return enough for the shot to keep pace along the ghast's path, or 0 if it leaves that path anyway
-     */
-    static double carriedSpeed(Vec3 movement, Vec3 direction) {
-        double along = movement.dot(direction);
-        // An angled shot makes less headway along the path, so it needs more speed. Limit that for wide angles.
-        return along <= 0.0 ? 0.0 : Math.min(movement.lengthSqr() / along, 2.0 * movement.length());
+    // Where a locked aim points, if the rider could really have locked onto the mob: a hostile mob in range, ahead of the
+    // ghast and not behind blocks. The client works out the offset, because it shows the rider where the shot goes.
+    private static @Nullable Vec3 lockedPoint(ServerLevel level, HappyGhast ghast, ShootFireballPayload.Lock lock,
+            Vec3 eye, Vec3 face) {
+        Entity mob = level.getEntity(lock.mobId());
+        if (mob == null || !ShootFireballPayload.isTarget(ghast, mob)) {
+            return null;
+        }
+        Vec3 middle = mob.getBoundingBox().getCenter();
+        Vec3 toMob = middle.subtract(eye);
+        double distance = toMob.length();
+        if (distance > AIM_RANGE || toMob.dot(face) <= 0.0
+                || aimPoint(level, eye, toMob.normalize(), distance) != null) {
+            return null;
+        }
+        return lock.offset().length() <= ShootFireballPayload.Lock.MAX_OFFSET ? middle.add(lock.offset()) : middle;
     }
 
     // The client sends the cursor's aim, so it could be anything.
