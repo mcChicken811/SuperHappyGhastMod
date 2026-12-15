@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 07:53:03 UTC
+**Last modified** 2026-12-15 07:55:28 UTC
 
 # Development journal
 
@@ -8,6 +8,15 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 07:55:28 UTC — Rope limits accepted
+
+- **Decision.** The owner reviewed the problems found during the rope fix below and accepted them, so no work is planned on them:
+  - on an upside-down ghast the ropes pass through its body and cross each other;
+  - at high speed the boat is drawn behind the ghast and the ropes look stretched, up to about 11 blocks with rockets, though the boat stays within 7 blocks on the server;
+  - the boat itself stays level, as in vanilla;
+  - an animal on a single lead is still tied to a fixed point inside the ghast's body.
+- **Open.** Multiplayer is untested: nobody has yet seen another player's tilted ghast, with or without a boat. Four ropes on an animal, such as a horse or camel, use the same code but were not tested either.
 
 ## 2026-12-15 07:53:03 UTC — Ropes stay tied to a tilted ghast
 
