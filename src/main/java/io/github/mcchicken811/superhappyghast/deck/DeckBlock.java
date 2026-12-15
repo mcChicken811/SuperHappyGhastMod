@@ -15,10 +15,13 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * One working block on a ghast, with its block entity. {@link DeckBlocks} changes it and runs its ticks, as a chunk
@@ -37,6 +40,8 @@ public final class DeckBlock {
     private CompoundTag clientData = new CompoundTag();
     private @Nullable DeckFixture published;
     private boolean broken;
+    private @Nullable List<AABB> solidParts;
+    private @Nullable BlockState solidState;
 
     DeckBlock(DeckBlocks deck, DeckRegion region, BlockPos cell) {
         this.deck = deck;
@@ -117,6 +122,25 @@ public final class DeckBlock {
      */
     public VoxelShape outline(CollisionContext context) {
         return inFrame(state.getShape(level(), anchor, context));
+    }
+
+    /**
+     * Returns the boxes the block collides with, in the ghast's frame. Most blocks keep theirs until they change.
+     *
+     * @param context who touches it
+     * @return the boxes, as left, up and forward from the ghast's feet. Empty for a block to walk through.
+     */
+    List<AABB> solidParts(CollisionContext context) {
+        if (state.getBlock().hasDynamicShape()) {
+            return collision(context).toAabbs();
+        }
+        List<AABB> parts = solidParts;
+        if (parts == null || solidState != state) {
+            parts = List.copyOf(collision(CollisionContext.empty()).toAabbs());
+            solidParts = parts;
+            solidState = state;
+        }
+        return parts;
     }
 
     /**

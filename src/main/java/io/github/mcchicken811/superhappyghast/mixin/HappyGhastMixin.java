@@ -1,6 +1,7 @@
 package io.github.mcchicken811.superhappyghast.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -13,6 +14,7 @@ import io.github.mcchicken811.superhappyghast.form.FavouriteRiderTemptGoal;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlocks;
 import io.github.mcchicken811.superhappyghast.deck.DeckCarrier;
+import io.github.mcchicken811.superhappyghast.deck.DeckCollision;
 import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
 import io.github.mcchicken811.superhappyghast.rocket.GhastRockets;
 import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
@@ -25,6 +27,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HasCustomInventoryScreen;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.player.Player;
@@ -36,6 +39,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -58,6 +62,9 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
 
     @Unique
     private @Nullable DeckBlocks superhappyghast$deckBlocks;
+
+    @Shadow
+    public abstract boolean isOnStillTimeout();
 
     private HappyGhastMixin(EntityType<? extends Animal> type, Level level) {
         super(type, level);
@@ -99,6 +106,19 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
         }
     }
 
+    // A player on the ghast's blocks keeps it still like one on its back.
+    @ModifyReturnValue(method = "scanPlayerAboveGhast", at = @At("RETURN"))
+    private boolean superhappyghast$stillUnderBuild(boolean onBack) {
+        HappyGhast self = (HappyGhast) (Object) this;
+        return onBack || !GhastFlight.inFlyMode(self) && DeckCollision.isStoodOn(self);
+    }
+
+    // Riders get off onto the blocks, not into them.
+    @ModifyReturnValue(method = "getDismountLocationForPassenger", at = @At("RETURN"))
+    private Vec3 superhappyghast$getOffOntoBlocks(Vec3 back, LivingEntity passenger) {
+        return DeckCollision.dismount((HappyGhast) (Object) this, passenger, back);
+    }
+
     // Vanilla calls this again whenever a ghastling grows up, after clearing its goals.
     @Inject(method = "registerGoals", at = @At("TAIL"))
     private void superhappyghast$followFavouriteRider(CallbackInfo ci) {
@@ -113,6 +133,12 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
         GhastFlight.tick((HappyGhast) (Object) this);
         GhastRockets.tick((HappyGhast) (Object) this);
         GhastDeck.tick((HappyGhast) (Object) this);
+        // Vanilla squares the yaw of a ghast that holds still, and its body follows later. Blocks turn with the body,
+        // and only square ones are exactly solid.
+        if (isOnStillTimeout() && !GhastFlight.attitude((HappyGhast) (Object) this).active()
+                && DeckBlocks.of((HappyGhast) (Object) this).bounds() != null) {
+            yBodyRot = getYRot();
+        }
     }
 
     // Raised shields bounce projectiles back, as a breeze does.

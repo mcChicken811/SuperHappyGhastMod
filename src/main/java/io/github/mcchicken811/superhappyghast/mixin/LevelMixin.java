@@ -3,6 +3,7 @@ package io.github.mcchicken811.superhappyghast.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlock;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlocks;
+import io.github.mcchicken811.superhappyghast.deck.DeckCollision;
 import io.github.mcchicken811.superhappyghast.deck.DeckLevel;
 import io.github.mcchicken811.superhappyghast.deck.DeckRegion;
 import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
@@ -10,6 +11,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LightLayer;
@@ -17,7 +20,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,8 +33,10 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /**
  * Answers for the regions where Happy Ghasts' blocks live, far above any normal world. Vanilla declines such positions, so
@@ -150,6 +157,24 @@ abstract class LevelMixin implements LevelAccessor, DeckLevel {
         return !shape.isEmpty() && DeckRegion.inRegions(shape.bounds().minY)
                 ? !GhastDeck.isObstructed((Level) (Object) this, shape)
                 : LevelAccessor.super.isUnobstructed(source, shape);
+    }
+
+    // Blocks on ghasts are solid.
+    @Override
+    public List<VoxelShape> getEntityCollisions(@Nullable Entity source, AABB area) {
+        List<VoxelShape> entities = LevelAccessor.super.getEntityCollisions(source, area);
+        List<VoxelShape> blocks = DeckCollision.colliders((Level) (Object) this, source, area);
+        return blocks.isEmpty() ? entities : entities.isEmpty() ? blocks
+                : Stream.concat(entities.stream(), blocks.stream()).toList();
+    }
+
+    // Vanilla asks this only for things that fly or strike, not for what a player aims at.
+    @Override
+    public BlockHitResult clipIncludingBorder(ClipContext clip) {
+        BlockHitResult hit = LevelAccessor.super.clipIncludingBorder(clip);
+        return ((ClipContextAccessor) clip).superhappyghast$collisionContext() instanceof EntityCollisionContext context
+                && context.getEntity() instanceof Projectile projectile
+                ? DeckCollision.clip((Level) (Object) this, projectile, clip, hit) : hit;
     }
 
     // A block on a ghast is lit like the ghast, not like the sky far above the world.

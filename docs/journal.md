@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 17:37:58 UTC
+**Last modified** 2026-12-15 18:04:33 UTC
 
 # Development journal
 
@@ -8,6 +8,18 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 18:04:33 UTC — Solid blocks on the ghast
+
+- **Request.** The owner asked for the blocks on a ghast to collide with players, mobs and the ground. This is the second phase of free building. Extended the [design report](research/ghast-deck-grid-design-2026-12-15.md#collision) and [FR-9](requirement/functional-requirement.md#fr-9--building-on-the-ghast).
+- **Change.** `DeckCollision`, `DeckPose` and `DeckTerrain` are new. A player anywhere on a build holds the ghast still. Blocks act on who touches them, projectiles hit them, and a ghast stops when its build meets terrain.
+- **Fire.** Fire can't be set on a ghast, because fireballs can now hit its blocks.
+- **Checks.**
+  - The full offline build passed with 89 server game tests, 13 of them new. All 89 also passed with Lithium, and with Lithium and C2ME.
+  - All 13 client game tests passed on the first run, without other mods. The new one also passed with Sodium and Lithium. I looked through its screenshots.
+- **Lithium.** It doesn't ask `getEntityCollisions` for movement or free space, so collision has its own way in for both. Test collision with Lithium after changing it.
+- **For tests.** The arena of a server game test has invisible walls and a roof at 8 blocks. Any rider, even a pig, turns a ghast.
+- **Open.** Multiplayer is untested, and so are blocks meeting players over a slow connection. Pilots can still hardly build.
 
 ## 2026-12-15 17:37:58 UTC — Free building on the ghast
 

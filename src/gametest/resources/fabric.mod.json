@@ -12,6 +12,7 @@
       "io.github.mcchicken811.superhappyghast.GhastShieldsGameTest",
       "io.github.mcchicken811.superhappyghast.GhastSeatsGameTest",
       "io.github.mcchicken811.superhappyghast.GhastDeckGameTest",
+      "io.github.mcchicken811.superhappyghast.GhastDeckCollisionGameTest",
       "io.github.mcchicken811.superhappyghast.GhastFlightGameTest",
       "io.github.mcchicken811.superhappyghast.GhastRocketsGameTest"
     ],
@@ -23,6 +24,7 @@
       "io.github.mcchicken811.superhappyghast.GhastShieldsClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastSeatsClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastDeckClientGameTest",
+      "io.github.mcchicken811.superhappyghast.GhastDeckCollisionClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastFlightClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastFlightAimClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastFlightLockClientGameTest",

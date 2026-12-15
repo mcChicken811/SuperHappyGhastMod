@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.level.BlockEventData;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.ticks.ScheduledTick;
 import org.jspecify.annotations.Nullable;
 
@@ -49,6 +51,7 @@ public final class DeckBlocks {
     private Deck followed = Deck.EMPTY;
     private boolean dirty;
     private @Nullable AABB bounds;
+    private double reach = -1.0;
 
     /**
      * Creates the blocks of a ghast, to be filled from its attachments on first use.
@@ -91,7 +94,13 @@ public final class DeckBlocks {
         carriers.removeIf(ghast -> ghast.isRemoved() || ghast.level() != level);
         List<HappyGhast> near = new ArrayList<>();
         for (HappyGhast ghast : List.copyOf(carriers)) {
-            AABB bounds = of(ghast).worldBounds();
+            DeckBlocks blocks = of(ghast);
+            double reach = blocks.reach();
+            // Cheaper than turning the build's box, for the many entities that are nowhere near.
+            if (box.distanceToSqr(ghast.position().add(0.0, GhastFrame.centreHeight(ghast), 0.0)) > reach * reach) {
+                continue;
+            }
+            AABB bounds = blocks.worldBounds();
             if (bounds != null && bounds.intersects(box)) {
                 near.add(ghast);
             }
@@ -187,8 +196,22 @@ public final class DeckBlocks {
         dirty = true;
     }
 
+    // How far the build reaches from the middle of the ghast's body, which it turns about.
+    private double reach() {
+        if (reach < 0.0) {
+            AABB box = bounds();
+            Vec3 middle = new Vec3(0.0, GhastFrame.centreHeight(ghast), 0.0);
+            reach = box == null ? 0.0 : new Vec3(
+                    Math.max(Math.abs(box.minX), Math.abs(box.maxX)),
+                    Math.max(Math.abs(box.minY - middle.y), Math.abs(box.maxY - middle.y)),
+                    Math.max(Math.abs(box.minZ), Math.abs(box.maxZ))).length();
+        }
+        return reach;
+    }
+
     private void changed() {
         bounds = null;
+        reach = -1.0;
         Set<HappyGhast> carriers = ((DeckLevel) ghast.level()).superhappyghast$ghastsWithBlocks();
         if (blocks.isEmpty()) {
             carriers.remove(ghast);
@@ -271,7 +294,7 @@ public final class DeckBlocks {
      * Changes the block in a cell, as {@code Level.setBlock} does for a block in the world. The client only predicts
      * the change.
      *
-     * <p>Anything may be set but liquids, which become air, as long as it doesn't take the ghast past
+     * <p>Anything may be set but liquids and fire, which become air, as long as it doesn't take the ghast past
      * {@link DeckGrid#LIMIT}. {@link GhastDeck#refusal} has the rules for what players place.
      *
      * @param cell the cell
@@ -281,7 +304,8 @@ public final class DeckBlocks {
      * @return true if the block changed
      */
     public boolean set(BlockPos cell, BlockState wanted, int flags, int updateLimit) {
-        BlockState next = wanted.getBlock() instanceof LiquidBlock ? Blocks.AIR.defaultBlockState() : wanted;
+        BlockState next = wanted.getBlock() instanceof LiquidBlock || wanted.getBlock() instanceof BaseFireBlock
+                ? Blocks.AIR.defaultBlockState() : wanted;
         BlockState old = stateAt(cell);
         if (old == next || !DeckGrid.canHold(cell) || old.isAir() && !hasRoomFor(next)) {
             return false;

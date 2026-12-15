@@ -1,6 +1,6 @@
 **Created** 2026-12-15 17:37:58 UTC
 
-**Last modified** 2026-12-15 17:37:58 UTC
+**Last modified** 2026-12-15 18:04:33 UTC
 
 # Building freely on a Happy Ghast
 
@@ -10,7 +10,9 @@
 
 Each ghast has a **region** of block positions, high above any normal world, where its blocks are neighbours as they are on the ghast. Vanilla's own code places, uses, mines and updates them there. Of vanilla's block items, 1,104 can be placed on a free square, including doors, beds and tall plants.
 
-Collision with players, mobs and terrain is the next phase and isn't part of this. This replaces the fifteen spots of the [first](ghast-deck-design-2026-12-15.md) and [second](ghast-deck-blocks-design-2026-12-15.md) deck designs.
+Blocks are solid, with the shapes they have in the world. Players and mobs walk, climb and land on them, projectiles hit them, and a ghast stops when its build meets terrain.
+
+This replaces the fifteen spots of the [first](ghast-deck-design-2026-12-15.md) and [second](ghast-deck-blocks-design-2026-12-15.md) deck designs.
 
 ## Decisions
 
@@ -22,6 +24,12 @@ Collision with players, mobs and terrain is the next phase and isn't part of thi
 | Outline | Vanilla's, on the aimed square of the top and on blocks | Owner |
 | Removing | By mining only. Sneaking with an empty hand no longer takes a block back. | Owner |
 | Boarding | With an empty hand | Owner |
+| Collision | Blocks are solid for players, mobs and terrain | Owner |
+| At other angles | Exact boxes at quarter turns, and narrow slices that follow the turned block at other angles | **My choice**, told to the owner |
+| Standing on a build | A player on any part of it holds the ghast still, as on its back | **My choice** |
+| Fly mode | Nobody stands on the blocks of a ghast in fly mode, as nobody stands on its back. They still stop at terrain, and projectiles still hit them. | **My choice** |
+| Stuck builds | Turning is never stopped. A build that turned into terrain lets the ghast move out. | **My choice** |
+| Own shots | Pass through the build of the ghast their shooter rides | **My choice** |
 | Seats | A block on either of a seat's two squares closes it. A rider keeps blocks out. | Owner |
 | Blocks and each other | Blocks on one ghast affect each other, and never blocks on the ground | Owner |
 | Refused blocks | Still the heavy ones, with a hint when a block is refused or the ghast is full | Owner |
@@ -68,14 +76,42 @@ New mixins for anchors, beside those of the [working blocks](ghast-deck-blocks-d
 
 **Older saves.** Cells are saved as coordinates, such as `"1,0,-2"`. A save with the old spot names loads, and every block moves to the nearest free square when the ghast first ticks. The seven large spots choose first, in their old order, then the gaps. The pilot's two squares come last, so a lantern that stood beside the pilot doesn't close their seat.
 
-### For collision
+### Finding builds and shapes
 
-The next phase needs:
+Collision and other code use:
 
 - `DeckBlocks.near(level, box)`: ghasts whose builds could touch a box, however far they stick out. It is empty at once when no ghast in the level carries a block.
 - `DeckBlocks.of(ghast).all()`, and `DeckBlock.collision(context)`: each block's shape in the ghast's frame.
 - `DeckBlocks.bounds()` in the frame, and `worldBounds()`.
 - `GhastFrame.toWorld`, `toLocal` and `turnedBox`: the smallest upright box around a turned one.
+
+## Collision
+
+**Who meets a build.** `DeckCollision.colliders` gives the boxes of blocks near an entity. `LevelMixin` adds them to `getEntityCollisions`, which vanilla uses for walking, stepping up, sneaking at an edge, poses and free space. Riders of a ghast and the ghast itself are left out.
+
+**At an angle.** Minecraft only collides with upright boxes along the world's axes. `DeckPose` turns a block's boxes into the world:
+
+- At a quarter turn they are exact. Vanilla squares the yaw of a ghast that holds still for a player, and `HappyGhastMixin` now turns the body of one with a build along at once.
+- At other angles each box is cut into slices at most a quarter of a block wide. Each slice gets the turned box's extent along its middle. Tops stay flat, and a wall has steps of up to a quarter block instead of filling the square around it.
+
+**Nobody gets stuck.** A part that an entity is already inside doesn't hold it. If a block has risen into its feet by less than a quarter block, it still carries the entity.
+
+**Server and client.** A player's client decides where they stop, as for a ghast's back. The server only checks a player against a ghast that holds still, and takes walls 0.1 blocks narrower. Otherwise it would pull players back whenever it saw the ghast a little differently.
+
+**Standing on a build.** `scanPlayerAboveGhast` also counts players over or climbing any block. `checkSupportingBlock` remembers the ghast's block under an entity, so steps sound right, slime bounces, ice slides and magma burns. Ladders, vines and scaffolding can be climbed. Cactus, cobwebs and pressure plates notice who is inside them.
+
+**A ghast against terrain.** `DeckTerrain.stop` runs after vanilla has moved the body, for wandering ghasts, pilots and fly mode alike. Every solid block gets one upright box that keeps its volume when it is turned. The boxes stop at the world's blocks one axis at a time, so the ghast slides. Two rules keep it from sticking:
+
+- A block that turned less than 0.2 blocks into a wall still stops at it, and can leave.
+- A block that is in deeper stops nothing. If the rest of the build then holds back most of a move, the build lets go of the ghast entirely.
+
+The pilot's client does this alone. The server sees the ghast turned slightly differently, and repeating it there would jolt the pilot.
+
+**Projectiles.** `LevelMixin` adds builds to `clipIncludingBorder`, which vanilla uses for things that fly. The ray is turned into the ghast's frame, so this is exact at any angle. The hit is at the place on the ghast, with the block's position in its region, so target blocks and pots react.
+
+**Lithium** replaces vanilla's movement and its check for free space with code that only knows whole entities. `EntityOnDeckMixin` runs vanilla's own steps when a build is near, and `LevelNoCollisionMixin` adds builds to Lithium's check.
+
+**Speed.** Measured on an Apple M2. Looking for builds costs an entity about 0.1 to 0.2 microseconds when none is near, and 2 to 4 next to a build of 50 stairs. Moving such a build costs about 0.09 milliseconds a tick.
 
 ## Verification
 
@@ -87,19 +123,32 @@ The next phase needs:
   - whole doors and beds, the limit, refused blocks and their hints, seats and riders;
   - double chests, a torch falling off a wall, a lever with a lamp, a sticky piston, a piston on a full ghast, hoppers, and bookshelves with an enchanting table;
   - saves from both earlier versions, with contents.
+- **Collision, JUnit.** `DeckPoseTest` checks exact quarter turns, the slices at other angles, and how a box stops at, slides along and leaves another.
+- **Collision, server game tests** (`GhastDeckCollisionGameTest`, 13 tests):
+  - standing, walls, slabs, stairs and a block past the edge, on square and turned ghasts;
+  - leaving a wall from inside it, landing mobs, a pressure plate, magma, cactus, slime and a ladder;
+  - holding still for a player on an overhang, riders, and getting off on top of a build;
+  - a tower stopped by a roof and a beam, sliding, a stuck tower, and fly mode;
+  - arrows from a stranger and from a rider.
+- **Collision, client game test** (`GhastDeckCollisionClientGameTest`), with real keys: up stairs to a wall, jumping onto a beam and along it to a fence, sneaking at the edge, sliding along a wall of a turned ghast, and a pilot flying a tower under a roof and into a beam. Client and server agree on every position. It also passes with Sodium and Lithium.
+- **Collision with other mods.** All 89 server game tests pass with Lithium, and with Lithium and C2ME.
 - **Client game test** (`GhastDeckClientGameTest`), with real clicks: the outline on the top, stacking, hitting the ghast with a block in hand, both hints, a house with a door, stairs and a double chest, a furnace, a sign, a jukebox, mining, a lever with a lamp and a piston, a 20-block tower seen without the ghast, a ghast turned by 37 degrees, and building from the pilot's and a passenger's seat.
 - **Other mods.** That client test also passed with Sodium, Iris, Lithium, MoreCulling, ImmediatelyFast, EntityCulling and Complementary shaders at once.
 
 ## Limits
 
 - **Multiplayer is untested.**
-- **No collision yet.** Players and mobs walk through blocks, and blocks pass through terrain.
+- **A moving ghast carries nobody.** Blocks slide from under mobs and items, as a ghast's back does. Only a player makes it stop.
+- A ghast that stops for a player turns square at once, up to 45 degrees, and its blocks turn with it.
+- Walls of a ghast at an angle have small steps, and a ghast at an angle can cut a corner of terrain by up to 0.2 blocks.
+- Mobs don't see builds when they look for a way.
+- Two builds pass through each other. A ghast's body stops at another ghast's build.
+- An open trapdoor above a ladder can't be climbed, and water on the ghast doesn't slow or wet anyone.
 - **The pilot can hardly build.** In hover mode the ghast turns to where its pilot looks, so the top moves out of view within about a second. Passengers can look around freely.
 - Riders mine five times slower, as vanilla slows anyone who isn't standing on the ground.
 - An empty ghast's goggles sit on the front of its head and cover part of the front squares until something stands there.
-- Pistons and shulker boxes don't push players or mobs correctly.
-- No random ticks: crops don't grow and copper doesn't age. Bone meal doesn't grow plants, fire can't be lit, and liquids can't be poured out.
-- Pressure plates and tripwires don't notice anyone.
+- Pistons don't push players or mobs, and shulker boxes may not.
+- No random ticks: crops don't grow and copper doesn't age. Bone meal doesn't grow plants, fire can't be lit, not even by fireballs, and liquids can't be poured out.
 - In a data pack world built higher than 1,920 blocks, ghasts can't be built on, and builds brought there can't be used.
 - A button or a repeater that is waiting when the ghast is unloaded stays as it is until it is used again.
 - Blocks that can't stand on dirt, such as cactus or ladders, need a fitting block first.

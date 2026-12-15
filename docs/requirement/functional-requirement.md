@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 17:37:58 UTC
+**Last modified** 2026-12-15 18:04:33 UTC
 
 # Functional requirements
 
@@ -96,6 +96,13 @@ and the observable result that confirms it works. Link any associated
   - furnaces, brewing stands and campfires keep working in flight;
   - items work on them, such as an axe on a log or a bucket on a cauldron;
   - signs can be written on, and a jukebox's music follows the ghast.
+- Blocks are solid, with the shapes they have in the world:
+  - players and mobs stand on them, step up stairs and slabs, climb ladders, and are stopped by walls;
+  - slime, ice, magma, cactus and pressure plates do what they do in the world;
+  - arrows and other projectiles hit them, except those from the ghast itself or its riders;
+  - a ghast stops or slides when its blocks meet terrain, and can always move out if it turned into some.
+- A player on any part of a build holds the ghast still, as on its back. Nobody stands on a ghast in fly mode or on its blocks.
+- Someone who gets off lands on top of any blocks in the middle of the ghast's back.
 - Blocks on one ghast affect each other: chests join, bookshelves help an enchanting table, hoppers move items, and redstone and pistons work. They don't affect blocks in the world, or the other way round.
 - TNT, spawners, vaults, beehives, conduits, lodestones, sculk blocks and beds, among others, are only for show and can't be used.
 - Blocks that give off light brighten the ghast, its riders and the other blocks, with shaders too. With LambDynamicLights installed, they also light the world around it.

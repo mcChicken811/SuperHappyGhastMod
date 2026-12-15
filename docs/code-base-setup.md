@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 17:37:58 UTC
+**Last modified** 2026-12-15 18:04:33 UTC
 
 # Codebase setup
 
@@ -257,13 +257,16 @@ The [seats client test](../src/gametest/java/io/github/mcchicken811/superhappygh
 8. Hold attack on a block to mine it. It drops at the ghast.
 9. At night, place a lantern or glowstone. The whole ghast lights up.
 10. Place a sign and write on it. Put a disc in a jukebox and fly: the music comes along.
+11. Walk around on the build: up stairs, against walls, up a ladder, and along a beam past the ghast's edge. The ghast holds still and turns square. Shoot an arrow at a wall: it sticks.
+12. Build a tower and fly it up under a roof and into a wall, in hover and fly mode. The ghast stops. Turn the tower into the wall: you can still fly away.
 
-The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckClientGameTest.java) covers most of these with real key presses and screenshots. The [deck server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckGameTest.java) cover the rules and the rest, and place every block item in the game.
+The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckClientGameTest.java) covers most of these with real key presses and screenshots. The [deck server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckGameTest.java) cover the rules and the rest, and place every block item in the game. The collision tests, [client](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckCollisionClientGameTest.java) and [server](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckCollisionGameTest.java), cover the last two steps.
 
 ### Known deck problems
 
 - **Multiplayer is untested.**
-- **No collision yet.** Players and mobs walk through the blocks, and the blocks pass through terrain.
+- **A moving ghast carries nobody** on its blocks, like on its back. It stops for players.
+- **Walls have small steps** while the ghast isn't square to the world.
 - **Pilots can hardly build in hover mode**, because the ghast turns to where they look.
 - **Forced riding.** `/ride` can still seat a rider when every seat is taken or blocked.
 

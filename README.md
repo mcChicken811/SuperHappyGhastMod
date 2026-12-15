@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 17:37:58 UTC
+**Last modified** 2026-12-15 18:04:33 UTC
 
 # SuperHappyGhastMod
 
@@ -49,6 +49,7 @@ Fireballs can cause explosion and fire damage, including to nearby riders.
 Hold a block and aim at the top of a harnessed Happy Ghast. The square you aim at is outlined, as on the ground. Click to place the block, then build on and against it: up, past the edges and down the sides, up to 50 blocks.
 
 - Blocks work as they do in the world, even in flight. Chests store items and join, furnaces smelt, hoppers, redstone and pistons run, and a jukebox's music comes along. They don't affect blocks on the ground.
+- Blocks are solid. Walk on them, climb ladders and stand behind walls: the ghast holds still while you are on it. When you fly, your build stops at terrain, so mind your tower.
 - Mine a block to take it off.
 - Lanterns, glowstone and other lights brighten the whole ghast, with shaders too. With LambDynamicLights installed, they also light the world around it.
 - Obsidian, netherite blocks and anything harder are too heavy.

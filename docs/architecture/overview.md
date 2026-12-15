@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 17:37:58 UTC
+**Last modified** 2026-12-15 18:04:33 UTC
 
 # Fabric startup and fireballs
 
@@ -31,6 +31,7 @@ Both environments apply the [shared mixin config](../../src/main/resources/super
 
 - `HappyGhastMixin` adds the favourite-rider goal, the per-tick form and shield updates, armour wear and drops, shield drops and deflection, chosen seats with front-seat steering, refusing riders when no seat is open, deck blocks, each ghast's flight attitude, and the equipment screen.
 - `EntityMixin` puts the eyes of a tilted ghast's pilot above their seat along the ghast's up direction.
+- `EntityOnDeckMixin`, `LivingEntityMixin` and `LevelNoCollisionMixin` make entities walk on [deck blocks](#deck), and ghasts stop when their blocks meet terrain. The last one only matters with Lithium. `ClipContextAccessor` tells which rays belong to projectiles.
 - `LeashableMixin` pulls whatever hangs from a tilted ghast toward its turned body. Vanilla turns the rope points only by yaw.
 - `AbstractArrowAccessor` reads an arrow's base damage for shield wear.
 - `ServerPlayerMixin` opens that screen.
@@ -137,6 +138,7 @@ The [free building report](../research/ghast-deck-grid-design-2026-12-15.md) des
 - `DeckGrid` is the grid of cells in the ghast's frame, with the limit and the seats' cells. `GhastFrame` converts between the world and that frame, which follows the ghast's drawn body, including the transformation turn. Seat clicks use it too.
 - Every ghast has a `DeckRegion`: block positions above any normal world, one for each cell, where neighbouring cells are neighbours. Mixins on `Level` and a few other classes answer for them, so block code, menus and packets work there unchanged. **Never use such a position as a place in the world:** convert it with `DeckRegion.toWorld` or `centre`.
 - `DeckBlock` holds a working block with its block entity. `DeckBlocks.of` returns a ghast's blocks on this side, and changes, ticks, counts and syncs them. To change one, call `Level.setBlock` at its anchor. `DeckBlocks.near` finds ghasts by their builds, which can reach far past their hit boxes.
+- `DeckCollision` makes blocks solid for entities and projectiles, and lets them act on who touches them. `DeckPose` turns their boxes into the world, exactly at quarter turns. `DeckTerrain` stops a ghast when its blocks meet the world's. They change nothing while no ghast in the level has blocks.
 - `GhastDeck` has the rules for players: `refusal` says why a block can't be placed, and `clip` finds what the crosshair aims at. `DeckRules` has the block tags. `DeckView` turns a player's look into the ghast's frame during a click.
 - The `DECK` attachment holds each cell's block, saved and synced. `DATA` holds block entities, saved and not synced. `DeckKeys` names cells in saves and moves blocks from older ones.
 - `GhastSeats.isOpen` treats a seat that blocks close as taken, and `canAddPassenger` refuses riders when no seat is open.
