@@ -81,11 +81,11 @@ public class GhastRocketsGameTest {
         test.assertTrue(Math.abs(Math.abs(backward) - 180.0F) < 0.01F, "Moving back should give 180, not " + backward);
         float sideways = angleMoving(test, ghast, pilot, new Vec3(0.5, 0.0, 0.0));
         test.assertTrue(sideways == 0.0F, "Moving only sideways should boost ahead, not at " + sideways);
-        // The rockets turn with the movement during the boost.
+        // The direction is set at the start. Moving another way during the boost doesn't turn the rockets.
         pilot.setDeltaMovement(0.0, -0.3, 0.0);
         GhastRockets.tick(ghast);
-        RocketBoost turned = GhastRockets.boost(ghast);
-        test.assertTrue(turned != null && Math.abs(turned.angle() + 90.0F) < 0.01F, "The rockets should point down");
+        RocketBoost boost = GhastRockets.boost(ghast);
+        test.assertTrue(boost != null && boost.angle() == 0.0F, "The rockets turned during the boost");
         test.succeed();
     }
 

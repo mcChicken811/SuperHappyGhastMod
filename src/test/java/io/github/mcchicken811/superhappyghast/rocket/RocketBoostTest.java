@@ -17,15 +17,6 @@ class RocketBoostTest {
     }
 
     @Test
-    void rocketsComeOutAndGoAway() {
-        assertEquals(0.0, RocketBoost.mounted(0.0, 30));
-        assertEquals(0.5, RocketBoost.mounted(2.5, 30));
-        assertEquals(1.0, RocketBoost.mounted(15.0, 30));
-        assertEquals(0.5, RocketBoost.mounted(27.5, 30));
-        assertEquals(0.0, RocketBoost.mounted(100.0, 30));
-    }
-
-    @Test
     void anglesRunFromForwardThroughUpToBackward() {
         assertEquals(0.0F, RocketBoost.angleOf(0.0, 1.0));
         assertEquals(90.0F, RocketBoost.angleOf(1.0, 0.0));

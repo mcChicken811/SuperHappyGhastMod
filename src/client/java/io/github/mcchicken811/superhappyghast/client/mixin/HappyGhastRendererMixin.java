@@ -45,7 +45,7 @@ abstract class HappyGhastRendererMixin {
         state.setData(GhastArmorClient.ARMOR, ghast.getItemBySlot(GhastArmor.SLOT).copy());
         GhastShieldsClient.extract(ghast, state, partialTicks);
         GhastDeckClient.extract(ghast, state);
-        GhastRocketsClient.extract(ghast, state, partialTicks);
+        GhastRocketsClient.extract(ghast, state);
         // The transformation turns the body once. The server adds the same turn when it places the mouth.
         state.bodyRot += GhastFeeding.spinDegrees(ghast, partialTicks);
     }

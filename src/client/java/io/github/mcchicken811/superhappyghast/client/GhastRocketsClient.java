@@ -29,7 +29,6 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.EntityTypes;
@@ -48,21 +47,18 @@ import java.util.WeakHashMap;
  * server lags, the two clocks can be seconds apart, which would hide the rockets or end the boost before it began.
  */
 public final class GhastRocketsClient {
-    private static final RenderStateDataKey<Rockets> ROCKETS =
+    private static final RenderStateDataKey<Float> ROCKET_ANGLE =
             RenderStateDataKey.create(() -> SuperHappyGhast.MOD_ID + ":rockets");
-    private static final Rockets NONE = new Rockets(0.0F, 0.0F);
     private static final Identifier TEXTURE =
             Identifier.fromNamespaceAndPath(SuperHappyGhast.MOD_ID, "textures/entity/ghast_rocket.png");
 
     // As an elytra rocket pulls its player: some speed at once, and half the gap to the full speed, every tick.
     private static final double PUSH = 0.1;
     private static final double PULL = 0.5;
-    // Share of a turn made each tick, by the push and by the drawn rockets.
-    private static final float TURN = 0.3F;
-    // The model is about 1.6 blocks long at size 1.
-    private static final float SIZE = 1.5F;
-    // From a rocket's middle to its nozzle, in blocks.
-    private static final double NOZZLE = 0.7 * SIZE;
+    // The model is 15 pixels long, so this makes it about a block and a half.
+    private static final float SIZE = 1.56F;
+    // From a rocket's middle to the end of its fuse, in blocks.
+    private static final double FUSE_END = 8.0 / 16.0 * SIZE;
     private static final int SPARKS = 2;
     private static final double SPARK_SPEED = 0.35;
 
@@ -108,42 +104,27 @@ public final class GhastRocketsClient {
     }
 
     /**
-     * Returns how large a ghast's rockets are drawn this tick.
+     * Returns the speed a ghast's rockets add in fly mode.
      *
      * @param ghast the ghast
-     * @return 0 without rockets to 1 when fully out
+     * @return blocks per tick along the rockets in the ghast's frame, zero without a boost
      */
-    public static double drawnSize(HappyGhast ghast) {
+    static Vec3 flyPush(HappyGhast ghast) {
         Burn burn = BURNS.get(ghast);
-        return burn == null ? 0.0 : RocketBoost.mounted(burn.elapsed, burn.duration);
+        return burn != null && burn.burning() ? localDirection(burn.angle).scale(GhastRockets.FLY_SPEED) : Vec3.ZERO;
     }
 
     /**
-     * Returns the forward speed a ghast's rockets add in fly mode.
-     *
-     * @param ghast the ghast
-     * @return blocks per tick, 0 without a boost
-     */
-    static double flySpeed(HappyGhast ghast) {
-        return isBurning(ghast) ? GhastRockets.FLY_SPEED : 0.0;
-    }
-
-    /**
-     * Pushes a ghast in hover mode, before vanilla moves it. The push keeps to the plane of the left and right faces
-     * and follows the pilot's keys within it.
+     * Pushes a ghast along its rockets in hover mode, before vanilla moves it.
      *
      * @param ghast the ghast this client's player may be piloting
-     * @param input the pilot's movement in the ghast's frame: left, up and forward
      */
-    public static void pushHovering(HappyGhast ghast, Vec3 input) {
+    public static void pushHovering(HappyGhast ghast) {
         Burn burn = BURNS.get(ghast);
         if (burn == null || !burn.burning() || ghast.getControllingPassenger() != Minecraft.getInstance().player) {
             return;
         }
-        if (Math.hypot(input.y, input.z) > 1.0E-3) {
-            burn.target = RocketBoost.angleOf(input.y, input.z);
-        }
-        Vec3 direction = direction(ghast, turnToward(burn.angle, burn.target));
+        Vec3 direction = direction(ghast, burn.angle);
         Vec3 movement = ghast.getDeltaMovement();
         ghast.setDeltaMovement(movement.add(direction.scale(PUSH))
                 .add(direction.scale(GhastRockets.HOVER_SPEED).subtract(movement).scale(PULL)));
@@ -163,9 +144,6 @@ public final class GhastRocketsClient {
                 BURNS.remove(ghast);
                 return;
             }
-            if (burn != null && FlightControls.flies(ghast)) {
-                burn.target = 0.0F;
-            }
         } else {
             RocketBoost boost = ghast.getAttached(GhastRockets.BOOST);
             if (boost == null) {
@@ -177,12 +155,11 @@ public final class GhastRocketsClient {
                 burn = new Burn(boost.startedAt(), boost.duration(), boost.angle());
                 BURNS.put(ghast, burn);
             }
-            burn.target = boost.angle();
         }
         if (burn == null) {
             return;
         }
-        burn.tick();
+        burn.elapsed++;
         if (burn.burning()) {
             spray(ghast, burn.angle);
         }
@@ -193,10 +170,10 @@ public final class GhastRocketsClient {
         Vec3 moved = ghast.position().subtract(ghast.xo, ghast.yo, ghast.zo);
         RandomSource random = ghast.getRandom();
         for (Vec3 mount : GhastRockets.MOUNTS) {
-            Vec3 nozzle = GhastFrame.toWorld(ghast, mount).add(back.scale(NOZZLE));
+            Vec3 fuse = GhastFrame.toWorld(ghast, mount).add(back.scale(FUSE_END));
             for (int i = 0; i < SPARKS; i++) {
                 // Spread along the tick's path, so a fast ghast leaves an even trail.
-                Vec3 at = nozzle.subtract(moved.scale((double) i / SPARKS));
+                Vec3 at = fuse.subtract(moved.scale((double) i / SPARKS));
                 ghast.level().addParticle(ParticleTypes.FIREWORK, at.x, at.y, at.z,
                         back.x * SPARK_SPEED + random.nextGaussian() * 0.04,
                         back.y * SPARK_SPEED + random.nextGaussian() * 0.04,
@@ -206,47 +183,39 @@ public final class GhastRocketsClient {
     }
 
     /**
-     * Copies a ghast's rockets into its render state.
+     * Copies a ghast's rockets into its render state. They are there or not, with nothing in between.
      *
      * @param ghast the ghast
      * @param state its render state
-     * @param partialTick the frame's partial tick
      */
-    public static void extract(HappyGhast ghast, HappyGhastRenderState state, float partialTick) {
+    public static void extract(HappyGhast ghast, HappyGhastRenderState state) {
         Burn burn = BURNS.get(ghast);
-        // Render states can be reused, so write the value every frame. The last tick's count is elapsed - 1.
-        state.setData(ROCKETS, burn == null ? NONE : new Rockets(Mth.rotLerp(partialTick, burn.lastAngle, burn.angle),
-                (float) RocketBoost.mounted(burn.elapsed - 1.0 + partialTick, burn.duration)));
+        // Render states can be reused, so write the value every frame.
+        state.setData(ROCKET_ANGLE, burn != null && burn.burning() ? burn.angle : Float.NaN);
     }
 
     // The world direction of an angle in the plane of the left and right faces.
     private static Vec3 direction(HappyGhast ghast, float angle) {
+        return GhastFrame.toWorld(ghast, localDirection(angle)).subtract(GhastFrame.toWorld(ghast, Vec3.ZERO))
+                .normalize();
+    }
+
+    private static Vec3 localDirection(float angle) {
         double radians = Math.toRadians(angle);
-        Vec3 ahead = new Vec3(0.0, Math.sin(radians), Math.cos(radians));
-        return GhastFrame.toWorld(ghast, ahead).subtract(GhastFrame.toWorld(ghast, Vec3.ZERO)).normalize();
+        return new Vec3(0.0, Math.sin(radians), Math.cos(radians));
     }
 
-    private static float turnToward(float from, float to) {
-        return from + Mth.wrapDegrees(to - from) * TURN;
-    }
-
+    // Vanilla's rocket sprite in three dimensions, pixel for pixel: a 3 by 3 tube 8 long, a cap stepping from 5 to 3 to 1
+    // pixel wide, and a fuse. It points toward -z, the way the ghast's model faces.
     private static LayerDefinition rocketModel() {
         MeshDefinition mesh = new MeshDefinition();
-        // Points toward -z, the way the ghast's model faces, centred on its middle.
         mesh.getRoot().addOrReplaceChild("rocket", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-3.5F, -3.5F, -9.0F, 7.0F, 7.0F, 18.0F)
-                .texOffs(0, 25).addBox(-2.5F, -2.5F, -12.0F, 5.0F, 5.0F, 3.0F)
-                .texOffs(16, 25).addBox(-1.5F, -1.5F, -14.0F, 3.0F, 3.0F, 2.0F)
-                .texOffs(26, 25).addBox(-0.5F, -0.5F, -15.0F, 1.0F, 1.0F, 1.0F)
-                .texOffs(0, 33).addBox(-4.0F, -4.0F, -8.5F, 8.0F, 8.0F, 2.0F)
-                .texOffs(0, 33).addBox(-4.0F, -4.0F, 6.0F, 8.0F, 8.0F, 2.0F)
-                .texOffs(20, 33).addBox(-2.5F, -2.5F, 9.0F, 5.0F, 5.0F, 2.0F), PartPose.ZERO);
-        for (int fin = 0; fin < 4; fin++) {
-            mesh.getRoot().addOrReplaceChild("fin" + fin, CubeListBuilder.create()
-                    .texOffs(34, 33).addBox(-0.5F, -7.5F, 4.0F, 1.0F, 4.0F, 6.0F),
-                    PartPose.rotation(0.0F, 0.0F, (float) (Math.PI / 4.0 + fin * Math.PI / 2.0)));
-        }
-        return LayerDefinition.create(mesh, 64, 64);
+                .texOffs(0, 0).addBox(-1.5F, -1.5F, -3.0F, 3.0F, 3.0F, 8.0F)
+                .texOffs(0, 11).addBox(-2.5F, -2.5F, -5.0F, 5.0F, 5.0F, 2.0F)
+                .texOffs(14, 11).addBox(-1.5F, -1.5F, -6.0F, 3.0F, 3.0F, 1.0F)
+                .texOffs(22, 11).addBox(-0.5F, -0.5F, -7.0F, 1.0F, 1.0F, 1.0F)
+                .texOffs(14, 15).addBox(-0.5F, -0.5F, 5.0F, 1.0F, 1.0F, 3.0F), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 32, 32);
     }
 
     /** One boost, counted in this client's ticks. */
@@ -254,31 +223,19 @@ public final class GhastRocketsClient {
         /** When the server started another player's boost, which tells boosts apart, or null for this player's own. */
         final @Nullable Long startedAt;
         final int duration;
+        final float angle;
         int elapsed;
-        float lastAngle;
-        float angle;
-        float target;
 
         Burn(@Nullable Long startedAt, int duration, float angle) {
             this.startedAt = startedAt;
             this.duration = duration;
-            lastAngle = angle;
             this.angle = angle;
-            target = angle;
         }
 
         boolean burning() {
             return elapsed < duration;
         }
-
-        void tick() {
-            elapsed++;
-            lastAngle = angle;
-            angle = turnToward(angle, target);
-        }
     }
-
-    private record Rockets(float angle, float size) {}
 
     private static final class RocketLayer extends RenderLayer<HappyGhastRenderState, HappyGhastModel> {
         // The model's origin sits this far above the feet, with +y pointing down.
@@ -295,17 +252,16 @@ public final class GhastRocketsClient {
         @Override
         public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords,
                 HappyGhastRenderState state, float yRot, float xRot) {
-            @Nullable Rockets rockets = state.getData(ROCKETS);
-            if (rockets == null || rockets.size <= 0.0F) {
+            float angle = state.getDataOrDefault(ROCKET_ANGLE, Float.NaN);
+            if (Float.isNaN(angle)) {
                 return;
             }
             for (Vec3 mount : GhastRockets.MOUNTS) {
                 poseStack.pushPose();
                 // Model x is the ghast's left, y is down from the origin, and -z is its face.
                 poseStack.translate(mount.x, MODEL_ORIGIN - mount.y, -mount.z);
-                poseStack.rotateDegrees(Axis.XP, -rockets.angle);
-                float size = rockets.size * SIZE;
-                poseStack.scale(size, size, size);
+                poseStack.rotateDegrees(Axis.XP, -angle);
+                poseStack.scale(SIZE, SIZE, SIZE);
                 collector.submitModel(rocket, Unit.INSTANCE, poseStack, TEXTURE, lightCoords,
                         OverlayTexture.NO_OVERLAY, state.outlineColor);
                 poseStack.popPose();

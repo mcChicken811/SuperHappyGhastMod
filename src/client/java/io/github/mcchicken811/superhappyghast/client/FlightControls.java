@@ -296,7 +296,7 @@ public final class FlightControls {
         if (current != null) {
             double scale = ghast.getAttributeValue(Attributes.FLYING_SPEED) / NORMAL_FLYING_SPEED;
             ghast.setDeltaMovement(current.model.velocity(ghast.getDeltaMovement(), current.input, scale,
-                    GhastRocketsClient.flySpeed(ghast)));
+                    GhastRocketsClient.flyPush(ghast)));
             ghast.move(MoverType.SELF, ghast.getDeltaMovement());
         }
     }

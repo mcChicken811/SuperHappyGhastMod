@@ -1,12 +1,12 @@
 **Created** 2026-12-15 06:05:20 UTC
 
-**Last modified** 2026-12-15 06:42:21 UTC
+**Last modified** 2026-12-15 07:11:49 UTC
 
 # Rocket boosts for Happy Ghasts
 
 ## Abstract
 
-**A pilot who uses firework rockets spends five of them to boost the Happy Ghast, as a rocket boosts an elytra.** In hover mode the boost pushes along the ghast's movement, flattened onto its left and right faces. In fly mode it adds speed straight ahead and leaves turning alone. Four 3D rockets appear on the ghast's sides, point along the boost and spray firework sparks behind them.
+**A pilot who uses firework rockets spends five of them to boost the Happy Ghast, as a rocket boosts an elytra.** In hover mode the boost pushes along the ghast's movement, flattened onto its left and right faces. In fly mode it adds speed straight ahead and leaves turning alone. Four 3D rockets appear on the ghast's sides, point along the boost and spray firework sparks behind them. The direction is set when the boost starts and doesn't change.
 
 Boosting needs item use, which fly mode used to block. The pilot can now do everything with items in fly mode, aimed through the cross. Only their view stays fixed to the ghast.
 
@@ -20,11 +20,15 @@ Boosting needs item use, which fly mode used to block. The pilot can now do ever
 | Fly mode direction | Always ahead. It adds speed, not turning. | Owner |
 | Rockets | 3D models on the left and right faces, pointing along the boost, with sparks behind | Owner |
 | Items in fly mode | Allowed for the pilot, in the direction of the cross. Passengers use items as usual. | Owner |
-| Number and place | Four: top and bottom of each side face, so they mark the four corners seen from the front | **My choice** |
+| Number and place | Four. Each side face has one at its top back and one in the middle of the harness's panel, clear of the shields. (The first version had them at the top and bottom of each side.) | Owner |
+| Size | 40% smaller than the first version: about one and a half blocks long | Owner |
+| Model | Close to a 3D version of vanilla's rocket ([research](minecraft-3d-rocket-model-2026-12-15.md)) | Owner |
+| Showing and hiding | At once, without growing or shrinking | Owner |
 | Duration | 1.5 seconds for the simplest rockets and half a second more per extra gunpowder | **My choice** |
 | Speed | Hover mode about 26 blocks a second. Fly mode adds 24 to the current speed. | **My choice** |
 | No clear direction | Standing still or moving only sideways boosts ahead | **My choice** |
-| Steering during a hover boost | The movement keys turn the boost within the plane of the side faces, and the rockets turn with it | **My choice** |
+| Turning during a boost | None. The boost's first direction decides the rockets' direction, whatever the pilot does next. | Owner |
+| When the ghast itself turns | The rockets are fixed to it, so they and the push turn with it | **My choice** |
 | Repeated use | Rockets do nothing during a boost, so holding the use key doesn't waste them | **My choice** |
 | Creative mode | Takes no rockets, but still needs five in the hand | **My choice** |
 | Other keys in fly mode | Attacking, dropping, switching items and the equipment screen are allowed too, since only the view was meant to be locked. Scrolling still resizes the circle, so items are switched with the number keys. | **My choice** |
@@ -32,13 +36,13 @@ Boosting needs item use, which fly mode used to block. The pilot can now do ever
 ## How it works
 
 - **Starting.** `GhastRockets.use` runs from Fabric's item, block and entity use callbacks on both sides, so a pilot aiming at a block boosts instead of launching a rocket there. The pilot's client starts the boost at once. The server takes the rockets, plays the launch sound and sets the `BOOST` attachment for the other players, which is synced but not saved.
-- **Direction.** One angle describes it, because the rockets turn only in the plane of the side faces. The server takes the ghast's movement in its own frame and drops the sideways part, which is the projection. It updates the angle while the boost lasts. In fly mode the angle is always 0.
+- **Direction.** One angle describes it, because the rockets turn only in the plane of the side faces. It is worked out once, when the boost starts: the ghast's movement in its own frame without the sideways part, which is the projection. A boost started in fly mode has angle 0. The angle belongs to the ghast's frame, so it stays the same if the pilot switches modes.
 - **Pushing.** The pilot's client moves the ghast, so it adds the push:
   - in hover mode with the same formula vanilla uses for an elytra rocket, before vanilla's own movement;
-  - in fly mode as extra forward speed in `FlightModel.velocity`, which turning doesn't use.
+  - in fly mode as extra speed along the rockets in `FlightModel.velocity`, which turning doesn't use.
 - **Timing.** Every client counts a boost's ticks itself, for both the push and the rockets. It never compares the server's start time with its own clock, because the two drift apart while a server lags.
 - **Repeated use.** The pilot's client refuses a new boost while one burns, by its own count. The server accepts the next one even if it is still counting the last, since it may be running late. It only drops a request within 3 ticks of the last boost's start, as a duplicate.
-- **Drawing.** `GhastRocketsClient` builds the model from boxes with an original texture and draws it in a render layer, so the rockets tilt with the ghast. They grow in over 5 ticks and shrink at the end. Each client sprays the sparks itself.
+- **Drawing.** `GhastRocketsClient` builds the model from five boxes with an original texture and draws it in a render layer, so the rockets tilt with the ghast. They are drawn exactly while the boost lasts. Each client sprays the sparks itself, from the end of each fuse.
 - **Using items through the cross.** Every frame in fly mode, the pilot's look is turned to the cross, while the camera keeps its own rotation. Vanilla then aims everything with that look: throwing, bows, blocks, food and attacks. `EntityMixin` also puts the pilot's eyes where the tilted camera is, on both sides, so reach matches the view.
 - **Side effects handled.** Shots with nothing to hit used the pilot's look for straight ahead, and now use the ghast's face. On returning to hover mode the pilot looks ahead again, so the ghast doesn't swing toward the cursor.
 
@@ -51,22 +55,21 @@ Boosting needs item use, which fly mode used to block. The pilot can now do ever
 
 ## Verification
 
-- **JUnit** (4 tests) covers durations, the mounting animation, angles, and rockets adding speed without turning.
-- **Server game tests** (`GhastRocketsGameTest`, 4 tests) cover the cost, passengers, the projection in hover mode, pointing ahead in fly mode, burning out, and ending when the pilot leaves.
+- **JUnit** (3 tests) covers durations, angles, and rockets adding speed without turning.
+- **Server game tests** (`GhastRocketsGameTest`, 4 tests) cover the cost, passengers, the projection in hover mode, keeping the first direction, pointing ahead in fly mode, burning out, and ending when the pilot leaves.
 - **Client game test** (`GhastRocketsClientGameTest`), with real key presses:
-  - a hover boost raised the speed from 0.15 to 1.31 blocks a tick, straight ahead, and a boost while rising pushed up with the rockets upright;
+  - a hover boost raised the speed from 0.15 to 1.31 blocks a tick, straight ahead, and a boost while rising pushed up with the rockets upright, and kept pushing up when the pilot flew ahead instead;
   - a fly mode boost went from 0.15 to 1.32, with turning unchanged at 2.18 degrees a tick;
   - an egg thrown with the cursor off to the side flew to the cross, not where the ghast faced;
   - four rockets did nothing;
   - a boost lasted as long, and the rockets showed as long, with the client's clock 40 ticks ahead of or behind the server's.
 
-  Screenshots show the rockets from behind, in front and the side.
-- **Bug found by the owner: the boost sometimes didn't trigger.** Their log showed the server falling up to 26 seconds behind. The first version waited for the server and compared its clock with the client's. With the client's clock held ahead by 40 ticks, no boost happened. Held behind, the ghast was pushed but the rockets stayed hidden. Without lag, 40 of 40 presses worked. After the fix, all of those cases gave the same full boost. What made the server stall is unknown: samples of its thread showed none of the mod's code, but none was taken during a stall.
+  Screenshots show the rockets from behind, in front and the side, clear of lowered and raised shields on every side.
+- **Bug found by the owner: the boost sometimes didn't trigger.** Their log showed the server falling up to 26 seconds behind. The first version waited for the server and compared its clock with the client's. With the client's clock held ahead by 40 ticks, no boost happened. Held behind, the ghast was pushed but the rockets stayed hidden. Without lag, 40 of 40 presses worked. After the fix, all of those cases gave the same full boost. The owner confirmed in game that boosts now trigger reliably. They put the stalls down to the performance of their Mac, where the world has always frozen at times. Samples of the server's thread showed none of the mod's code, though none was taken during a stall.
 
 ## Limits
 
 - **Multiplayer is untested.**
-- The lower rockets overlap shields mounted in the middle of the left and right sides.
 - On a ghast rolled far over, thrown items start up to 1.6 blocks to the side of the pilot's eyes, because vanilla starts them above the player's feet. Their direction is right.
 - While the server lags, the sound and the rockets leaving the hand can come late, because the server does those.
 - If a stalled server handles two boosts at once, it drops the second as a duplicate. The pilot still gets that boost, and keeps the five rockets.

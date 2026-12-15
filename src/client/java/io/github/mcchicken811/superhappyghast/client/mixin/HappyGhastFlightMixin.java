@@ -35,7 +35,7 @@ abstract class HappyGhastFlightMixin {
             FlightControls.brake(ghast);
             ci.cancel();
         } else {
-            GhastRocketsClient.pushHovering(ghast, input);
+            GhastRocketsClient.pushHovering(ghast);
         }
     }
 

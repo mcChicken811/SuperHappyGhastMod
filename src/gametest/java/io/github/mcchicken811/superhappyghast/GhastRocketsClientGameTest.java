@@ -8,6 +8,8 @@ import io.github.mcchicken811.superhappyghast.flight.FlightModel;
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import io.github.mcchicken811.superhappyghast.rocket.GhastRockets;
 import io.github.mcchicken811.superhappyghast.rocket.RocketBoost;
+import io.github.mcchicken811.superhappyghast.shield.GhastShields;
+import io.github.mcchicken811.superhappyghast.shield.ShieldSide;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
@@ -15,6 +17,8 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 public class GhastRocketsClientGameTest implements FabricClientGameTest {
@@ -27,12 +31,22 @@ public class GhastRocketsClientGameTest implements FabricClientGameTest {
             var input = context.getInput();
             server.runCommand("time set noon");
             server.runCommand("gamemode survival @p");
-            server.runCommand("item replace entity @p hotbar.0 with minecraft:firework_rocket 22");
+            server.runCommand("item replace entity @p hotbar.0 with minecraft:firework_rocket 32");
             server.runCommand("item replace entity @p hotbar.1 with minecraft:egg 4");
             server.runCommand("execute at @p run summon minecraft:happy_ghast ~ ~60 ~ "
                     + "{equipment:{body:{id:\"minecraft:white_harness\",count:1}}}");
             server.runCommand("execute at @p run ride @p mount @e[type=minecraft:happy_ghast,limit=1,sort=nearest]");
             context.waitFor(client -> connection.getClientPlayer().getVehicle() instanceof HappyGhast);
+            // Shields on every side, to see that the rockets clear them.
+            server.runOnServer(mc -> {
+                if (connection.getServerPlayer().getVehicle() instanceof HappyGhast ghast) {
+                    for (int slot = 0; slot < ShieldSide.SLOTS; slot++) {
+                        if (ShieldSide.mountable(slot)) {
+                            GhastShields.setShield(ghast, slot, new ItemStack(Items.SHIELD));
+                        }
+                    }
+                }
+            });
             input.lookAt(0, 0);
             context.waitTicks(40);
 
@@ -45,22 +59,40 @@ public class GhastRocketsClientGameTest implements FabricClientGameTest {
             Vec3 ahead = movement(context);
             SuperHappyGhast.LOGGER.info("Rocket test: hovering at {}, boosted ahead by {}", hover, ahead);
             check(hover < 0.3 && ahead.z > 1.0 && Math.abs(ahead.y) < 0.1, "The boost should push ahead, got " + ahead);
-            check(rockets(context) == 17, "A boost should take five rockets, left " + rockets(context));
+            check(rockets(context) == 27, "A boost should take five rockets, left " + rockets(context));
             for (CameraType view : new CameraType[] {CameraType.THIRD_PERSON_BACK, CameraType.THIRD_PERSON_FRONT}) {
                 context.runOnClient(client -> client.options.setCameraType(view));
                 context.waitTicks(1);
                 context.takeScreenshot(TestScreenshotOptions.of("rocket_hover_" + view.name().toLowerCase()));
             }
             context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-            input.releaseKey(InputConstants.KEY_W);
             waitUntilOver(context);
-            context.waitTicks(40);
+
+            // From the side, with the shields down and then raised.
+            for (String shields : new String[] {"lowered", "raised"}) {
+                input.lookAt(0, 0);
+                context.waitTicks(40);
+                if (shields.equals("raised")) {
+                    input.holdKey(InputConstants.KEY_B);
+                    context.waitTicks(10);
+                }
+                input.pressKey(options -> options.keyUse);
+                context.waitTicks(4);
+                input.lookAt(-85, 8);
+                context.waitTicks(2);
+                context.takeScreenshot(TestScreenshotOptions.of("rocket_side_shields_" + shields));
+                waitUntilOver(context);
+            }
+            input.releaseKey(InputConstants.KEY_B);
+            input.releaseKey(InputConstants.KEY_W);
+            input.lookAt(0, 0);
+            context.waitTicks(60);
 
             // Rising, the rockets point up.
             input.holdKey(InputConstants.KEY_SPACE);
             context.waitTicks(15);
             input.pressKey(options -> options.keyUse);
-            context.waitTicks(12);
+            context.waitTicks(8);
             Vec3 up = movement(context);
             float angle = server.computeOnServer(mc -> {
                 RocketBoost boost = connection.getServerPlayer().getVehicle() instanceof HappyGhast ghast
@@ -69,10 +101,17 @@ public class GhastRocketsClientGameTest implements FabricClientGameTest {
             });
             check(up.y > 1.0 && Math.abs(up.z) < 0.2, "The boost should push up, got " + up);
             check(Math.abs(angle - 90.0F) < 10.0F, "The rockets should point up, not at " + angle);
+            // Letting go and flying ahead instead doesn't turn the boost.
+            input.releaseKey(InputConstants.KEY_SPACE);
+            input.holdKey(InputConstants.KEY_W);
+            context.waitTicks(8);
+            Vec3 stillUp = movement(context);
+            check(boosting(context) && stillUp.y > 1.0 && stillUp.z < 0.3,
+                    "The boost should keep going up, got " + stillUp);
+            input.releaseKey(InputConstants.KEY_W);
             input.lookAt(-80, 5);
             context.waitTicks(2);
             context.takeScreenshot(TestScreenshotOptions.of("rocket_hover_up"));
-            input.releaseKey(InputConstants.KEY_SPACE);
             waitUntilOver(context);
             input.lookAt(0, 0);
             context.waitTicks(60);
@@ -156,11 +195,11 @@ public class GhastRocketsClientGameTest implements FabricClientGameTest {
                         }
                     });
                     pushed += movement(context).length() > 0.8 ? 1 : 0;
-                    drawn += context.computeOnClient(client -> GhastRocketsClient.drawnSize(ghast(client))) > 0.5 ? 1 : 0;
+                    drawn += boosting(context) ? 1 : 0;
                 }
                 SuperHappyGhast.LOGGER.info("Rocket test: with the clock {} ticks ahead, pushed for {} and drawn for {}",
                         skew, pushed, drawn);
-                check(pushed >= 28 && drawn >= 22, "A clock " + skew + " ticks ahead cut the boost to " + pushed
+                check(pushed >= 28 && drawn >= 28, "A clock " + skew + " ticks ahead cut the boost to " + pushed
                         + " ticks and the rockets to " + drawn);
                 context.waitTicks(30);
             }
@@ -177,7 +216,7 @@ public class GhastRocketsClientGameTest implements FabricClientGameTest {
 
     private static int rockets(ClientGameTestContext context) {
         return context.computeOnClient(client -> client.player == null ? -1
-                : client.player.getInventory().countItem(net.minecraft.world.item.Items.FIREWORK_ROCKET));
+                : client.player.getInventory().countItem(Items.FIREWORK_ROCKET));
     }
 
     private static Vec3 movement(ClientGameTestContext context) {

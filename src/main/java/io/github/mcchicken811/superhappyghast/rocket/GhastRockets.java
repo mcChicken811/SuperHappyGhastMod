@@ -13,7 +13,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -29,8 +28,8 @@ import java.util.List;
 
 /**
  * Rocket boosts. A pilot who uses at least {@value #ROCKETS} firework rockets spends that many to push the ghast along
- * for a while. In hover mode the push follows the ghast's movement, flattened onto its left and right faces. In fly
- * mode it is always straight ahead.
+ * for a while. In hover mode the push is along the ghast's movement when the boost starts, flattened onto its left
+ * and right faces. In fly mode it is straight ahead. The rockets are fixed to the ghast and keep that direction.
  *
  * <p>The pilot's client starts the boost as soon as the key is pressed and adds the push, as it moves any ridden mount.
  * The server spends the rockets and syncs the boost to the other players. Neither waits for the other or compares
@@ -47,11 +46,11 @@ public final class GhastRockets {
     public static final double HOVER_SPEED = 1.2;
 
     /**
-     * Where the four rockets sit in the ghast's frame, at the top and bottom of its left and right faces: left, up and
-     * forward from its feet.
+     * Where the middle of each rocket sits in the ghast's frame: left, up and forward from its feet. Each side face has
+     * one at its top back and one in the middle of the harness's side panel, above the shields.
      */
-    public static final List<Vec3> MOUNTS = List.of(new Vec3(2.5, 3.4, 0.0), new Vec3(2.5, 0.6, 0.0),
-            new Vec3(-2.5, 3.4, 0.0), new Vec3(-2.5, 0.6, 0.0));
+    public static final List<Vec3> MOUNTS = List.of(new Vec3(2.3, 3.75, -1.3), new Vec3(2.3, 3.2, 0.0),
+            new Vec3(-2.3, 3.75, -1.3), new Vec3(-2.3, 3.2, 0.0));
 
     /** The current boost, synced to every client that sees the ghast. Not saved. */
     public static final AttachmentType<RocketBoost> BOOST = AttachmentRegistry.create(
@@ -60,8 +59,6 @@ public final class GhastRockets {
 
     // Movement along the side faces slower than this has no clear direction.
     private static final double MIN_MOVEMENT = 0.04;
-    // Degrees the direction must change by before it is sent again.
-    private static final float MIN_TURN = 2.0F;
 
     // Server ticks after a boost starts during which another request is a duplicate. The client refuses new boosts while
     // one burns, and a server catching up after lag can get its requests close together.
@@ -175,7 +172,7 @@ public final class GhastRockets {
     }
 
     /**
-     * Turns the rockets with the ghast's movement, and ends the boost when it has burned out or the pilot leaves.
+     * Ends a boost when it has burned out or the pilot leaves.
      *
      * @param ghast the ghast, called every tick
      */
@@ -190,16 +187,11 @@ public final class GhastRockets {
         }
         if (!piloted || !boost.burning(ghast.level().getGameTime())) {
             ghast.removeAttached(BOOST);
-            return;
-        }
-        Float angle = movementAngle(ghast, ghast.getKnownMovement());
-        if (angle != null && Math.abs(Mth.wrapDegrees(angle - boost.angle())) >= MIN_TURN) {
-            ghast.setAttached(BOOST, boost.turned(angle));
         }
     }
 
     /**
-     * Returns the direction a ghast's rockets should point.
+     * Returns the direction a boost starting now takes.
      *
      * @param ghast the ghast
      * @param movement its movement in the world

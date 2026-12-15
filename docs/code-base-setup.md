@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 06:42:21 UTC
+**Last modified** 2026-12-15 07:11:49 UTC
 
 # Codebase setup
 
@@ -260,15 +260,15 @@ The [flight client test](../src/gametest/java/io/github/mcchicken811/superhappyg
 
 ## Verify rocket boosts
 
-1. Pilot a harnessed Happy Ghast in hover mode with a stack of firework rockets. Fly ahead and right-click. Five rockets leave your hand, four appear on the ghast's sides pointing ahead, and it speeds up with sparks behind.
-2. Boost while holding **Space**, then while moving backward. The rockets point up, then back. Boost while moving only sideways: they point ahead.
+1. Pilot a harnessed Happy Ghast in hover mode with a stack of firework rockets. Fly ahead and right-click. Five rockets leave your hand, four appear at once on the ghast's sides pointing ahead, and it speeds up with sparks behind.
+2. Boost while holding **Space**, then while moving backward. The rockets point up, then back, and keep pointing that way if you change keys during the boost. Boost while moving only sideways: they point ahead. Mount shields and raise them: the rockets don't touch them.
 3. Right-click again during a boost, and with only four rockets. Nothing happens and none are taken.
 4. Boost in fly mode with the circle off to one side. The ghast speeds up but turns no faster, and the rockets stay pointing ahead as it rolls.
 5. With a second player, check that they see the rockets and sparks, and that they can't boost from another seat.
 
 The [rocket client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastRocketsClientGameTest.java) covers these steps with real key presses, except moving backward, repeated use and the second player, and checks that a thrown egg flies to the cross. It also holds the client's clock 40 ticks ahead of and behind the server's, as during lag, and checks that the boost and the rockets last as long as usual. The [rocket server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastRocketsGameTest.java) cover those except what the second player sees.
 
-If a boost seems to be missing, look for `Can't keep up!` in `run/logs/latest.log`. It means the server was lagging, which delays the launch sound and the rockets leaving your hand, but not the boost.
+If a boost seems to be missing, look for `Can't keep up!` in `run/logs/latest.log`. It means the server was lagging, which delays the launch sound and the rockets leaving your hand, but not the boost. On the owner's Mac such freezes are a known performance issue.
 
 ## Project layout
 

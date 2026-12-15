@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 06:34:17 UTC
+**Last modified** 2026-12-15 07:04:48 UTC
 
 # Fabric startup and fireballs
 
@@ -158,5 +158,5 @@ The `rocket` package and its [design report](../research/ghast-rocket-boost-desi
 
 - `GhastRockets.use` starts a boost from the item, block and entity use callbacks, on the pilot's client at once and on the server for everyone else. The `BOOST` attachment holds its start, duration and angle, synced and not saved.
 - Clients count a boost's ticks themselves. Don't time short effects by comparing a synced game time with the client's: while a server lags, the clocks can be seconds apart.
-- The server turns the angle with the ghast's movement. The pilot's client adds the push, in `travel` for hover mode and through `FlightModel.velocity` for fly mode.
+- The angle is set when a boost starts and belongs to the ghast's frame. The pilot's client adds the push, in `travel` for hover mode and through `FlightModel.velocity` for fly mode.
 - `client.GhastRocketsClient` draws the rockets from a render layer, and every client sprays their sparks.

@@ -5,17 +5,14 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
 /**
- * One rocket boost. The rockets turn in the plane of the ghast's left and right faces, so one angle gives their
- * direction: 0 is the way the ghast faces, positive is up, and 180 is backward.
+ * One rocket boost. The rockets point along the ghast's left and right faces, so one angle gives their direction: 0
+ * is the way the ghast faces, positive is up, and 180 is backward. It is set when the boost starts and stays.
  *
  * @param startedAt the game time it started
  * @param duration how many ticks it lasts
  * @param angle the rockets' direction in degrees
  */
 public record RocketBoost(long startedAt, int duration, float angle) {
-    /** Ticks the rockets take to appear, and to disappear at the end. */
-    public static final int MOUNT_TICKS = 5;
-
     /** Synced to every client that sees the ghast, for pushing and drawing. */
     public static final StreamCodec<ByteBuf, RocketBoost> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.LONG, RocketBoost::startedAt,
@@ -53,26 +50,5 @@ public record RocketBoost(long startedAt, int duration, float angle) {
      */
     public boolean burning(long time) {
         return time - startedAt < duration;
-    }
-
-    /**
-     * Returns how far the rockets have come out, for drawing.
-     *
-     * @param elapsed the ticks since the boost started, with partial ticks
-     * @param duration how many ticks it lasts
-     * @return 0 to 1, rising at the start and falling at the end
-     */
-    public static double mounted(double elapsed, int duration) {
-        return Math.clamp(Math.min(elapsed, duration - elapsed) / MOUNT_TICKS, 0.0, 1.0);
-    }
-
-    /**
-     * Returns this boost with its rockets turned.
-     *
-     * @param newAngle the new direction in degrees
-     * @return the boost
-     */
-    public RocketBoost turned(float newAngle) {
-        return new RocketBoost(startedAt, duration, newAngle);
     }
 }

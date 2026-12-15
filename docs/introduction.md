@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:19:26 UTC
 
-**Last modified** 2026-12-15 06:05:20 UTC
+**Last modified** 2026-12-15 07:04:48 UTC
 
 # SuperHappyGhastMod · Agent guide
 
@@ -29,6 +29,7 @@ Start with the rules and the latest journal entry before making changes.
 | [Forms design](research/ghast-forms-design-2026-12-14.md) | Feeding, transformations, favourite riders, generated textures and which behaviour was chosen by the owner or by default. |
 | [Deck design](research/ghast-deck-design-2026-12-15.md) | Chests on the ghast's top, deck spots, storage, seat blocking, and how to add other placeable things. |
 | [Rocket boost design](research/ghast-rocket-boost-design-2026-12-15.md) | Boosting with firework rockets, the mounted rocket models, using items through the cross in fly mode, and which choices were the owner's. |
+| [3D rocket modelling](research/minecraft-3d-rocket-model-2026-12-15.md) | How 3D rocket packs and Blockbench's style guide shaped the mounted rocket model. |
 | [Flight modes design](research/ghast-flight-modes-design-2026-12-15.md) | Hover and fly modes, spaceship controls, the quaternion attitude, boost stamina, and which choices were the owner's. |
 | [No Man's Sky mouse flight](research/no-mans-sky-mouse-flight-2026-12-15.md) | How that game damps its flight cursor, what is and isn't known, and how fly mode does something similar. |
 | [Seats design](research/ghast-seats-design-2026-12-15.md) | Choosing a seat by clicking, front-seat steering, taken seats, and which choices were the owner's. |

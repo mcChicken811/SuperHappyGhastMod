@@ -101,13 +101,13 @@ public final class FlightModel {
      * @param current the current velocity
      * @param input the controls
      * @param scale multiplies the speed, for ghasts with a changed flying speed
-     * @param rockets forward speed added by burning rockets, or 0
+     * @param rockets speed added by burning rockets, in the ghast's frame: left, up and forward
      * @return the velocity for this tick
      */
-    public Vec3 velocity(Vec3 current, FlightInput input, double scale, double rockets) {
-        Vector3d forward = attitude.transform(new Vector3d(0.0, 0.0,
-                speed(input.throttle(), input.boost()) * scale + rockets));
+    public Vec3 velocity(Vec3 current, FlightInput input, double scale, Vec3 rockets) {
+        Vector3d forward = attitude.transform(new Vector3d(rockets.x, rockets.y,
+                speed(input.throttle(), input.boost()) * scale + rockets.z));
         return current.lerp(new Vec3(forward.x, forward.y, forward.z),
-                rockets > 0.0 ? ROCKET_RESPONSE : SPEED_RESPONSE);
+                rockets.lengthSqr() > 0.0 ? ROCKET_RESPONSE : SPEED_RESPONSE);
     }
 }

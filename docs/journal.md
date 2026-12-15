@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 06:42:21 UTC
+**Last modified** 2026-12-15 07:11:49 UTC
 
 # Development journal
 
@@ -8,6 +8,27 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 07:04:48 UTC — Rocket model, places and fixed direction
+
+- **Request.** The owner asked for changes to the mounted rockets:
+  - two at the top back of the left and right faces and two around the middle of the harness's panels, so they don't collide with the shields;
+  - no smooth appearing and disappearing;
+  - 40% smaller;
+  - a model closer to a 3D version of vanilla's rocket, guided by well-known 3D packs;
+  - no turning during a boost: the first direction decides everything.
+
+  Wrote the [modelling research](research/minecraft-3d-rocket-model-2026-12-15.md), and updated [FR-12](requirement/functional-requirement.md#fr-12--rocket-boost) and the [design report](research/ghast-rocket-boost-design-2026-12-15.md).
+- **Changes.**
+  - The model is vanilla's sprite in five boxes with a new original texture. It replaces a design with rings and fins that resembled no version of the game's rocket.
+  - The boost's angle is fixed when it starts, for both the push and the rockets, in the ghast's own frame. The server no longer updates it, and the movement keys no longer steer it.
+- **My choice.** When the ghast itself turns during a boost, the rockets and the push turn with it, since they are mounted on it.
+- **Checks.**
+  - The full offline build passed with 58 server game tests, JUnit, NullAway and DocLint.
+  - All eleven client game tests passed. The rocket test now mounts shields on every side for its screenshots, and changes keys during a boost.
+- **Flaky.** One client test run hung at startup, before any test began, while a game was running and the computer was busy. Thread dumps showed Fabric's test harness waiting on itself, with none of the mod's code. Stopping and rerunning it worked.
+- **Owner check.** The owner confirmed in game that boosts now trigger reliably, after the fix in the previous entry. They also said the world's freezes have always been there and put them down to the performance of their Mac. No work on them is planned.
+- **Open.** Multiplayer is untested.
 
 ## 2026-12-15 06:34:17 UTC — Rocket boosts, and items in fly mode
 

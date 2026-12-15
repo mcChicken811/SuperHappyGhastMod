@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 06:34:17 UTC
+**Last modified** 2026-12-15 07:04:48 UTC
 
 # Functional requirements
 
@@ -148,9 +148,10 @@ and the observable result that confirms it works. Link any associated
 
 - A pilot who uses firework rockets with at least five in that hand boosts the ghast and spends five, in hover or fly mode. With fewer, nothing special happens. Passengers can't boost.
 - The boost lasts 1.5 seconds for rockets with one gunpowder, and half a second more for each extra one. Using rockets during a boost does nothing and takes none.
-- In hover mode the boost pushes along the ghast's movement, without its sideways part, so it stays parallel to the left and right faces. The movement keys steer it within that plane. With no such movement it pushes ahead.
+- In hover mode the boost pushes along the ghast's movement when it starts, without its sideways part, so it is parallel to the left and right faces. With no such movement it pushes ahead.
 - In fly mode it adds speed straight ahead. Turning is no faster.
-- Four 3D rockets appear at the top and bottom of the ghast's left and right faces and point along the boost. They spray firework sparks behind them, and shrink away at the end.
+- The boost keeps its first direction, relative to the ghast, until it ends. The movement keys don't turn it.
+- Four 3D rockets, modelled on vanilla's, show while the boost lasts, without fading in or out. Each side face has one at its top back and one in the middle of the harness's panel, clear of the shields. They point along the boost and spray firework sparks behind them.
 - The boost starts as soon as the key is pressed and lasts its full time, even while the server lags.
 - The boost ends if the pilot leaves the front seat.
 
