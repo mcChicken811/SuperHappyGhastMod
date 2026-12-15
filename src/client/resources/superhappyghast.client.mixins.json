@@ -5,7 +5,9 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "ClientPacketListenerMixin",
-    "HappyGhastRendererMixin"
+    "HappyGhastDescendMixin",
+    "HappyGhastRendererMixin",
+    "KeyboardInputMixin"
   ],
   "injectors": {
     "defaultRequire": 1

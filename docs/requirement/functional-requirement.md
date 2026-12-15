@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 00:22:26 UTC
+**Last modified** 2026-12-15 00:48:54 UTC
 
 # Functional requirements
 
@@ -51,4 +51,12 @@ and the observable result that confirms it works. Link any associated
 - Worn armour shows on the ghast under its harness and gives the material's horse armour protection, toughness and knockback resistance. Damage is reduced by vanilla's armour formula.
 - Armour loses durability when the ghast is hurt, like player armour. It can be repaired with its material and always drops when the ghast dies.
 
-See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).
+### FR-6 — Descend and leave keys
+
+- While riding a Happy Ghast on a server with the mod, sneaking no longer dismounts. Any rider leaves by pressing **Leave Happy Ghast** (default **Z**). Riders of other vehicles are unaffected.
+- On boarding, the prompt above the hotbar reads "Press <key> to leave Happy Ghast" and names the current leave key.
+- The pilot holds **Descend Happy Ghast** (default **Left Shift**) to descend. It mirrors holding Jump to ascend: the same vertical input, downward. Holding both cancels out.
+- Both keys are under **Controls → Key Binds → Movement**. Shift is not flagged as a conflict with Sneak.
+- Players without the mod, and players on servers without it, keep vanilla controls: Shift dismounts and there is no descend key.
+
+See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

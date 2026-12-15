@@ -9,5 +9,8 @@
   "item.superhappyghast.iron_happy_ghast_armor": "Iron Happy Ghast Armor",
   "item.superhappyghast.leather_happy_ghast_armor": "Leather Happy Ghast Armor",
   "item.superhappyghast.netherite_happy_ghast_armor": "Netherite Happy Ghast Armor",
-  "key.superhappyghast.shoot_fireball": "Shoot Happy Ghast Fireball"
+  "key.superhappyghast.descend": "Descend Happy Ghast",
+  "key.superhappyghast.leave": "Leave Happy Ghast",
+  "key.superhappyghast.shoot_fireball": "Shoot Happy Ghast Fireball",
+  "mount.superhappyghast.leave_happy_ghast": "Press %s to leave Happy Ghast"
 }

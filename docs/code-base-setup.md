@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 00:22:26 UTC
+**Last modified** 2026-12-15 00:52:48 UTC
 
 # Codebase setup
 
@@ -137,9 +137,27 @@ The [forms client test](../src/gametest/java/io/github/mcchicken811/superhappygh
 
 The [armour client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastArmorClientGameTest.java) covers steps 1, 2 and 4 with real key presses and shift-clicks, and saves screenshots. The [armour server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastArmorGameTest.java) cover the stats, damage, wear, drops, slot rules and recipes.
 
+## Verify rider controls
+
+1. Ride a harnessed Happy Ghast. The prompt above the hotbar should read "Press Z to leave Happy Ghast".
+2. Hold **Space** and then **Left Shift**. The ghast should rise and then sink at the same speed, and Shift should not dismount you.
+3. Press **Z** to leave. Rebind **Leave Happy Ghast** or **Descend Happy Ghast** under **Controls → Key Binds → Movement**, board again and check that the prompt names the new key. The controls screen should not mark Left Shift as a conflict.
+4. With a second player in another seat, check that their leave key works too. On a server without the mod, Shift should dismount as in vanilla.
+
+The [rider controls client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastRiderControlsClientGameTest.java) covers steps 1 and 2 and the Z press with real keys, and saves a screenshot of the prompt. The [rider controls server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastRiderControlsGameTest.java) cover leaving from either seat and ignoring other vehicles.
+
+### Known problems
+
+- **Multiplayer is untested.** Steps 4 and the vanilla-server fallback have not been checked on a dedicated or remote server. The fallback is reasoned from the code.
+- **Riding keys and other in-game keys aren't checked against each other.** The controls screen doesn't flag a clash between a riding key and another in-game key. For example, if Leave is rebound to **V**, the shoot key and the leave key both receive the press, with no warning. This is the trade-off that keeps Left Shift from showing as a conflict with Sneak.
+- **No sneaking while riding.** On a modded server, the rider no longer sneaks at all, so sneak-plus-use actions are unavailable while riding. Vanilla dismounted on Shift, so riders couldn't do them before either.
+- **Toggle sneak.** With **Sneak** set to **Toggle**, a sneak toggled on before boarding resumes after leaving.
+- **Both sides need the mod.** On a server without it, the keys do nothing even if rebound, and Shift dismounts as in vanilla.
+- **Restart after updating.** The new mixins and key bindings register at startup, so `runClientHotswap` can't add them to a running client.
+
 ## Project layout
 
-- [Shared Java](../src/main/java/) contains `SuperHappyGhast`, the initializer for both environments, plus the payloads, firing logic, mouth transform and charged fireball. Its `charge` package holds the reusable charge meter. [Client Java](../src/client/java/) contains `SuperHappyGhastClient`, the charge bar, the fireball renderer, the shooting face and the renderer mixin. Each package is `@NullMarked`, so types are non-null unless annotated `@Nullable`. Keep client-only imports in that source set.
+- [Shared Java](../src/main/java/) contains `SuperHappyGhast`, the initializer for both environments, plus the payloads (including the leave request), firing logic, mouth transform and charged fireball. Its `charge` package holds the reusable charge meter. [Client Java](../src/client/java/) contains `SuperHappyGhastClient`, the charge bar, the fireball renderer, the shooting face, the descend and leave keys in `RiderControls`, and the client mixins. Each package is `@NullMarked`, so types are non-null unless annotated `@Nullable`. Keep client-only imports in that source set.
 - [superhappyghast.mixins.json](../src/main/resources/superhappyghast.mixins.json) lists the shared mixins. [superhappyghast.client.mixins.json](../src/client/resources/superhappyghast.client.mixins.json) lists the client mixins, which `fabric.mod.json` loads on the client only.
 - The shared `armor` package holds the armour items, materials and the equipment menu. Original item icons live in [client textures](../src/client/resources/assets/superhappyghast/textures/item/). Equipment assets, recipes and the `happy_ghast_armor` tag sit under each source set's resources.
 - The shared `form` package holds feeding, forms, ride history and the following goal. The [food tag](../src/main/resources/data/superhappyghast/tags/item/happy_ghast_food.json) lists what Happy Ghasts eat. Data packs can extend it.

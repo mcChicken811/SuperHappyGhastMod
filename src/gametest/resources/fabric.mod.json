@@ -7,12 +7,14 @@
     "fabric-gametest": [
       "io.github.mcchicken811.superhappyghast.GhastFireballsGameTest",
       "io.github.mcchicken811.superhappyghast.GhastFormsGameTest",
-      "io.github.mcchicken811.superhappyghast.GhastArmorGameTest"
+      "io.github.mcchicken811.superhappyghast.GhastArmorGameTest",
+      "io.github.mcchicken811.superhappyghast.GhastRiderControlsGameTest"
     ],
     "fabric-client-gametest": [
       "io.github.mcchicken811.superhappyghast.FireballKeyGameTest",
       "io.github.mcchicken811.superhappyghast.GhastFormsClientGameTest",
-      "io.github.mcchicken811.superhappyghast.GhastArmorClientGameTest"
+      "io.github.mcchicken811.superhappyghast.GhastArmorClientGameTest",
+      "io.github.mcchicken811.superhappyghast.GhastRiderControlsClientGameTest"
     ]
   }
 }

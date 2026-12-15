@@ -1,10 +1,12 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 00:22:26 UTC
+**Last modified** 2026-12-15 00:48:54 UTC
 
 # SuperHappyGhastMod
 
 Ride in the front seat of a Happy Ghast, hold **V** to charge and release to fire. Rebind **Shoot Happy Ghast Fireball** under **Controls → Key Binds → Gameplay**.
+
+Hold **Space** to rise and **Left Shift** to sink. Press **Z** to leave the ghast from any seat, since Shift no longer dismounts. Rebind **Descend Happy Ghast** and **Leave Happy Ghast** under **Controls → Key Binds → Movement**. Without the mod on the server, vanilla controls apply.
 
 - The charge bar works like a horse's jump bar. It fills in half a second, drains slightly if you keep holding, and needs half a second to recover after each shot.
 - A full charge fires a fireball twice the vanilla size that hits much harder. A quick tap fires a small one that barely hurts.

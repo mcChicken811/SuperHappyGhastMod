@@ -1,10 +1,10 @@
 **Created** 2026-12-14 20:19:26 UTC
 
-**Last modified** 2026-12-15 00:36:51 UTC
+**Last modified** 2026-12-15 00:48:54 UTC
 
 # SuperHappyGhastMod · Agent guide
 
-SuperHappyGhastMod targets **Minecraft Java 26.4 with Fabric**. The front rider holds **V** to charge a horse-style bar and releases it to shoot a fireball from the ghast's mouth. Its size and damage grow with the charge. Feeding 64 bone blocks, dragon's breath or snow blocks in a row turns the ghast into a bone, dragon or normal ghast with its own look and projectile. A ghast follows its most frequent recent rider when they hold food. Riders press the inventory key to equip a harness and armour in seven materials, which protects the ghast like horse armour. It aims at the first block along the rider's view, or along the look direction when there is none, and the ghast briefly shows the Ghast's shooting face. The server checks the seat and computes the mouth position and aim. Performance targets remain open. See [codebase setup](code-base-setup.md) to build and run the mod. To apply code changes without restarting the game, use [`runClientHotswap`](code-base-setup.md#hotswap-code-changes). The owner approved the Homebrew JDK, the user-level Gradle cache and the user-profile VS Code extensions as exceptions to the local-files and isolated-setup rules. See the [journal](journal.md) for details.
+SuperHappyGhastMod targets **Minecraft Java 26.4 with Fabric**. The front rider holds **V** to charge a horse-style bar and releases it to shoot a fireball from the ghast's mouth. Its size and damage grow with the charge. Feeding 64 bone blocks, dragon's breath or snow blocks in a row turns the ghast into a bone, dragon or normal ghast with its own look and projectile. A ghast follows its most frequent recent rider when they hold food. Riders press the inventory key to equip a harness and armour in seven materials, which protects the ghast like horse armour. It aims at the first block along the rider's view, or along the look direction when there is none, and the ghast briefly shows the Ghast's shooting face. The server checks the seat and computes the mouth position and aim. Rebindable keys let the pilot descend (Left Shift) and any rider leave (Z) in place of Shift-to-dismount. Performance targets remain open. See [codebase setup](code-base-setup.md) to build and run the mod. To apply code changes without restarting the game, use [`runClientHotswap`](code-base-setup.md#hotswap-code-changes). The owner approved the Homebrew JDK, the user-level Gradle cache and the user-profile VS Code extensions as exceptions to the local-files and isolated-setup rules. See the [journal](journal.md) for details.
 
 ## Documentation index
 
@@ -27,6 +27,7 @@ Start with the rules and the latest journal entry before making changes.
 | [Hotswap research](research/hotswap-fabric-26-4-2026-12-14.md) | Live code changes in the dev client, standard JDK versus JetBrains Runtime. |
 | [Charged shot design](research/charged-shot-design-2026-12-14.md) | Why the charge reuses the horse's bar this way, with the class design and tuning. |
 | [Forms design](research/ghast-forms-design-2026-12-14.md) | Feeding, transformations, favourite riders, generated textures and which behaviour was chosen by the owner or by default. |
+| [Rider controls design](research/rider-controls-design-2026-12-15.md) | Descend and leave keys, why sneak is withheld on the client, and which choices were the owner's. |
 | [Armour design](research/ghast-armor-design-2026-12-15.md) | Happy Ghast armour, its stats and wear, the equipment screen and which choices were the owner's. |
 | [Codebase setup](code-base-setup.md) | Tool versions, project layout, build, test, debug and hotswap commands. |
 | [README](../README.md) | Repository entry point. |

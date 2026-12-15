@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 00:22:26 UTC
+**Last modified** 2026-12-15 00:48:54 UTC
 
 # Fabric startup and fireballs
 
@@ -16,11 +16,11 @@ sequenceDiagram
     Loader->>Shared: onInitialize()
     Shared->>Shared: Register the fireball entity types and ghast attachments
     Shared->>Shared: Register item, block and entity use callbacks for feeding
-    Shared->>Net: Register shoot_fireball (to server) and ghast_shot (to clients) payloads
+    Shared->>Net: Register shoot_fireball and leave_ghast (to server) and ghast_shot (to clients) payloads
     opt Game client only
         Loader->>Client: onInitializeClient()
         Client->>Client: Register projectile renderers
-        Client->>Keys: Register Shoot Happy Ghast Fireball and end tick listener
+        Client->>Keys: Register Shoot, Descend and Leave Happy Ghast keys and end tick listeners
         Client->>Client: Replace the HUD info bar with the charge bar while piloting
         Client->>Net: Register the ghast_shot receiver
         Client->>Client: Register the shooting-face texture when the client starts
@@ -35,7 +35,9 @@ Both environments apply the [shared mixin config](../../src/main/resources/super
 Only the game client applies the [client mixin config](../../src/client/resources/superhappyghast.client.mixins.json):
 
 - `HappyGhastRendererMixin` sets the texture, the worn armour and the transformation turn.
-- `ClientPacketListenerMixin` opens the equipment screen from vanilla's mount screen packet.
+- `ClientPacketListenerMixin` opens the equipment screen from vanilla's mount screen packet and names the leave key in the boarding prompt.
+- `KeyboardInputMixin` withholds sneak from the server while riding a Happy Ghast.
+- `HappyGhastDescendMixin` lowers the pilot's ghast while the descend key is held.
 
 ## Firing a shot
 
@@ -88,3 +90,12 @@ The `armor` package and its [design report](../research/ghast-armor-design-2026-
 - `HappyGhastMixin` implements `HasCustomInventoryScreen`, so the inventory key opens the screen while riding. It also wears the chest slot down in `hurtArmor`.
 - The screen reuses vanilla's mount screen packet and `AbstractMountInventoryMenu`. `HappyGhastInventoryScreen` draws the horse layout with a smaller portrait.
 - `GhastArmorClient` draws worn armour with vanilla's `SimpleEquipmentLayer` on the `happy_ghast_body` layer. Its textures are painted at run time by `GhastArmorPainter`.
+
+## Rider controls
+
+The [design report](../research/rider-controls-design-2026-12-15.md) explains why sneak is withheld on the client rather than ignored on the server.
+
+- `client.RiderControls` registers **Descend** and **Leave** under the `RIDING_HAPPY_GHAST` key context. The context is active in game while riding a Happy Ghast on a server that advertises `leave_ghast`, and it conflicts only with itself.
+- Pressing Leave sends `LeaveGhastPayload`. The server dismounts the sender if they ride a Happy Ghast.
+- `KeyboardInputMixin` clears the sneak flag in that context, so the server never dismounts the rider for sneaking. Unmodded clients and vanilla servers keep vanilla behaviour.
+- `HappyGhastDescendMixin` subtracts vanilla's jump lift from `getRiddenInput` for this client's pilot. The pilot's client moves the ghast, so descending needs no packet.

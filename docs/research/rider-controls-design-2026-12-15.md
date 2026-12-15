@@ -1,0 +1,68 @@
+**Created** 2026-12-15 00:48:54 UTC
+
+**Last modified** 2026-12-15 00:48:54 UTC
+
+# Descend and leave keys for Happy Ghast riders
+
+## Abstract
+
+**Riders now leave a Happy Ghast with a rebindable leave key (default Z), and the pilot descends with a rebindable descend key (default Left Shift).** Shift no longer dismounts, and the boarding prompt reads "Press Z to leave Happy Ghast", naming whatever key is bound. Descending is the exact mirror of vanilla's jump-to-ascend.
+
+The design leaves vanilla alone wherever the mod isn't installed on both sides. A modded client stops sending sneak to the server while it rides a Happy Ghast on a modded server, so the server never sees the sneak that would dismount the rider. Unmodded clients and vanilla servers keep Shift-to-dismount. The leave key sends a small serverbound request, and the descend key changes the pilot's ridden input on the client, which already owns the ghast's movement.
+
+## Decisions
+
+| Topic | Decision | Decided by |
+| --- | --- | --- |
+| Keys | Two new rebindable keys, **Leave Happy Ghast** and **Descend Happy Ghast**. Leaving replaces Shift-to-dismount. | Owner |
+| Prompt | Boarding shows "Press %s to leave Happy Ghast" with the leave key's current name | Owner |
+| Descent | Mirrors Space: the same vertical input, downward | Owner |
+| Defaults | Left Shift descends, as in creative flight. Z leaves, since vanilla doesn't bind Z. | Owner, from a recommended option |
+| Category | Both keys under **Movement**, beside Jump and Sneak. The shoot key stays under **Gameplay**. | **My choice** |
+| Seats | The leave key works from any seat. Only the pilot can descend, since only the pilot steers. | **My choice** |
+| Unsupported servers | The new keys do nothing and vanilla controls apply, including Shift-to-dismount | **My choice** |
+| Conflicts | Shift is not flagged in the controls screen for being bound to both descend and sneak | **My choice** |
+
+## Options considered
+
+- **Ignore sneak on the server.** A mixin on `Player.wantsToStopRiding` could refuse to dismount on sneak. The server can't reliably tell whether a client has the leave key, though. Fabric only tells it which channels the client can *receive*. An unmodded client would then have no way off, so this option was rejected.
+- **Withhold sneak on the client (chosen).** The client already knows whether the server supports the mod: `ClientPlayNetworking.canSend(LeaveGhastPayload.TYPE)`. While that holds and the player rides a Happy Ghast, the client clears the sneak flag before sending its input. Every other combination of client and server keeps vanilla behaviour without any detection.
+- **Descend on the server.** The ghast's movement is computed by its pilot's client and accepted by the server, as for all ridden mounts. A server-side change would never run, so descending is client-only and needs no packet.
+
+## How it works
+
+- **`LeaveGhastPayload`** (shared) is an empty serverbound request on `superhappyghast:leave_ghast`. The server calls `stopRiding` if the sender rides a Happy Ghast, as vanilla does when a rider sneaks. Riders of other vehicles are left alone.
+- **`client.RiderControls`** registers both keys under a Fabric `KeyMappingContext`, `RIDING_HAPPY_GHAST`. The context is active in game while the player rides a Happy Ghast on a supporting server, and it conflicts only with itself. As a result:
+  - the keys read as released everywhere else;
+  - the controls screen does not flag Shift, because sneak (in the `IN_GAME` context) and descend no longer compete while riding.
+
+  An end-of-tick listener sends the leave request when the leave key is pressed.
+- **`KeyboardInputMixin`** clears the sneak flag at the end of `KeyboardInput.tick` while `RiderControls.replacesSneak` holds. The input packet to the server, and the client's own "sneaking", both see the cleared flag.
+- **`HappyGhastDescendMixin`** adjusts `HappyGhast.getRiddenInput` for this client's pilot while the descend key is held. Vanilla adds 0.5 to the vertical input for a held jump, then scales the input by 3.9 × flying speed. The mixin subtracts 0.5 × 3.9 × flying speed, so holding both keys cancels out.
+- **`ClientPacketListenerMixin`** wraps the `Component.translatable` call that builds "Press Shift to Dismount" in `handleSetEntityPassengersPacket`. When `RiderControls.leavePrompt` returns a prompt, that prompt replaces vanilla's text. The narrator reads the same text.
+
+## Verification
+
+- **Server game tests** (`GhastRiderControlsGameTest`):
+  - a leave request removes a back-seat rider, then the pilot;
+  - it does nothing for a player on foot;
+  - it leaves a boat's rider in place.
+
+  The full build passed with 24 server game tests, NullAway and DocLint.
+- **Client game test** (`GhastRiderControlsClientGameTest`), with real key presses on a harnessed ghast:
+  - the prompt reads "Press Z to leave Happy Ghast";
+  - the riding context does not conflict with sneak's;
+  - holding Shift never reaches the server as sneaking and doesn't dismount;
+  - 30 ticks of Space raised the ghast 1.76 blocks, and 30 ticks of Shift lowered it 1.85 blocks;
+  - Z dismounts on both sides.
+
+  The screenshot shows the prompt above the hotbar. All four client tests passed.
+
+## Limits
+
+- **Multiplayer and dedicated servers are untested.**
+- The leave and descend keys need the mod on both sides. On a vanilla server, Shift still dismounts and descend does nothing, even if rebound.
+- A modded client on an older mod version that lacks the `leave_ghast` channel falls back to vanilla, as intended. Mixed versions are still unsupported for the other features.
+- While riding, Shift's other effects are gone too: the rider doesn't sneak, so sneak-plus-use actions don't apply. Vanilla's Shift dismounted the rider immediately, so riders never had those actions anyway.
+- If sneak is set to **Toggle**, a sneak toggled on before boarding resumes after leaving.
+- The controls screen doesn't flag a clash between a riding key and another in-game key, such as the leave key rebound to V. Fabric's contexts can't flag one in-game key and not another.

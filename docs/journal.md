@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 00:36:51 UTC
+**Last modified** 2026-12-15 00:52:48 UTC
 
 # Development journal
 
@@ -8,6 +8,40 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 00:48:54 UTC — Descend and leave keys for Happy Ghast riders
+
+- **Request.** The owner asked for:
+  - a rebindable leave key replacing Shift-to-dismount, with the boarding text naming it;
+  - a descend key that mirrors Space's ascent.
+
+  Asked about defaults, they chose Left Shift to descend and Z to leave. Added [FR-6](requirement/functional-requirement.md#fr-6--descend-and-leave-keys) and the [design report](research/rider-controls-design-2026-12-15.md), the first under the new Rule 9.
+- **Design.**
+  - The server dismounts a rider who sneaks, and it can't tell whether a client has the leave key. So the modded client withholds sneak while riding a Happy Ghast on a server that advertises the new `leave_ghast` channel. Unmodded clients and vanilla servers keep Shift-to-dismount.
+  - The leave key sends `LeaveGhastPayload`.
+  - Descending subtracts vanilla's jump lift in `getRiddenInput` on the pilot's client, which already owns the ghast's movement, so it needs no packet.
+  - Both keys use a Fabric key context active only while riding. It conflicts only with itself, so Shift isn't flagged against Sneak.
+  - Three client mixins: the new `KeyboardInputMixin` and `HappyGhastDescendMixin`, and a MixinExtras `@WrapOperation` added to `ClientPacketListenerMixin` for the prompt.
+- **My choices.**
+  - Both keys under Movement.
+  - Leaving works from any seat, and only the pilot can descend.
+  - The keys do nothing on servers without the mod.
+- **Checks.**
+  - The full offline build passed with 24 server game tests, including 2 new ones, plus NullAway and DocLint.
+  - All four client game tests passed twice. The new one uses real keys:
+    - the prompt reads "Press Z to leave Happy Ghast";
+    - Shift doesn't reach the server or dismount;
+    - 30 ticks of Space raised the ghast 1.76 blocks, and 30 ticks of Shift lowered it 1.85;
+    - Z dismounts on both sides.
+  - The screenshot shows the prompt above the hotbar.
+- **Note.** The owner's `runClientHotswap` client was running during the tests. The client tests use `build/run/clientGameTest/`, so `run/` was not touched. The new mixins and key bindings register at startup, so that client needs a restart to pick them up.
+- **Open problems.** These are also listed under [Known problems](code-base-setup.md#known-problems) in the setup guide and in the [design report](research/rider-controls-design-2026-12-15.md#limits).
+  - Multiplayer is not tested.
+  - The vanilla-server fallback is reasoned from the code, not tested.
+  - The controls screen doesn't flag a riding key that clashes with another in-game key, such as the leave key rebound to V.
+  - On a modded server, riders can't sneak, so sneak-plus-use actions are unavailable while riding.
+  - With Sneak set to Toggle, a sneak toggled on before boarding resumes after leaving.
+  - A running hotswap client can't pick up the new mixins or key bindings without a restart.
 
 ## 2026-12-15 00:36:51 UTC — Require a design report for each major design
 

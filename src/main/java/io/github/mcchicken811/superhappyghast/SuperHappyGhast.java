@@ -26,6 +26,7 @@ public final class SuperHappyGhast implements ModInitializer {
         GhastAttachments.register();
         ShootFireballPayload.register();
         HappyGhastShotPayload.register();
+        LeaveGhastPayload.register();
         GhastFeeding.register();
         LOGGER.info("Super Happy Ghast initialized");
     }

@@ -40,8 +40,8 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
     }
 
     /**
-     * Registers the projectile renderers, the rebindable shoot action with its charge bar, and the ghast's faces and
-     * form textures.
+     * Registers the projectile renderers, the rebindable shoot action with its charge bar, the descend and leave keys,
+     * and the ghast's faces and form textures.
      */
     @Override
     public void onInitializeClient() {
@@ -73,6 +73,7 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
                 SHOT_CHARGE.tick(false);
             }
         });
+        RiderControls.register();
         ChargeBarHud.register(() -> pilotCharge(Minecraft.getInstance()));
         HappyGhastShootingFace.register();
         GhastFormTextures.register();
