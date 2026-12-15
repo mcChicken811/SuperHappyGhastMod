@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 01:28:51 UTC
+**Last modified** 2026-12-15 01:51:30 UTC
 
 # Codebase setup
 
@@ -157,9 +157,9 @@ The [rider controls client test](../src/gametest/java/io/github/mcchicken811/sup
 
 ## Verify shields
 
-1. Ride a Happy Ghast and press **E**. Twelve shield slots ring the portrait: front above, back below, left and right beside it. Hover an empty slot to see its side. Shift-click a shield and it fills the first front slot. Other items don't fit.
+1. Ride a Happy Ghast and press **E**. Eleven shield slots ring the portrait: front above, back below, left and right beside it. The top row has a gap in the middle, the mouth's position. Hover an empty slot to see its side. Shift-click a shield and it fills the first front slot. Other items don't fit.
 2. Close the screen and look at the ghast in third person (F5). The shields hang around the bottom of the body below the armour, tilted slightly upward, with their patterns.
-3. Hold **B**. The shields slide up and press flat against the sides, and **V** no longer charges. Release B and they lower.
+3. Hold **B**. The shields slide up to just below the middle of each side and press flat, and **V** no longer charges. Release B and they lower.
 4. Have a skeleton shoot at a covered side while you hold B. The arrow bounces off with the shield block sound, the shield swings out and back, and the ghast takes no damage. The shield loses durability. Arrows at a side or third without a shield still hit.
 
 The [shields client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastShieldsClientGameTest.java) covers these steps with an arrow, real key presses and screenshots, including views from the front, left side and a corner. The [shields server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastShieldsGameTest.java) cover deflection, wear, coverage, the shared cooldown, who can raise, shooting, the menu and drops.

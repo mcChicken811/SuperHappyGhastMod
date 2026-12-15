@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 01:28:51 UTC
+**Last modified** 2026-12-15 01:51:30 UTC
 
 # Development journal
 
@@ -8,6 +8,45 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 01:51:30 UTC — No shield in front of the mouth
+
+- The owner asked to remove the front middle shield slot, so no shield can cover the ghast's mouth.
+- **Changes.**
+  - `ShieldSide.MOUTH_SLOT`, the front's position 1, is never mountable. The menu now has eleven shield slots, with a gap in the middle of the top row. The container behind it maps its eleven slots to positions with `ShieldSide.mountableSlot`, skipping the mouth.
+  - Saved data keeps twelve positions, so ghasts saved earlier still load.
+  - The server drops a shield it finds in front of the mouth, which only a save from the previous version can have.
+  - `GhastShields.setShield` refuses to put a shield there.
+  - With no shield there, projectiles at the mouth's third of the front are never deflected.
+- **Tests.**
+  - The server tests now use the front's left shield.
+  - New checks cover the uncovered mouth, two shift-clicks skipping it, the refused placement, and a saved mouth shield dropping.
+  - A new JUnit test checks the slot mapping.
+  - The client test fills the eleven slots and fires its arrow at the front's left third.
+- **Checks.**
+  - The full offline build passed with 31 server game tests, JUnit (10 shield tests), NullAway and DocLint.
+  - All five client game tests passed.
+  - Screenshots show the gap in the menu's top row and the front's two shields either side of the mouth.
+
+## 2026-12-15 01:44:43 UTC — Shields another 15% larger and a lower raised position
+
+- The owner asked for the mounted shields to be another 15% larger, and the raised position 0.2 blocks lower.
+- **Changes.**
+  - The shield scale rose from 5.7 to 6.555. Shields are now about 2.25 blocks tall, 38% larger than first built, and neighbouring shields nearly touch.
+  - The raised centre moved from 1.5 to 2.3 model pixels below the side's centre. At a quarter block per pixel, that is 0.2 blocks lower.
+  - The lowered centre is unchanged.
+  - Updated the [design report](research/ghast-shields-design-2026-12-15.md).
+- **Checks.** All five client game tests passed. The front and raised screenshots show the larger shields still separate, and raised shields lower than before. No gameplay code changed.
+
+## 2026-12-15 01:38:41 UTC — Larger shields and a lower raised position
+
+- The owner asked for mounted shields 20% larger, and a slightly lower raised position with the lowered position unchanged.
+- **Changes.**
+  - The shield scale rose from 4.75 to 5.7, so shields are about 2 blocks tall instead of 1.6.
+  - The raised centre moved from the side's centre to 1.5 model pixels below it, about 0.4 blocks.
+  - The lowered centre stays 5 pixels below the body's centre, hinged at the top edge as before.
+  - Updated the [design report](research/ghast-shields-design-2026-12-15.md), FR-7 and the setup guide's checks.
+- **Checks.** All five client game tests passed. The screenshots show three larger shields per side with small gaps between them, and lower raised shields. No server or gameplay code changed. Coverage still depends only on side and third.
 
 ## 2026-12-15 01:28:51 UTC — Mounted shields and the raise-shields key
 

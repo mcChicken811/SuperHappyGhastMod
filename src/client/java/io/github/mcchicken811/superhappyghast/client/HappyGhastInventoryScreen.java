@@ -19,7 +19,8 @@ import java.util.List;
 
 /**
  * A Happy Ghast's equipment screen in the horse screen's style: a harness slot where the saddle goes, an armour slot
- * below it, and the ghast in a portrait box ringed by its twelve shield slots, front at the top.
+ * below it, and the ghast in a portrait box ringed by its eleven shield slots, front at the top. The gap in the top
+ * row is the mouth's position, which takes no shield.
  *
  * <p>Vanilla's mount screen draws mounts at a fixed 17 pixels per block, which would crop a 4-block ghast, so this
  * screen draws its own layout with a smaller portrait. The panel is taller than the horse's to fit the shields: it

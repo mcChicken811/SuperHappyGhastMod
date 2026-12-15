@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 01:28:51 UTC
+**Last modified** 2026-12-15 01:51:30 UTC
 
 # Fabric startup and fireballs
 
@@ -105,8 +105,8 @@ The [design report](../research/rider-controls-design-2026-12-15.md) explains wh
 
 The `shield` package and its [design report](../research/ghast-shields-design-2026-12-15.md) cover the feature.
 
-- The `MOUNTS` attachment holds twelve shields, numbered by `ShieldSide`, saved and synced to every client. The `GUARD` attachment holds a `ShieldGuard`: raised, when it changed and the last deflection. It is synced but not saved.
-- `HappyGhastInventoryMenu` passes `ShieldMountContainer`, a live view of `MOUNTS`, as vanilla's mount container. Vanilla's shift-click logic then fills the shield slots.
+- The `MOUNTS` attachment holds twelve positions, numbered by `ShieldSide`, saved and synced to every client. The front's middle position, in front of the mouth, always stays empty, so eleven hold shields. The `GUARD` attachment holds a `ShieldGuard`: raised, when it changed and the last deflection. It is synced but not saved.
+- `HappyGhastInventoryMenu` passes `ShieldMountContainer`, a live view of the eleven mountable positions in `MOUNTS`, as vanilla's mount container. Vanilla's shift-click logic then fills the shield slots.
 - The pilot's client sends `RaiseShieldsPayload` when the B key's state changes. `GhastShields.tick` lowers the shields when that pilot leaves the front seat.
 - `HappyGhastMixin.deflection` asks `GhastShields.deflection`. When a raised shield covers the projectile's side and third, it returns vanilla's `REVERSE`. On the server it also plays the block sound, wears the shield and starts the cooldown.
 - `GhastShieldsClient` resolves each shield with vanilla's `ItemModelResolver` and draws it from a render layer in body-model space. The raise and recoil come from `ShieldGuard` and game time.

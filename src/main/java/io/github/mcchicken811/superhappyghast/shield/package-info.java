@@ -1,5 +1,5 @@
 /**
- * Happy Ghast shields: the twelve mounted shields, raising them, and which projectiles they deflect.
+ * Happy Ghast shields: the eleven mounted shields, raising them, and which projectiles they deflect.
  *
  * <p>Types are non-null unless annotated {@code @Nullable}.
  */

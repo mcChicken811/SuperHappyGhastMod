@@ -15,8 +15,9 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * A Happy Ghast's equipment screen, laid out like a horse's: the harness where a horse's saddle goes and the armour
- * where a horse's armour goes. Both slots edit the ghast's equipment directly. Twelve shield slots surround the
- * portrait like a map with the ghast facing up: front above, back below, left and right beside it.
+ * where a horse's armour goes. Both slots edit the ghast's equipment directly. Eleven shield slots surround the
+ * portrait like a map with the ghast facing up: front above, back below, left and right beside it. The front's
+ * middle position, in front of the mouth, is left empty.
  *
  * <p>It builds on vanilla's mount menu, so shift-clicking, validity checks and the mount screen packet work as they
  * do for horses. The shields take the place of a horse's chest, so shift-clicking a shield fills the first free
@@ -62,8 +63,10 @@ public final class HappyGhastInventoryMenu extends AbstractMountInventoryMenu {
                 return stack.is(GhastArmor.TAG) && super.mayPlace(stack);
             }
         });
-        for (int slot = 0; slot < ShieldSide.SLOTS; slot++) {
-            addSlot(new ShieldSlot(mountInventory, slot, slotX(slot), slotY(slot)));
+        // The mouth's position has no slot, leaving a gap above the portrait.
+        for (int index = 0; index < ShieldSide.MOUNTABLE; index++) {
+            int slot = ShieldSide.mountableSlot(index);
+            addSlot(new ShieldSlot(mountInventory, index, slot, slotX(slot), slotY(slot)));
         }
         addStandardInventorySlots(playerInventory, 8, INVENTORY_Y);
     }
@@ -115,7 +118,7 @@ public final class HappyGhastInventoryMenu extends AbstractMountInventoryMenu {
     /** The client's copy of the shields, which the menu fills from the server. */
     private static final class ClientShields extends SimpleContainer {
         ClientShields() {
-            super(ShieldSide.SLOTS);
+            super(ShieldSide.MOUNTABLE);
         }
 
         @Override

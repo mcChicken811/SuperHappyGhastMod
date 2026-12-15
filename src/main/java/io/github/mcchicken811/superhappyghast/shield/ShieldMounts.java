@@ -11,7 +11,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The twelve shields mounted on a ghast, by slot. Empty slots hold {@link ItemStack#EMPTY}.
+ * The shields mounted on a ghast, by slot, with one entry per position including the mouth's, which stays empty. Empty slots hold {@link ItemStack#EMPTY}.
  *
  * <p>Changes go through {@link #with}, which returns a new value, so that setting it on the ghast syncs it to
  * clients.
@@ -31,7 +31,7 @@ public record ShieldMounts(List<ItemStack> stacks) {
             ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list(ShieldSide.SLOTS))
                     .map(ShieldMounts::new, ShieldMounts::stacks);
 
-    /** Pads or trims to twelve slots, so saves from other versions still load. */
+    /** Pads or trims to twelve positions, so saves from other versions still load. */
     public ShieldMounts {
         List<ItemStack> slots = new ArrayList<>(Collections.nCopies(ShieldSide.SLOTS, ItemStack.EMPTY));
         for (int i = 0; i < Math.min(stacks.size(), ShieldSide.SLOTS); i++) {

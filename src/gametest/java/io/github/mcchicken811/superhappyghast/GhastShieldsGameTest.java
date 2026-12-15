@@ -3,6 +3,7 @@ package io.github.mcchicken811.superhappyghast;
 import io.github.mcchicken811.superhappyghast.armor.HappyGhastInventoryMenu;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
 import io.github.mcchicken811.superhappyghast.shield.ShieldGuard;
+import io.github.mcchicken811.superhappyghast.shield.ShieldMounts;
 import io.github.mcchicken811.superhappyghast.shield.ShieldSide;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -18,7 +19,9 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 public class GhastShieldsGameTest {
-    private static final int FRONT_CENTRE = ShieldSide.FRONT.slot(1);
+    // The front's left third. The middle, in front of the mouth, takes no shield.
+    private static final int FRONT_LEFT = ShieldSide.FRONT.slot(0);
+    private static final double LEFT_THIRD = 1.5;
     // An arrow at this speed would deal ceil(1.5 x 2) = 3 damage, so a shield wears by 1 + 3, as a player's does.
     private static final double ARROW_SPEED = 1.5;
     private static final int ARROW_WEAR = 4;
@@ -57,19 +60,19 @@ public class GhastShieldsGameTest {
     public void raisedShieldBouncesAnArrowAndWears(GameTestHelper test) {
         HappyGhast ghast = ghast(test);
         Player pilot = pilot(test, ghast);
-        GhastShields.setShield(ghast, FRONT_CENTRE, new ItemStack(Items.SHIELD));
+        GhastShields.setShield(ghast, FRONT_LEFT, new ItemStack(Items.SHIELD));
         raiseNow(test, ghast, pilot);
         float health = ghast.getHealth();
         test.runAfterDelay(ShieldGuard.RAISE_TICKS + 1, () -> {
-            Arrow arrow = arrowAtFront(test, ghast, 0.0);
+            Arrow arrow = arrowAtFront(test, ghast, LEFT_THIRD);
             test.getLevel().addFreshEntity(arrow);
             test.runAfterDelay(4, () -> {
                 test.assertTrue(arrow.getDeltaMovement().z > 0.0, "Arrow should fly back out, moving "
                         + arrow.getDeltaMovement());
                 test.assertTrue(ghast.getHealth() == health, "Ghast should not be hurt");
-                int wear = GhastShields.mounts(ghast).get(FRONT_CENTRE).getDamageValue();
+                int wear = GhastShields.mounts(ghast).get(FRONT_LEFT).getDamageValue();
                 test.assertTrue(wear == ARROW_WEAR, "Shield should wear by " + ARROW_WEAR + ", wore " + wear);
-                test.assertTrue(GhastShields.guard(ghast).blockedSlot() == FRONT_CENTRE, "Recoil should be recorded");
+                test.assertTrue(GhastShields.guard(ghast).blockedSlot() == FRONT_LEFT, "Recoil should be recorded");
                 test.succeed();
             });
         });
@@ -79,14 +82,14 @@ public class GhastShieldsGameTest {
     public void unshieldedPartsAndLoweredShieldsLetArrowsHit(GameTestHelper test) {
         HappyGhast ghast = ghast(test);
         Player pilot = pilot(test, ghast);
-        GhastShields.setShield(ghast, FRONT_CENTRE, new ItemStack(Items.SHIELD));
-        test.assertTrue(GhastShields.deflection(ghast, arrowAtFront(test, ghast, 0.0)) == ProjectileDeflection.NONE,
-                "Lowered shields should not deflect");
+        GhastShields.setShield(ghast, FRONT_LEFT, new ItemStack(Items.SHIELD));
+        test.assertTrue(GhastShields.deflection(ghast, arrowAtFront(test, ghast, LEFT_THIRD))
+                == ProjectileDeflection.NONE, "Lowered shields should not deflect");
         raiseNow(test, ghast, pilot);
         test.runAfterDelay(ShieldGuard.RAISE_TICKS + 1, () -> {
-            // The front's left third has no shield.
-            test.assertTrue(GhastShields.deflection(ghast, arrowAtFront(test, ghast, 1.5))
-                    == ProjectileDeflection.NONE, "An empty slot should not deflect");
+            // The front's middle third, in front of the mouth, never holds a shield.
+            test.assertTrue(GhastShields.deflection(ghast, arrowAtFront(test, ghast, 0.0))
+                    == ProjectileDeflection.NONE, "The mouth should be uncovered");
             Arrow fromLeft = new Arrow(test.getLevel(), ghast.getX() + 3.5, ghast.getY() + 2.0, ghast.getZ(),
                     new ItemStack(Items.ARROW), null);
             fromLeft.setDeltaMovement(-ARROW_SPEED, 0.0, 0.0);
@@ -100,16 +103,16 @@ public class GhastShieldsGameTest {
     public void shieldsShareACooldown(GameTestHelper test) {
         HappyGhast ghast = ghast(test);
         Player pilot = pilot(test, ghast);
-        GhastShields.setShield(ghast, FRONT_CENTRE, new ItemStack(Items.SHIELD));
-        GhastShields.setShield(ghast, ShieldSide.FRONT.slot(0), new ItemStack(Items.SHIELD));
+        GhastShields.setShield(ghast, FRONT_LEFT, new ItemStack(Items.SHIELD));
+        GhastShields.setShield(ghast, ShieldSide.FRONT.slot(2), new ItemStack(Items.SHIELD));
         raiseNow(test, ghast, pilot);
         test.runAfterDelay(ShieldGuard.RAISE_TICKS + 1, () -> {
-            test.assertTrue(GhastShields.deflection(ghast, arrowAtFront(test, ghast, 0.0))
+            test.assertTrue(GhastShields.deflection(ghast, arrowAtFront(test, ghast, LEFT_THIRD))
                     == ProjectileDeflection.REVERSE, "First arrow should be deflected");
-            test.assertTrue(GhastShields.deflection(ghast, arrowAtFront(test, ghast, 1.5))
+            test.assertTrue(GhastShields.deflection(ghast, arrowAtFront(test, ghast, -LEFT_THIRD))
                     == ProjectileDeflection.NONE, "Another shield should share the cooldown");
             test.runAfterDelay(ShieldGuard.COOLDOWN_TICKS, () -> {
-                test.assertTrue(GhastShields.deflection(ghast, arrowAtFront(test, ghast, 1.5))
+                test.assertTrue(GhastShields.deflection(ghast, arrowAtFront(test, ghast, -LEFT_THIRD))
                         == ProjectileDeflection.REVERSE, "Cooldown should be over");
                 test.succeed();
             });
@@ -124,7 +127,7 @@ public class GhastShieldsGameTest {
         test.assertTrue(passenger.startRiding(ghast, true, false), "Passenger could not mount");
         GhastShields.request(pilot, true);
         test.assertFalse(GhastShields.guard(ghast).raised(), "No shields to raise");
-        GhastShields.setShield(ghast, FRONT_CENTRE, new ItemStack(Items.SHIELD));
+        GhastShields.setShield(ghast, FRONT_LEFT, new ItemStack(Items.SHIELD));
         GhastShields.request(passenger, true);
         test.assertFalse(GhastShields.guard(ghast).raised(), "A back-seat rider can't raise the shields");
         raiseNow(test, ghast, pilot);
@@ -150,21 +153,51 @@ public class GhastShieldsGameTest {
         HappyGhast ghast = ghast(test);
         Player player = pilot(test, ghast);
         HappyGhastInventoryMenu menu = new HappyGhastInventoryMenu(1, player.getInventory(), ghast);
-        // Harness, armour, twelve shields, then the player's 36 slots.
-        test.assertTrue(menu.slots.size() == 2 + ShieldSide.SLOTS + 36, "Unexpected slot count " + menu.slots.size());
+        // Harness, armour, eleven shields (none in front of the mouth), then the player's 36 slots.
+        test.assertTrue(menu.slots.size() == 2 + ShieldSide.MOUNTABLE + 36,
+                "Unexpected slot count " + menu.slots.size());
         test.assertFalse(menu.getSlot(2).mayPlace(new ItemStack(Items.DIAMOND)), "Shield slot took a diamond");
         test.assertTrue(menu.getSlot(2).mayPlace(new ItemStack(Items.SHIELD)), "Shield slot refused a shield");
 
+        // Two shift-clicks fill the front's left and right, skipping the mouth.
         player.getInventory().setItem(0, new ItemStack(Items.SHIELD, 1));
+        player.getInventory().setItem(1, new ItemStack(Items.SHIELD, 1));
         int hotbar0 = menu.slots.size() - 9;
         menu.quickMoveStack(player, hotbar0);
-        test.assertTrue(GhastShields.mounts(ghast).get(ShieldSide.FRONT.slot(0)).is(Items.SHIELD),
-                "Shift-click should mount the shield in the first front slot");
+        menu.quickMoveStack(player, hotbar0 + 1);
+        var mounts = GhastShields.mounts(ghast);
+        test.assertTrue(mounts.get(ShieldSide.FRONT.slot(0)).is(Items.SHIELD)
+                && mounts.get(ShieldSide.FRONT.slot(2)).is(Items.SHIELD)
+                && mounts.get(ShieldSide.MOUTH_SLOT).isEmpty(), "Shift-clicks should fill the front's two slots");
         test.assertTrue(player.getInventory().getItem(0).isEmpty(), "Shield should have left the hotbar");
+        boolean refused = false;
+        try {
+            GhastShields.setShield(ghast, ShieldSide.MOUTH_SLOT, new ItemStack(Items.SHIELD));
+        } catch (IllegalArgumentException expected) {
+            refused = true;
+        }
+        test.assertTrue(refused, "A shield should never go in front of the mouth");
 
         menu.quickMoveStack(player, 2);
-        test.assertFalse(GhastShields.mounts(ghast).any(), "Shift-click should take the shield back");
+        menu.quickMoveStack(player, 3);
+        test.assertFalse(GhastShields.mounts(ghast).any(), "Shift-clicks should take the shields back");
         test.succeed();
+    }
+
+    @GameTest
+    public void shieldSavedInFrontOfTheMouthDrops(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        // An earlier version allowed this slot, so a saved ghast can still have a shield there.
+        ghast.setAttached(GhastShields.MOUNTS,
+                ShieldMounts.EMPTY.with(ShieldSide.MOUTH_SLOT, new ItemStack(Items.SHIELD)));
+        test.runAfterDelay(2, () -> {
+            test.assertTrue(GhastShields.mounts(ghast).get(ShieldSide.MOUTH_SLOT).isEmpty(),
+                    "The mouth's shield should be removed");
+            long dropped = test.getEntities(EntityTypes.ITEM).stream()
+                    .filter(item -> item.getItem().is(Items.SHIELD)).count();
+            test.assertTrue(dropped == 1, "The mouth's shield should drop, found " + dropped);
+            test.succeed();
+        });
     }
 
     @GameTest

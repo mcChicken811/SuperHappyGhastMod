@@ -1,14 +1,14 @@
 **Created** 2026-12-15 01:28:51 UTC
 
-**Last modified** 2026-12-15 01:28:51 UTC
+**Last modified** 2026-12-15 01:51:30 UTC
 
 # Happy Ghast shields
 
 ## Abstract
 
-**A Happy Ghast can carry twelve shields, three on each side, and its pilot holds B to raise them.** The equipment screen rings the portrait with twelve shield slots, laid out like a map with the ghast facing up. Mounted shields hang on the bare bottom of the body below the armour, tilted slightly upward. Raised, they slide up and press flat against the sides.
+**A Happy Ghast can carry eleven shields, three on each side except the front, where the mouth's position stays clear, and its pilot holds B to raise them.** The equipment screen rings the portrait with eleven shield slots, laid out like a map with the ghast facing up. Mounted shields hang on the bare bottom of the body below the armour, tilted slightly upward. Raised, they slide up and press flat against the sides.
 
-While raised, a shield deflects projectiles that reach its own part of the ghast. A deflection plays the shield's block sound, wears the shield as a player's shield wears, and starts a quarter-second cooldown shared by all twelve. The deflecting shield also swings out and back, with a burst of crit particles. A ghast can't shoot while its shields are up.
+While raised, a shield deflects projectiles that reach its own part of the ghast. A deflection plays the shield's block sound, wears the shield as a player's shield wears, and starts a quarter-second cooldown shared by all of them. The deflecting shield also swings out and back, with a burst of crit particles. A ghast can't shoot while its shields are up.
 
 The feature reuses vanilla throughout:
 - `Entity.deflection`, the hook the breeze uses, bounces projectiles;
@@ -20,7 +20,7 @@ The feature reuses vanilla throughout:
 
 | Topic | Decision | Decided by |
 | --- | --- | --- |
-| Slots | Twelve, three per side, around the portrait in the equipment screen. Empty slots show vanilla's off-hand shield outline. | Owner |
+| Slots | Three per side around the portrait in the equipment screen, except the front's middle position in front of the mouth, which has no slot. That leaves eleven. Empty slots show vanilla's off-hand shield outline. | Owner (the mouth slot was removed at the owner's request after the first build) |
 | Slot layout | Map view with the ghast facing up: front row above the portrait, back row below, left and right columns beside it. Hovering an empty slot names its side, such as "Front shield". | Owner, from a recommended option |
 | Look | Shields hang around the bottom of the body below the armour, slightly tilted upward. They are drawn with the same code as a player's shield, so patterns show. | Owner |
 | Raising | Hold a rebindable key, default B, as the pilot. Raising and lowering animate, and raised shields press flat against the body. | Owner |
@@ -38,11 +38,11 @@ The feature reuses vanilla throughout:
 
 ## How it works
 
-- **Storage.** The `MOUNTS` attachment holds a `ShieldMounts` value: twelve item stacks, saved with the ghast and synced to every client that sees it. Each change sets a new value, which triggers the sync. Slot numbers come from `ShieldSide`: front, back, left, right, three each.
-  - On the front and back, position 0 is the ghast's left.
+- **Storage.** The `MOUNTS` attachment holds a `ShieldMounts` value: twelve item stacks, one per position, saved with the ghast and synced to every client that sees it. The mouth's position, `ShieldSide.MOUTH_SLOT`, always stays empty. Keeping twelve positions lets saves from before the slot was removed still load. The server drops any shield it finds there, and `setShield` refuses to put one there. Each change sets a new value, which triggers the sync. Slot numbers come from `ShieldSide`: front, back, left, right, three each.
+  - On the front and back, position 0 is the ghast's left. Front position 1 is the mouth's.
   - On the sides, position 0 is the front.
 - **Menu.** `HappyGhastInventoryMenu` passes a `ShieldMountContainer` as vanilla's mount container on the server, and a plain client copy on the client.
-  - The server container is a live view of the attachment, so durability changes and two open screens stay in step.
+  - The server container is a live view of the attachment, so durability changes and two open screens stay in step. It has one container slot per mountable position: container index n is `ShieldSide.mountableSlot(n)`.
   - Because the shields take the place of a horse's chest, vanilla's `quickMoveStack` shift-clicks shields into the first free slot. It still sends armour and harnesses to their own slots.
   - The screen reuses the horse texture's top, a plain row stretched down, and its inventory section, to fit the taller layout.
 - **Raising.** The client sends `RaiseShieldsPayload` whenever the pilot's hold state changes. The key uses the riding context, so opening a screen releases it.
@@ -64,7 +64,7 @@ The feature reuses vanilla throughout:
 - **No shooting.** The client cancels the charge while the shield key is held. The server's `GhastFireballs.fire` also refuses while the guard is raised.
 - **Drawing.** `GhastShieldsClient` copies the shields into the render state with vanilla's `ItemModelResolver`, then a render layer submits each `ItemStackRenderState`. That is the path a player's held shield takes, so the shield special renderer draws the base colour and patterns.
   - The layer works in the body's model pixels, after the model's root and body transforms, so the harness's 93.75% shrink applies.
-  - A lowered shield sits 5 pixels below the body's centre, in the bottom 6 rows the armour leaves bare, hinged 20° out at the bottom. Raised, it moves to the centre and stands flat.
+  - Each shield is drawn at 6.555 times item size, about 2.25 blocks tall. The owner asked twice for larger shields, 20% and then 15%, so they are 38% larger than first built. Neighbouring shields nearly touch. A lowered shield sits 5 pixels below the body's centre, in the bottom 6 rows the armour leaves bare, hinged 20° out at the bottom. Raised, it moves to 2.3 pixels below the centre, about 0.6 blocks, lowered there in two steps at the owner's request, and stands flat.
   - Item models draw from a corner half a unit off their centre, so the layer shifts each shield back by half a unit.
 
 ## Verification
@@ -76,7 +76,9 @@ The feature reuses vanilla throughout:
   - two front shields share the cooldown, and it ends after 5 ticks;
   - only the pilot with a shield can raise, and the ghast can't fire while raised;
   - shields drop when the pilot leaves, and a new front rider doesn't inherit them;
-  - the menu has 50 slots, only accepts shields, and shift-clicks to the first front slot and back;
+  - the menu has 49 slots with none for the mouth, only accepts shields, and two shift-clicks fill the front's left and right, skipping the mouth;
+  - a shield saved in front of the mouth by the earlier version drops on the ground;
+  - an arrow at the uncovered mouth is not deflected;
   - mounted shields drop on death.
 - **Client game test** (`GhastShieldsClientGameTest`), with real key presses:
   - the "Front shield" tooltip and a real shift-click in the menu;
@@ -95,7 +97,7 @@ The feature reuses vanilla throughout:
 - **Multiplayer and dedicated servers are untested.**
 - Only projectiles are blocked. Melee hits, explosions and area clouds such as dragon's breath reach the ghast as before.
 - Wear estimates leave out enchantments such as Power, and critical arrows' extra damage. Projectiles from other mods count as 0 damage, so they don't wear shields.
-- Raised shields are drawn at the middle of each side, but coverage depends only on the side and third, not the height.
+- Raised shields are drawn just below the middle of each side, but coverage depends only on the side and third, not the height.
 - There is no cooldown indicator. The cooldown is shorter than the recoil animation, so the recoil shows it.
 - A projectile already deflected by this ghast doesn't bounce off it again; vanilla's `lastDeflectedBy` blocks that. It passes through without hitting, but the shield still plays its sound and wears. A reversed projectile rarely comes back, so this is unlikely in play.
 - The shields need the mod on both sides, like the other features.

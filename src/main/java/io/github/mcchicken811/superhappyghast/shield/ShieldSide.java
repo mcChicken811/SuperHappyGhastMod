@@ -8,6 +8,9 @@ import java.util.Locale;
  * <p>Shield slots run front, back, left, right, three per side. On the front and back, position 0 is on the ghast's
  * left. On the left and right, position 0 is at the front. That matches the equipment screen, which reads like a
  * map with the ghast facing up.
+ *
+ * <p>The front's middle position, {@link #MOUTH_SLOT}, sits in front of the mouth and never holds a shield, so the
+ * {@value #MOUNTABLE} other slots are the ones players can fill.
  */
 public enum ShieldSide {
     /** The face side. */
@@ -22,8 +25,34 @@ public enum ShieldSide {
     /** Shields on each side. */
     public static final int PER_SIDE = 3;
 
-    /** Shield slots on the whole ghast. */
+    /** Shield positions on the whole ghast, including the mouth's. */
     public static final int SLOTS = PER_SIDE * 4;
+
+    /** The front's middle position, in front of the mouth. It holds no shield, so shots leave the mouth freely. */
+    public static final int MOUTH_SLOT = 1; // FRONT position 1
+
+    /** Positions that can hold a shield: all but the mouth's. */
+    public static final int MOUNTABLE = SLOTS - 1;
+
+    /**
+     * Returns whether a position can hold a shield.
+     *
+     * @param slot a shield slot
+     * @return false only for {@link #MOUTH_SLOT}
+     */
+    public static boolean mountable(int slot) {
+        return slot != MOUTH_SLOT;
+    }
+
+    /**
+     * Returns the shield slot of the nth mountable position, skipping the mouth's.
+     *
+     * @param index 0 to {@value #MOUNTABLE} minus 1
+     * @return the shield slot
+     */
+    public static int mountableSlot(int index) {
+        return index < MOUTH_SLOT ? index : index + 1;
+    }
 
     /**
      * Returns the slot of a position on this side.

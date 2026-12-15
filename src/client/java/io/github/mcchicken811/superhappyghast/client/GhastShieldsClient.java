@@ -31,7 +31,7 @@ import net.minecraft.world.item.ItemStack;
  * patterns, glint and resource packs included.
  *
  * <p>Lowered, the shields hang around the bottom of the body below the armour, tilted to face slightly upward.
- * Raised, they rise to the middle of each side and press flat against it. A shield that deflects a projectile
+ * Raised, they rise to just below the middle of each side and press flat against it. A shield that deflects a projectile
  * swings out on its top edge and back.
  */
 public final class GhastShieldsClient {
@@ -97,15 +97,16 @@ public final class GhastShieldsClient {
         private static final float SPACING = 16.0F / 3.0F;
         // Lowered shields sit in the bottom 6 pixels the armour leaves bare.
         private static final float LOWERED_Y = 5.0F;
-        private static final float RAISED_Y = 0.0F;
+        // Raised shields sit a little below the side's centre.
+        private static final float RAISED_Y = 2.3F;
         private static final float LOWERED_GAP = 0.6F;
         private static final float RAISED_GAP = 0.25F;
         private static final float LOWERED_TILT = 20.0F;
         // A hit knocks the shield's bottom out on its top edge, and back. It stays outside the body.
         private static final float RECOIL_DEPTH = 0.15F;
         private static final float RECOIL_SWING = 25.0F;
-        // A vanilla shield is 22 pixels tall at 16 per block. This draws it about 1.6 blocks tall.
-        private static final float SHIELD_SCALE = 4.75F;
+        // A vanilla shield is 22 pixels tall at 16 per block. This draws it about 2.25 blocks tall.
+        private static final float SHIELD_SCALE = 6.555F;
         private static final float HALF_HEIGHT = 11.0F / 16.0F * SHIELD_SCALE;
 
         ShieldLayer(RenderLayerParent<HappyGhastRenderState, HappyGhastModel> parent) {

@@ -89,10 +89,14 @@ public final class GhastShields {
      * Replaces one mounted shield.
      *
      * @param ghast the ghast, on the server
-     * @param slot the slot
+     * @param slot the slot, which must be {@link ShieldSide#mountable} unless the stack is empty
      * @param stack the shield, or an empty stack
+     * @throws IllegalArgumentException for a shield in front of the mouth
      */
     public static void setShield(HappyGhast ghast, int slot, ItemStack stack) {
+        if (!ShieldSide.mountable(slot) && !stack.isEmpty()) {
+            throw new IllegalArgumentException("No shield can go in front of the mouth");
+        }
         ghast.setAttached(MOUNTS, mounts(ghast).with(slot, stack));
     }
 
@@ -149,12 +153,21 @@ public final class GhastShields {
     }
 
     /**
-     * Lowers the shields when the pilot who raised them is no longer the front rider, or no shield is left.
+     * Drops any shield saved in front of the mouth by an earlier version, and lowers the shields when the pilot who
+     * raised them is no longer the front rider or no shield is left.
      *
      * @param ghast the ghast, called every tick
      */
     public static void tick(HappyGhast ghast) {
-        if (ghast.level().isClientSide() || !guard(ghast).raised()) {
+        if (!(ghast.level() instanceof ServerLevel level)) {
+            return;
+        }
+        ItemStack inMouth = mounts(ghast).get(ShieldSide.MOUTH_SLOT);
+        if (!inMouth.isEmpty()) {
+            ghast.spawnAtLocation(level, inMouth);
+            setShield(ghast, ShieldSide.MOUTH_SLOT, ItemStack.EMPTY);
+        }
+        if (!guard(ghast).raised()) {
             return;
         }
         Player pilot = ghast.getFirstPassenger() instanceof Player player ? player : null;

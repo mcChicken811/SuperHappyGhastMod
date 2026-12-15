@@ -5,7 +5,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** One of the twelve shield slots in a Happy Ghast's equipment screen. It holds one shield. */
+/** One of the eleven shield slots in a Happy Ghast's equipment screen. It holds one shield. */
 public final class ShieldSlot extends Slot {
     /** The empty-slot icon, the same shield outline vanilla shows in the off-hand slot. */
     public static final Identifier EMPTY_ICON = Identifier.withDefaultNamespace("container/slot/shield");
@@ -15,13 +15,14 @@ public final class ShieldSlot extends Slot {
     /**
      * Creates the slot.
      *
-     * @param shields the ghast's shields
+     * @param shields the ghast's shields, one container slot per mountable position
+     * @param index the container slot
      * @param shieldSlot the shield slot, numbered as in {@link ShieldSide}
      * @param x the slot's x position in the screen
      * @param y the slot's y position in the screen
      */
-    public ShieldSlot(Container shields, int shieldSlot, int x, int y) {
-        super(shields, shieldSlot, x, y, Slot.Section.EQUIPMENT);
+    public ShieldSlot(Container shields, int index, int shieldSlot, int x, int y) {
+        super(shields, index, x, y, Slot.Section.EQUIPMENT);
         this.shieldSlot = shieldSlot;
     }
 

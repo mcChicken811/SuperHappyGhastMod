@@ -29,7 +29,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 public class GhastShieldsClientGameTest implements FabricClientGameTest {
-    private static final int FRONT_CENTRE = ShieldSide.FRONT.slot(1);
+    // The front's left third. The middle, in front of the mouth, takes no shield.
+    private static final int FRONT_LEFT = ShieldSide.FRONT.slot(0);
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -50,7 +51,7 @@ public class GhastShieldsClientGameTest implements FabricClientGameTest {
             context.waitFor(client -> client.player != null
                     && client.player.containerMenu instanceof HappyGhastInventoryMenu);
             context.waitTicks(2);
-            double[] cursor = context.computeOnClient(client -> shieldSlotCentre(client, FRONT_CENTRE));
+            double[] cursor = context.computeOnClient(client -> shieldSlotCentre(client, FRONT_LEFT));
             context.getInput().setCursorPos(cursor[0], cursor[1]);
             context.waitTicks(2);
             context.takeScreenshot(TestScreenshotOptions.of("shield_menu_tooltip"));
@@ -90,11 +91,12 @@ public class GhastShieldsClientGameTest implements FabricClientGameTest {
             check(server.computeOnServer(mc -> mc.overworld().getEntities(SuperHappyGhastEntities.CHARGED_FIREBALL,
                     fireball -> true).isEmpty()), "The ghast fired with its shields up");
 
-            // An arrow at the face bounces off the front-centre shield, which recoils.
+            // An arrow at the face's left third bounces off that shield, which recoils.
             server.runOnServer(mc -> {
                 ServerPlayer player = connection.getServerPlayer();
                 if (player.getVehicle() instanceof HappyGhast ghast) {
-                    Vec3 start = ghast.position().add(0.0, 2.0, 4.5);
+                    // The ghast faces south, so +x is its left.
+                    Vec3 start = ghast.position().add(1.5, 2.0, 4.5);
                     Arrow arrow = new Arrow(player.level(), start.x, start.y, start.z, new ItemStack(Items.ARROW), null);
                     arrow.setDeltaMovement(0.0, 0.0, -1.5);
                     player.level().addFreshEntity(arrow);
@@ -106,7 +108,7 @@ public class GhastShieldsClientGameTest implements FabricClientGameTest {
             check(server.computeOnServer(mc -> {
                 ServerPlayer player = connection.getServerPlayer();
                 return player.getVehicle() instanceof HappyGhast ghast
-                        && GhastShields.mounts(ghast).get(FRONT_CENTRE).getDamageValue() > 0
+                        && GhastShields.mounts(ghast).get(FRONT_LEFT).getDamageValue() > 0
                         && ghast.getHealth() == ghast.getMaxHealth();
             }), "The front shield should have blocked the arrow and worn");
 
@@ -148,7 +150,8 @@ public class GhastShieldsClientGameTest implements FabricClientGameTest {
     }
 
     private static void fillShields(ServerLevel level, HappyGhast ghast) {
-        for (int slot = 0; slot < ShieldSide.SLOTS; slot++) {
+        for (int index = 0; index < ShieldSide.MOUNTABLE; index++) {
+            int slot = ShieldSide.mountableSlot(index);
             GhastShields.setShield(ghast, slot, switch (ShieldSide.of(slot)) {
                 case FRONT -> shield(level, DyeColor.WHITE, BannerPatterns.STRAIGHT_CROSS, DyeColor.RED);
                 case BACK -> shield(level, DyeColor.BLUE, BannerPatterns.STRIPE_CENTER, DyeColor.YELLOW);

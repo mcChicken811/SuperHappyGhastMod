@@ -7,7 +7,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * A live view of a ghast's mounted shields for its equipment menu on the server. Every change is written back to
- * the ghast, which syncs it to clients.
+ * the ghast, which syncs it to clients. Container slots skip the mouth's position, so index n is
+ * {@link ShieldSide#mountableSlot} n.
  */
 public final class ShieldMountContainer implements Container {
     private final HappyGhast ghast;
@@ -23,7 +24,7 @@ public final class ShieldMountContainer implements Container {
 
     @Override
     public int getContainerSize() {
-        return ShieldSide.SLOTS;
+        return ShieldSide.MOUNTABLE;
     }
 
     @Override
@@ -32,32 +33,32 @@ public final class ShieldMountContainer implements Container {
     }
 
     @Override
-    public ItemStack getItem(int slot) {
-        return GhastShields.mounts(ghast).get(slot);
+    public ItemStack getItem(int index) {
+        return GhastShields.mounts(ghast).get(ShieldSide.mountableSlot(index));
     }
 
     @Override
-    public ItemStack removeItem(int slot, int count) {
-        ItemStack stack = getItem(slot);
+    public ItemStack removeItem(int index, int count) {
+        ItemStack stack = getItem(index);
         if (stack.isEmpty() || count <= 0) {
             return ItemStack.EMPTY;
         }
         ItemStack taken = stack.copyWithCount(Math.min(count, stack.getCount()));
         ItemStack rest = stack.copyWithCount(stack.getCount() - taken.getCount());
-        GhastShields.setShield(ghast, slot, rest.isEmpty() ? ItemStack.EMPTY : rest);
+        GhastShields.setShield(ghast, ShieldSide.mountableSlot(index), rest.isEmpty() ? ItemStack.EMPTY : rest);
         return taken;
     }
 
     @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-        ItemStack stack = getItem(slot);
-        GhastShields.setShield(ghast, slot, ItemStack.EMPTY);
+    public ItemStack removeItemNoUpdate(int index) {
+        ItemStack stack = getItem(index);
+        GhastShields.setShield(ghast, ShieldSide.mountableSlot(index), ItemStack.EMPTY);
         return stack;
     }
 
     @Override
-    public void setItem(int slot, ItemStack stack) {
-        GhastShields.setShield(ghast, slot, stack);
+    public void setItem(int index, ItemStack stack) {
+        GhastShields.setShield(ghast, ShieldSide.mountableSlot(index), stack);
     }
 
     @Override
@@ -66,7 +67,7 @@ public final class ShieldMountContainer implements Container {
     }
 
     @Override
-    public boolean canPlaceItem(int slot, ItemStack stack) {
+    public boolean canPlaceItem(int index, ItemStack stack) {
         return GhastShields.isShield(stack);
     }
 

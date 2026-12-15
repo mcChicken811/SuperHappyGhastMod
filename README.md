@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 01:28:51 UTC
+**Last modified** 2026-12-15 01:51:30 UTC
 
 # SuperHappyGhastMod
 
@@ -33,4 +33,4 @@ Start with the [agent guide](docs/introduction.md) for the project status, open 
 
 Dress your Happy Ghast in armour made from leather, copper, chainmail, iron, gold, diamond or netherite: 8 of the material around a harness, or iron chains for chainmail, with netherite upgraded from diamond at a smithing table. Press **E** while riding to open its equipment screen, as on a horse. Armour protects like horse armour, wears down like player armour, and leather can be dyed.
 
-The same screen has twelve shield slots, three on each side of the ghast. Mounted shields hang under the armour with their patterns. Hold **B** as the pilot to raise them: they bounce back arrows and fireballs from their own side, with a shared quarter-second cooldown, and wear like a player's shield. The ghast can't shoot while its shields are up.
+The same screen has eleven shield slots: three on each side of the ghast, and two on the front either side of its mouth. Mounted shields hang under the armour with their patterns. Hold **B** as the pilot to raise them: they bounce back arrows and fireballs from their own side, with a shared quarter-second cooldown, and wear like a player's shield. The ghast can't shoot while its shields are up.
