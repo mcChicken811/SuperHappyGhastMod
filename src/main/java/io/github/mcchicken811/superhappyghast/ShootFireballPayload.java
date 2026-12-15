@@ -2,6 +2,8 @@ package io.github.mcchicken811.superhappyghast;
 
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
+import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
@@ -52,11 +54,11 @@ public record ShootFireballPayload(int power) implements CustomPacketPayload {
      * Checks the actual seat even when the ghast temporarily stops accepting movement input.
      *
      * @param rider player requesting a shot
-     * @return the live Happy Ghast the player rides in front, or null otherwise
+     * @return the live Happy Ghast the player rides in the front seat, or null otherwise
      */
     public static @Nullable HappyGhast frontSeatMount(Player rider) {
         if (rider.isAlive() && !rider.isSpectator() && rider.getVehicle() instanceof HappyGhast ghast
-                && ghast.isAlive() && ghast.getFirstPassenger() == rider) {
+                && ghast.isAlive() && GhastSeats.seatOf(ghast, rider) == SeatChoice.FRONT) {
             return ghast;
         }
         return null;

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 01:51:30 UTC
+**Last modified** 2026-12-15 02:06:52 UTC
 
 # SuperHappyGhastMod
 
@@ -16,6 +16,8 @@ Hold **Space** to rise and **Left Shift** to sink. Press **Z** to leave the ghas
 - Otherwise, the fireball travels in the direction you face. Entities and water do not block the aim.
 
 Fireballs can cause explosion and fire damage, including to nearby riders.
+
+Right-click the side of a harnessed Happy Ghast where you want to sit: front, back, left or right. Only the front seat steers and shoots, and riders keep their seats until they get off.
 
 Feed your Happy Ghast by right-clicking with food while riding, or by right-clicking its mouth from outside. It follows the player who rode it most in the last 20 minutes when they hold food.
 

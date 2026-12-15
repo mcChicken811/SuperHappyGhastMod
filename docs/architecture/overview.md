@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 01:51:30 UTC
+**Last modified** 2026-12-15 02:06:52 UTC
 
 # Fabric startup and fireballs
 
@@ -29,7 +29,7 @@ sequenceDiagram
 
 Both environments apply the [shared mixin config](../../src/main/resources/superhappyghast.mixins.json):
 
-- `HappyGhastMixin` adds the favourite-rider goal, the per-tick form and shield updates, armour wear and drops, shield drops and deflection, and the equipment screen.
+- `HappyGhastMixin` adds the favourite-rider goal, the per-tick form and shield updates, armour wear and drops, shield drops and deflection, chosen seats with front-seat steering, and the equipment screen.
 - `AbstractArrowAccessor` reads an arrow's base damage for shield wear.
 - `ServerPlayerMixin` opens that screen.
 
@@ -42,7 +42,7 @@ Only the game client applies the [client mixin config](../../src/client/resource
 
 ## Firing a shot
 
-Each tick the front rider's client feeds the key's state to a `ChargeMeter`. On release it sends the charge as a power from 0 to 100. The server checks the current first passenger and ignores duplicate requests for that ghast in the same tick. It then casts a ray from the rider's eyes along their view, up to 128 blocks. The ray stops at blocks that would stop a projectile, and at unloaded chunks so it never loads them. The server spawns a `ChargedFireball` whose `FireballStrength` comes from the charge. It starts at the ghast's mouth and aims at the hit point, or along the rider's look vector on a miss. The ghast owns the vanilla fireball, so its passengers are excluded from the initial collision check. A nearby explosion can still cause damage.
+Each tick the front rider's client feeds the key's state to a `ChargeMeter`. On release it sends the charge as a power from 0 to 100. The server checks the rider in the front seat and ignores duplicate requests for that ghast in the same tick. It then casts a ray from the rider's eyes along their view, up to 128 blocks. The ray stops at blocks that would stop a projectile, and at unloaded chunks so it never loads them. The server spawns a `ChargedFireball` whose `FireballStrength` comes from the charge. It starts at the ghast's mouth and aims at the hit point, or along the rider's look vector on a miss. The ghast owns the vanilla fireball, so its passengers are excluded from the initial collision check. A nearby explosion can still cause damage.
 
 After a shot, the server sends `ghast_shot` with the ghast's ID to modded players tracking it. Each client shows the ghast's shooting face for 10 ticks.
 
@@ -110,3 +110,11 @@ The `shield` package and its [design report](../research/ghast-shields-design-20
 - The pilot's client sends `RaiseShieldsPayload` when the B key's state changes. `GhastShields.tick` lowers the shields when that pilot leaves the front seat.
 - `HappyGhastMixin.deflection` asks `GhastShields.deflection`. When a raised shield covers the projectile's side and third, it returns vanilla's `REVERSE`. On the server it also plays the block sound, wears the shield and starts the cooldown.
 - `GhastShieldsClient` resolves each shield with vanilla's `ItemModelResolver` and draws it from a render layer in body-model space. The raise and recoil come from `ShieldGuard` and game time.
+
+## Seats
+
+The `seat` package and its [design report](../research/ghast-seats-design-2026-12-15.md) cover the feature.
+
+- The `SEATS` attachment holds a `SeatMap` of rider UUID to seat, numbered as vanilla's passenger attachment points: front, right, back, left. It is synced to clients and not saved.
+- `HappyGhastMixin` takes over vanilla's private `doPlayerRide`. `GhastSeats.board` turns the player's look ray into a seat, and stays off if that seat is taken. Otherwise it boards through `startRiding`, and the `addPassenger` hook records the seat. `removePassenger` frees it.
+- `getPassengerAttachmentPoint` places each rider at their own seat. A wrapper in `getControllingPassenger` returns the front seat's rider instead of the first passenger, and `ShootFireballPayload.frontSeatMount` checks the seat.

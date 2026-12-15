@@ -1,6 +1,6 @@
 **Created** 2026-12-15 01:28:51 UTC
 
-**Last modified** 2026-12-15 01:51:30 UTC
+**Last modified** 2026-12-15 02:06:52 UTC
 
 # Happy Ghast shields
 
@@ -75,7 +75,7 @@ The feature reuses vanilla throughout:
   - lowered shields, an empty third and an uncovered side don't deflect;
   - two front shields share the cooldown, and it ends after 5 ticks;
   - only the pilot with a shield can raise, and the ghast can't fire while raised;
-  - shields drop when the pilot leaves, and a new front rider doesn't inherit them;
+  - shields drop when the pilot leaves, a rider behind an empty front seat can't raise them, and a rider who moves to the front starts with them down;
   - the menu has 49 slots with none for the mouth, only accepts shields, and two shift-clicks fill the front's left and right, skipping the mouth;
   - a shield saved in front of the mouth by the earlier version drops on the ground;
   - an arrow at the uncovered mouth is not deflected;

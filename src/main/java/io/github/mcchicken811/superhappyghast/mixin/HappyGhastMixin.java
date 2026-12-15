@@ -1,12 +1,18 @@
 package io.github.mcchicken811.superhappyghast.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.mcchicken811.superhappyghast.armor.GhastArmor;
 import io.github.mcchicken811.superhappyghast.armor.GhastInventoryOpener;
 import io.github.mcchicken811.superhappyghast.form.FavouriteRiderTemptGoal;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
+import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
+import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HasCustomInventoryScreen;
@@ -17,14 +23,16 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Adds favourite-rider following, the per-tick form update, armour, mounted shields and the equipment screen to Happy
- * Ghasts.
+ * Adds favourite-rider following, the per-tick form update, armour, mounted shields, chosen seats and the equipment
+ * screen to Happy Ghasts.
  *
  * <p>Implementing {@link HasCustomInventoryScreen} makes vanilla's inventory key open the ghast's screen for its
  * riders, as it does for horses.
@@ -58,6 +66,40 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
     protected void dropEquipment(ServerLevel level) {
         super.dropEquipment(level);
         GhastShields.dropAll((HappyGhast) (Object) this, level);
+    }
+
+    // A clicking player sits in the seat on the side they clicked, or stays off if it is taken.
+    @Inject(method = "doPlayerRide", at = @At("HEAD"), cancellable = true)
+    private void superhappyghast$boardClickedSeat(Player player, CallbackInfo ci) {
+        if (!level().isClientSide()) {
+            GhastSeats.board((HappyGhast) (Object) this, player);
+        }
+        ci.cancel();
+    }
+
+    @Inject(method = "addPassenger", at = @At("TAIL"))
+    private void superhappyghast$takeSeat(Entity passenger, CallbackInfo ci) {
+        GhastSeats.onBoarded((HappyGhast) (Object) this, passenger);
+    }
+
+    @Inject(method = "removePassenger", at = @At("TAIL"))
+    private void superhappyghast$freeSeat(Entity passenger, CallbackInfo ci) {
+        GhastSeats.onLeft((HappyGhast) (Object) this, passenger);
+    }
+
+    // The front seat's rider steers, not whoever boarded first.
+    @WrapOperation(method = "getControllingPassenger", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/animal/happyghast/HappyGhast;getFirstPassenger()"
+                    + "Lnet/minecraft/world/entity/Entity;"))
+    private @Nullable Entity superhappyghast$frontSeatSteers(HappyGhast ghast, Operation<Entity> original) {
+        return GhastSeats.riderIn(ghast, SeatChoice.FRONT);
+    }
+
+    // Riders sit in their own seat rather than by boarding order.
+    @Override
+    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
+        Vec3 seat = GhastSeats.seatPosition((HappyGhast) (Object) this, passenger, dimensions);
+        return seat != null ? seat : super.getPassengerAttachmentPoint(passenger, dimensions, scale);
     }
 
     @Override

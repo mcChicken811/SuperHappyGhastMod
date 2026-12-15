@@ -5,6 +5,8 @@ import io.github.mcchicken811.superhappyghast.ShootFireballPayload;
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
 import io.github.mcchicken811.superhappyghast.mixin.AbstractArrowAccessor;
+import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
+import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -170,7 +172,7 @@ public final class GhastShields {
         if (!guard(ghast).raised()) {
             return;
         }
-        Player pilot = ghast.getFirstPassenger() instanceof Player player ? player : null;
+        Player pilot = GhastSeats.riderIn(ghast, SeatChoice.FRONT) instanceof Player player ? player : null;
         if (pilot == null || ShootFireballPayload.frontSeatMount(pilot) != ghast
                 || !pilot.getUUID().equals(RAISED_BY.get(ghast)) || !mounts(ghast).any()) {
             setRaised(ghast, null);

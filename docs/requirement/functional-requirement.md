@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 01:51:30 UTC
+**Last modified** 2026-12-15 02:06:52 UTC
 
 # Functional requirements
 
@@ -17,7 +17,7 @@ and the observable result that confirms it works. Link any associated
 - The shot starts at the centre of the ghast's mouth. The mouth is a fixed point in the ghast's body frame, carried through the ghast's position, rotation and scale. A turned ghast therefore still fires from its mouth.
 - When the rider fires, the server casts a ray from the rider's eyes along their view, up to 128 blocks. The shot flies from the mouth toward the first point where the ray meets a block that would stop a projectile. Entities and fluids do not stop the ray, and it ends at unloaded chunks.
 - If the ray meets no block, the shot follows the rider's yaw and pitch.
-- Players on foot or in other seats cannot fire. When the first rider dismounts, the new front rider can fire. A dismounted rider's delayed request must have no effect.
+- Players on foot or in other seats cannot fire. Riders keep their seats ([FR-8](#fr-8--choosing-a-seat)), so when the front rider dismounts nobody can fire until someone sits in front. A dismounted rider's delayed request must have no effect.
 - The server owns spawning and validates the seat. A successful shot plays the ghast shooting sound and collides and explodes like a vanilla fireball.
 - For half a second (10 ticks) after a shot, every player with the mod who can see the ghast sees its shooting face. The face is the vanilla Ghast's shooting texture, with red eyes and an open mouth. Players without the mod see the normal face.
 
@@ -73,4 +73,11 @@ and the observable result that confirms it works. Link any associated
 - The ghast can't shoot while the key is held.
 - Mounted shields always drop when the ghast dies.
 
-See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).
+### FR-8 — Choosing a seat
+
+- Right-clicking a harnessed adult Happy Ghast seats the player in the seat on the side their cursor points at: front, back, left or right. Clicking the top near an edge picks that edge's seat.
+- If that seat is taken, the player doesn't board.
+- Riders keep their seats until they get off. Only the front seat's rider steers, fires and raises shields. A ghast with an empty front seat has no pilot.
+- `/ride` and other ways aboard take the first free seat, front first.
+
+See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

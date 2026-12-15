@@ -136,12 +136,17 @@ public class GhastShieldsGameTest {
         GhastFireballs.fire(pilot, 1.0F, 0.0);
         test.assertTrue(test.getEntities(SuperHappyGhastEntities.CHARGED_FIREBALL).isEmpty(), "Fired while shielded");
 
-        // The passenger moves to the front, but doesn't inherit the raised shields.
+        // The pilot leaves. The passenger keeps their seat, so nobody can hold the shields up.
         pilot.stopRiding();
         test.runAfterDelay(1, () -> {
-            test.assertTrue(ghast.getFirstPassenger() == passenger, "Passenger should be in front");
             test.assertFalse(GhastShields.guard(ghast).raised(), "Shields should drop with their pilot");
             GhastShields.request(passenger, true);
+            test.assertFalse(GhastShields.guard(ghast).raised(), "A rider behind an empty front seat raised them");
+            // Taking the front seat makes the passenger the pilot, starting with the shields down.
+            passenger.stopRiding();
+            test.assertTrue(passenger.startRiding(ghast, true, false), "Passenger could not take the front seat");
+            GhastShields.request(passenger, true);
+            test.assertTrue(GhastShields.guard(ghast).raised(), "The new pilot should raise them");
             GhastShields.request(passenger, false);
             test.assertFalse(GhastShields.guard(ghast).raised(), "Releasing the key should lower them");
             test.succeed();

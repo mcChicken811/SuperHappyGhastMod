@@ -3,6 +3,7 @@ package io.github.mcchicken811.superhappyghast;
 import io.github.mcchicken811.superhappyghast.armor.GhastArmor;
 import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
+import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
@@ -19,7 +20,7 @@ public final class SuperHappyGhast implements ModInitializer {
     /** Creates the shared entry point for Fabric Loader. */
     public SuperHappyGhast() {}
 
-    /** Registers the mod's projectiles, armour, shields, ghast data, networking and feeding. */
+    /** Registers the mod's projectiles, armour, shields, seats, ghast data, networking and feeding. */
     @Override
     public void onInitialize() {
         SuperHappyGhastEntities.register();
@@ -29,6 +30,7 @@ public final class SuperHappyGhast implements ModInitializer {
         HappyGhastShotPayload.register();
         LeaveGhastPayload.register();
         GhastShields.register();
+        GhastSeats.register();
         GhastFeeding.register();
         LOGGER.info("Super Happy Ghast initialized");
     }

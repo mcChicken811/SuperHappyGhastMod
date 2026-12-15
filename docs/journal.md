@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 01:51:30 UTC
+**Last modified** 2026-12-15 02:06:52 UTC
 
 # Development journal
 
@@ -8,6 +8,34 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 02:06:52 UTC — Choose a seat by clicking
+
+- **Request.** The owner asked for players to sit in the seat their cursor points at, instead of always taking the front. In answer to questions:
+  - riders keep their seats when the front empties, so a ghast with an empty front seat has no pilot;
+  - clicking a taken seat does nothing (my recommendation had been the nearest free seat).
+
+  Added [FR-8](requirement/functional-requirement.md#fr-8--choosing-a-seat) and the [design report](research/ghast-seats-design-2026-12-15.md). Updated FR-1 and its manual check, which described the old slide-forward behaviour.
+- **Design.**
+  - A new `seat` package. A synced `SEATS` attachment maps each rider to one of vanilla's four seats.
+  - `HappyGhastMixin` takes over vanilla's private `doPlayerRide` to seat a clicking player by their look ray, and stays off if that seat is taken. It records seats in `addPassenger`, frees them in `removePassenger`, and places riders in `getPassengerAttachmentPoint`.
+  - A MixinExtras wrapper makes `getControllingPassenger` return the front seat's rider. `frontSeatMount` now checks the seat, so firing, shields and the charge bar follow the front seat.
+- **My choices.**
+  - The clicked point on the hitbox picks the side.
+  - `/ride` and re-boarding take the first free seat, front first.
+  - Seats are not saved.
+- **Tests.**
+  - Two existing tests expected the next rider to slide forward when the pilot left. They now check that a rider behind an empty front seat can't fire or raise shields until moving to the front.
+  - Added `SeatChoiceTest` (JUnit) and `GhastSeatsGameTest` (4 server tests, including vanilla's real click path).
+  - Added `GhastSeatsClientGameTest` with real mouse clicks.
+  - A first client run failed on a test mistake: `getServerPlayer` was called off the server thread.
+- **Checks.**
+  - The full offline build passed with 35 server game tests, JUnit, NullAway and DocLint.
+  - All six client game tests passed. Clicking a ghast's back seated the player there without the charge bar and V didn't fire. Clicking its face made them the pilot.
+- **Open.**
+  - Multiplayer is untested, and it matters most for this feature.
+  - Players without the mod see riders in boarding-order positions.
+  - Riders must get off to change seats, and re-boarding after a reload takes the first free seat.
 
 ## 2026-12-15 01:51:30 UTC — No shield in front of the mouth
 

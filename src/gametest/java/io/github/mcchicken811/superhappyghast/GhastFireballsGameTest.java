@@ -71,6 +71,13 @@ public class GhastFireballsGameTest {
         pilot.stopRiding();
         GhastFireballs.fire(pilot, HALF_CHARGE);
         test.assertTrue(test.getEntities(SuperHappyGhastEntities.CHARGED_FIREBALL).isEmpty(), "Dismounted pilot fired");
+        // Riders keep their seats, so the passenger is still behind an empty front seat.
+        GhastFireballs.fire(passenger, HALF_CHARGE);
+        test.assertTrue(test.getEntities(SuperHappyGhastEntities.CHARGED_FIREBALL).isEmpty(),
+                "A rider behind an empty front seat fired");
+        // Moving to the front seat makes the passenger the pilot.
+        passenger.stopRiding();
+        test.assertTrue(passenger.startRiding(ghast, true, false), "Passenger could not take the front seat");
         GhastFireballs.fire(passenger, HALF_CHARGE);
         GhastFireballs.fire(passenger, HALF_CHARGE); // Duplicate requests within a tick collapse to one shot.
         test.assertTrue(onlyShot(test).getOwner() == ghast, "New pilot should fire from the ghast");

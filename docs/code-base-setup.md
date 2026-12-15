@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 01:51:30 UTC
+**Last modified** 2026-12-15 02:06:52 UTC
 
 # Codebase setup
 
@@ -114,7 +114,7 @@ Use a disposable world because vanilla large fireballs can damage nearby entitie
 1. Take the front seat of a Happy Ghast. The experience bar becomes the jump bar. Look up at empty sky, hold **V** for half a second and release. Expect the bar to fill, then turn into the cooldown bar, and one large fireball to travel in your look direction. Holding longer makes the bar drain slightly before you release.
 2. Tap **V** quickly several times. Taps during the cooldown do nothing. The shots that do fire are small and barely harmful.
 3. Look horizontally at a block about 10 blocks away at rider eye level. It can be beyond the selection outline's reach. Press **V** again. The shot should leave the ghast's mouth and rise toward that point. The ghast should show red eyes and an open mouth for half a second, as seen from another player or in front third-person view (F5).
-4. With a second player, check that only the front rider can fire. Have the front rider dismount and verify that the rider who takes the front seat can now fire.
+4. With a second player, check that only the front rider can fire. Have the front rider dismount: the other rider keeps their seat and can't fire until they get off and click the ghast's face to sit in front.
 
 To change the key, find **Shoot Happy Ghast Fireball** under **Controls → Key Binds → Gameplay**. The [client game test](../src/gametest/java/io/github/mcchicken811/superhappyghast/FireballKeyGameTest.java) exercises the first two steps with the default binding. It checks the charge bar, the cooldown and the shooting face. It saves screenshots under `build/run/clientGameTest/screenshots/`: idle, charging and shooting views, plus a size comparison of charged and vanilla fireballs. The [server game tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFireballsGameTest.java) use simulated riders for the seat change, the mouth position and the view ray. Barriers enclose each server test about 10 blocks across, so those tests use a short aim range or aim at a block inside the arena.
 
@@ -173,10 +173,20 @@ The [shields client test](../src/gametest/java/io/github/mcchicken811/superhappy
 - **Repeat contact.** A projectile this ghast already deflected passes through it on a second contact and still wears the shield. Vanilla allows only one deflection per entity.
 - **Restart after updating.** The new layer, key and mixins register at startup, so a running `runClientHotswap` client needs a restart.
 
+## Verify seats
+
+1. Stand behind a harnessed Happy Ghast and right-click its back. You sit on the back edge, with no charge bar, and **V** does nothing.
+2. Press **Z**, walk round to the face and right-click it. You sit in front with the charge bar.
+3. With a second player, click the side you're sitting on. They don't board. Clicking another side seats them there.
+4. Leave the front seat. The other rider stays where they are, and the ghast has no pilot.
+
+The [seats client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastSeatsClientGameTest.java) covers steps 1 and 2 with real clicks. The [seats server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastSeatsGameTest.java) cover every side, taken seats, steering from the front only, and vanilla's click path.
+
 ## Project layout
 
 - [Shared Java](../src/main/java/) contains `SuperHappyGhast`, the initializer for both environments, plus the payloads (including the leave request), firing logic, mouth transform and charged fireball. Its `charge` package holds the reusable charge meter. [Client Java](../src/client/java/) contains `SuperHappyGhastClient`, the charge bar, the fireball renderer, the shooting face, the descend and leave keys in `RiderControls`, and the client mixins. Each package is `@NullMarked`, so types are non-null unless annotated `@Nullable`. Keep client-only imports in that source set.
 - [superhappyghast.mixins.json](../src/main/resources/superhappyghast.mixins.json) lists the shared mixins. [superhappyghast.client.mixins.json](../src/client/resources/superhappyghast.client.mixins.json) lists the client mixins, which `fabric.mod.json` loads on the client only.
+- The shared `seat` package holds chosen seats: `SeatChoice` picks the clicked side, and `GhastSeats` stores each rider's seat and boards players.
 - The shared `shield` package holds the mounted shields, raising, coverage and deflection, with the `happy_ghast_shields` item tag. `GhastShieldsClient` draws them.
 - The shared `armor` package holds the armour items, materials and the equipment menu. Original item icons live in [client textures](../src/client/resources/assets/superhappyghast/textures/item/). Equipment assets, recipes and the `happy_ghast_armor` tag sit under each source set's resources.
 - The shared `form` package holds feeding, forms, ride history and the following goal. The [food tag](../src/main/resources/data/superhappyghast/tags/item/happy_ghast_food.json) lists what Happy Ghasts eat. Data packs can extend it.
