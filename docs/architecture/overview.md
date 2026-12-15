@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 07:34:40 UTC
+**Last modified** 2026-12-15 07:48:49 UTC
 
 # Fabric startup and fireballs
 
@@ -31,6 +31,7 @@ Both environments apply the [shared mixin config](../../src/main/resources/super
 
 - `HappyGhastMixin` adds the favourite-rider goal, the per-tick form and shield updates, armour wear and drops, shield drops and deflection, chosen seats with front-seat steering, refusing riders when no seat is open, deck fixture drops, each ghast's flight attitude, and the equipment screen.
 - `EntityMixin` puts the eyes of a tilted ghast's pilot above their seat along the ghast's up direction.
+- `LeashableMixin` pulls whatever hangs from a tilted ghast toward its turned body. Vanilla turns the rope points only by yaw.
 - `AbstractArrowAccessor` reads an arrow's base damage for shield wear.
 - `ServerPlayerMixin` opens that screen.
 
@@ -43,6 +44,7 @@ Only the game client applies the [client mixin config](../../src/client/resource
 - `LocalPlayerMixin` lets the crosshair aim at deck fixtures above the ghast's hitbox.
 - `HappyGhastFlightMixin` flies the ghast this client's player pilots in fly mode.
 - `CameraMixin` and `LivingEntityRendererMixin` tilt the pilot's view, the ghast and its riders. `CameraMixin` also records where the pilot's eyes are, for aiming in third person.
+- `EntityRendererMixin` draws the four ropes of a hanging boat or animal to the ghast's corners as drawn.
 - `MouseHandlerMixin` sends the mouse to the flight cursor in fly mode. It also moves the cursor toward its target every frame, and sends scrolling to the aiming circle.
 
 ## Firing a shot

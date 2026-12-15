@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 07:34:40 UTC
+**Last modified** 2026-12-15 07:48:49 UTC
 
 # Codebase setup
 
@@ -100,6 +100,7 @@ The full client suite takes about two minutes, because each test class builds it
 | `deck` | `GhastDeckGameTest` | `GhastDeckClientGameTest` |
 | `rocket` | `GhastRocketsGameTest` | `GhastRocketsClientGameTest` |
 | `flight` | `GhastFlightGameTest` | `GhastFlightClientGameTest`, `GhastFlightAimClientGameTest`, `GhastFlightLockClientGameTest` |
+| `ropes` | None. The pull is in `GhastFlightGameTest` | `GhastRopesClientGameTest` |
 
 To pick one class, use its whole name, such as `-PgameTests=GhastShieldsClientGameTest`. New test classes join a section automatically when their name contains its word. Name them `Ghast<Feature>GameTest` and `Ghast<Feature>ClientGameTest`, and register them in [the test mod's fabric.mod.json](../src/gametest/resources/fabric.mod.json) as usual.
 
@@ -255,8 +256,9 @@ The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappygha
 6. Use items with the cursor off to one side: eggs and arrows fly to the cross, and blocks go where it points. **E**, **Q** and the number keys work too. Open chat: the ghast flies straight on until you close it.
 7. Press **X** while rolled over. The ghast and your view turn smoothly upright within a second, with the normal controls back. Switch to fly mode again, boost, roll over and press **Z**: the ghast levels out and stops, then you get off and stand on top of it. Press **X** before it stops and you fly on instead.
 8. With a second player, check that they see the ghast tilt smoothly, that they fall through if they stand on it in fly mode, and that a passenger stays in their seat. A passenger who presses **Z** in fly mode should drop off at once, while the flight carries on.
+9. Hang a boat from the ghast with a lead and roll in fly mode. The ropes stay on the four orange corner knots, also while levelling out. Upside down they pass through the body, which is a [known limit](research/ghast-flight-modes-design-2026-12-15.md#limits).
 
-The [flight client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightClientGameTest.java) covers steps 1 to 7 with real keys and mouse movement, except the full loop, arrows and clicking. The [aiming client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightAimClientGameTest.java) checks shots against the circle's place on screen. The [locking client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightLockClientGameTest.java) checks the auto-aim option, scrolling, the ring, locking onto a husk, the sway and aiming ahead. The [flight server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightGameTest.java) cover the rules, shields on a rolled ghast, and that the ghast isn't solid. Known problems are in the [design report](research/ghast-flight-modes-design-2026-12-15.md#limits).
+The [flight client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightClientGameTest.java) covers steps 1 to 7 with real keys and mouse movement, except the full loop, arrows and clicking. The [aiming client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightAimClientGameTest.java) checks shots against the circle's place on screen. The [locking client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightLockClientGameTest.java) checks the auto-aim option, scrolling, the ring, locking onto a husk, the sway and aiming ahead. The [flight server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightGameTest.java) cover the rules, shields on a rolled ghast, the ropes' pull, and that the ghast isn't solid. The [ropes client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastRopesClientGameTest.java) covers step 9 with a boat tied by the test, and flies with it at every speed. Known problems are in the [design report](research/ghast-flight-modes-design-2026-12-15.md#limits).
 
 ## Verify rocket boosts
 

@@ -3,9 +3,11 @@ package io.github.mcchicken811.superhappyghast;
 import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
+import org.joml.Quaterniondc;
 import org.joml.Vector3d;
 
 /**
@@ -32,6 +34,20 @@ public final class GhastFrame {
         Quaterniond rotation = attitude.active() ? new Quaterniond(attitude.rotation())
                 : FlightAttitude.upright(ghast.yBodyRot);
         return rotation.rotateY(Math.toRadians(-GhastFeeding.spinDegrees(ghast, 0.0F)));
+    }
+
+    /**
+     * Returns the rotation from the ghast's frame to the world between the last tick and this one, for drawing.
+     *
+     * @param ghast the ghast
+     * @param partialTick the fraction of the current tick
+     * @return the rotation, about the body's centre
+     */
+    public static Quaterniond rotation(HappyGhast ghast, float partialTick) {
+        FlightAttitude attitude = GhastFlight.attitude(ghast);
+        Quaterniond rotation = attitude.active() ? attitude.rotation(partialTick)
+                : FlightAttitude.upright(Mth.rotLerp(partialTick, ghast.yBodyRotO, ghast.yBodyRot));
+        return rotation.rotateY(Math.toRadians(-GhastFeeding.spinDegrees(ghast, partialTick)));
     }
 
     /**
@@ -66,9 +82,21 @@ public final class GhastFrame {
      * @return the world position
      */
     public static Vec3 toWorld(HappyGhast ghast, Vec3 local) {
+        return ghast.position().add(fromFeet(ghast, local, rotation(ghast)));
+    }
+
+    /**
+     * Returns where a point on a turned body is, seen from the ghast's position.
+     *
+     * @param ghast the ghast
+     * @param local left, up and forward from the ghast's feet
+     * @param rotation the body's rotation, from {@link #rotation(HappyGhast)} or between ticks
+     * @return the offset from the ghast's position, along the world's axes
+     */
+    public static Vec3 fromFeet(HappyGhast ghast, Vec3 local, Quaterniondc rotation) {
         double centre = centreHeight(ghast);
-        Vector3d offset = rotation(ghast).transform(new Vector3d(local.x, local.y - centre, local.z));
-        return ghast.position().add(offset.x, offset.y + centre, offset.z);
+        Vector3d offset = rotation.transform(new Vector3d(local.x, local.y - centre, local.z));
+        return new Vec3(offset.x, offset.y + centre, offset.z);
     }
 
     /**

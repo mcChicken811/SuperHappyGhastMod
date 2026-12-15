@@ -1,6 +1,6 @@
 **Created** 2026-12-15 03:32:46 UTC
 
-**Last modified** 2026-12-15 07:34:40 UTC
+**Last modified** 2026-12-15 07:48:49 UTC
 
 # Hover and fly modes: flying a Happy Ghast like a spaceship
 
@@ -93,12 +93,13 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 - **Circle size.** `AimCircle` changes the square root of the radius evenly with the scroll, which makes the radius grow in proportion to its square root. Scrolling back restores the size. Scrolling is read before vanilla rounds it, so trackpads are smooth, and sideways scrolling counts too, because macOS turns the wheel sideways while Shift is held.
 - **Shot speed.** In fly mode a shot also carries the ghast's speed, and more at an angle, so it keeps pace along the ghast's path. Fireballs start almost still and take about a second to outpace a boost, so without this the ghast could overtake its own shot and be hit from behind.
 - **Leaving.** The pilot's client moves the ghast, so it also does the waiting. `FlightControls` ends fly mode, slows the ghast by 18% a tick in place of vanilla's movement, and sends the leave request once the ghast is upright and slower than 0.02 blocks a tick. Vanilla then holds the empty ghast still while a player stands on it.
+- **Ropes.** Vanilla places a hanging boat's four ropes by the ghast's yaw alone, once when drawing them and once when pulling the boat. `EntityRendererMixin` and `LeashableMixin` replace those two turns with the body's rotation from `GhastFrame`. As in vanilla, the ropes are drawn to the lower corners while the pull comes from points at mid-height.
 - **Items.** The pilot's look follows the cross, so items, reach and attacks aim there while the camera stays fixed to the ghast. The [rocket boost report](ghast-rocket-boost-design-2026-12-15.md) explains how.
 
 ## Verification
 
 - **JUnit** (32 tests) covers turn directions, a full loop through upside down, speeds, rising and sinking at any attitude and speed, the return to level, the boost's drain and refill, the cursor's damping and limits, the direction it points in, the circle's growth and limits, the sway, and aiming ahead against a tick-by-tick simulation of a fireball.
-- **Server game tests** (`GhastFlightGameTest`, 12 tests) cover:
+- **Server game tests** (`GhastFlightGameTest`, 13 tests) cover:
   - the seat, mouth and frame on a rolled ghast, and levelling out;
   - who can switch modes, and broken requests;
   - stamina used only by boosting, and fly mode outlasting it;
@@ -106,6 +107,7 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
   - shots to a locked aim with its offset, and locks the server refuses;
   - shots to a block under the cursor, straight ahead without one, and keeping pace at an angle;
   - a left shield deflecting an arrow from straight above on a ghast rolled right;
+  - the ropes of a boat below, slack under a level ghast and taut under a rolled one;
   - passing through a ghast in fly mode;
   - hovering again when the pilot leaves or goes quiet.
 - **Client game test** (`GhastFlightClientGameTest`), with real keys and mouse movement:
@@ -122,9 +124,13 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
   Screenshots show the cursor and line, both bars, the rolled horizon in all three views, and the ghast halfway back to level.
 - **Aiming client game test** (`GhastFlightAimClientGameTest`) projects the aimed block back through the game's own camera. It landed within 0.2% of half the screen's height from the circle's centre, in first person and from behind. A real shot passed 0.7 blocks from that point, 26° off the screen's centre. With only sky under the cursor, the shot followed the ghast's face.
 - **Locking client game test** (`GhastFlightLockClientGameTest`) first checks that a husk isn't locked with auto-aim off, and how the option is added, read and rejected. With it on, the test ignores a cow, then scrolls until a husk off to the side is inside the circle. It checks the lock in first and third person, that a wall breaks it, and that the sway shrinks and starts over. With the husk walking sideways, the aim led it by 2 blocks and a real shot hit it. It also checks both size limits. Screenshots show the single circle, the second ring, and the cross on and ahead of the husk.
+- **Ropes client game test** (`GhastRopesClientGameTest`) hangs a boat from the ghast. The drawn ropes ended within 0.01 blocks of its corners while hovering, rolling, on its side, upside down and levelling out. The ropes held at thrust, boost and rocket speed, with the boat at most 7 blocks from the ghast on the server. They snap at 12.
 
 ## Limits
 
+- **Ropes pass through the body** when the ghast is upside down, and cross each other, because the boat still hangs below while the corners are on top.
+- A hanging boat stays level and is drawn slightly behind a fast ghast, since the server moves it and the pilot's client moves the ghast. The ropes are then drawn up to about 11 blocks long.
+- An animal on a single lead is still tied to a fixed point inside the ghast's body.
 - Holding the default fly mode descend key, Ctrl, changes two other controls. The drop key then drops the whole stack. On a Mac, a left click counts as a right click, unless the player turns off Minecraft's own option for that in the Controls screen.
 - **Multiplayer is untested.** Nobody has yet seen another player's ghast in fly mode. Other clients smooth the attitude they receive, and that path has no automated test.
 - A pilot removed by anything other than the leave key, such as a command, gets off at once and can fall.

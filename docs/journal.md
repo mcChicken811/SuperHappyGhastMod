@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 07:34:40 UTC
+**Last modified** 2026-12-15 07:53:03 UTC
 
 # Development journal
 
@@ -8,6 +8,16 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 07:53:03 UTC — Ropes stay tied to a tilted ghast
+
+- **Request.** The owner noticed that in fly mode the ropes of a boat hanging from the ghast weren't attached where they should be, because the ghast turns and tilts. Updated [FR-10](requirement/functional-requirement.md#fr-10--hover-and-fly-modes) and the [design report](research/ghast-flight-modes-design-2026-12-15.md).
+- **Cause.** Vanilla places the four rope points by the ghast's yaw alone, both when drawing the ropes and when pulling the boat.
+- **Change.** `EntityRendererMixin` and `LeashableMixin` turn the points with `GhastFrame` instead. The pull changes only while the ghast is tilted.
+- **Checks.**
+  - The full offline build passed with 59 server game tests (1 new), JUnit, NullAway and DocLint.
+  - All twelve client game tests passed. The new ropes test checks the drawn ropes in every attitude and flies with a boat at thrust, boost and rocket speed. Screenshots from outside show the ropes on the corner knots.
+- **Open.** On an upside-down ghast the ropes pass through its body and cross. Multiplayer is untested.
 
 ## 2026-12-15 07:34:40 UTC — Ascend and descend in fly mode
 

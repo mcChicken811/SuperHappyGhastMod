@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 07:34:40 UTC
+**Last modified** 2026-12-15 07:48:49 UTC
 
 # Functional requirements
 
@@ -105,6 +105,7 @@ and the observable result that confirms it works. Link any associated
   - Jump and **Descend in Fly Mode** (default **Left Ctrl**) move it along its own up and down directions. Upside down, descending climbs. The speed is fixed at 20% more than ascending in hover mode, about 2.2 blocks a second. The boost, rockets and forward speed don't change it. Holding both cancels out.
   - **Boost in Fly Mode** (default **Left Shift**) speeds it up while the stamina lasts.
 - The ghast, its riders, equipment and deck chests tilt together, and the pilot's view tilts with them. Switching to hover returns the ghast to level in one second by a smooth quaternion turn, with normal controls at once.
+- The four ropes of a boat or animal hanging from the ghast stay tied to its lower corners, however it is turned, and pull from its turned body.
 - Boosting is the only thing that uses stamina.
   - Full stamina lasts 6 seconds and refills in a minute whenever the ghast isn't boosting. Its level is saved with the ghast.
   - When it runs out, the boost ends and fly mode stays on. Boosting again takes 10% stamina and a new press of the key.

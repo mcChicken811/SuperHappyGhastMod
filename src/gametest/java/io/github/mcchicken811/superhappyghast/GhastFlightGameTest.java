@@ -16,10 +16,12 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -294,6 +296,27 @@ public class GhastFlightGameTest {
             test.assertTrue(GhastShields.mounts(ghast).get(leftMiddle).getDamageValue() > 0, "The shield should wear");
             test.succeed();
         });
+    }
+
+    @GameTest
+    public void ropesPullTowardTheTiltedBody(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = rider(test, ghast);
+        Boat boat = test.spawn(EntityTypes.OAK_BOAT, 3, 1, 3);
+        boat.setLeashedTo(ghast, true);
+        Leashable.LeashData leash = boat.getLeashData();
+        if (leash == null) {
+            throw test.assertionException("The boat wasn't tied");
+        }
+        // Ropes are slack up to 6 blocks. From here that covers a level ghast's corners, but not those rolled to its top.
+        double centre = ghast.getY() + GhastFrame.centreHeight(ghast);
+        boat.snapTo(ghast.getX(), centre - 5.5 - boat.getBbHeight() / 2.0, ghast.getZ(), 0.0F, 0.0F);
+        test.assertFalse(boat.checkElasticInteractions(ghast, leash), "A level ghast's ropes should be slack");
+        GhastFlight.request(pilot, fly(ROLLED, false));
+        GhastFlight.tick(ghast);
+        test.assertTrue(boat.checkElasticInteractions(ghast, leash), "The upper ropes of a rolled ghast should pull");
+        boat.discard();
+        test.succeed();
     }
 
     @GameTest
