@@ -249,7 +249,8 @@ public final class GhastDeckClient {
                 poseStack.translate(-0.5F, 0.0F, -0.5F);
                 block.model.submit(poseStack, collector, lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
                 if (!block.crackedParts.isEmpty()) {
-                    collector.submitBreakingBlockModel(poseStack, block.crackedParts, block.crack, false);
+                    // Strictly after the block, which Sodium would otherwise draw over them.
+                    collector.order(1).submitBreakingBlockModel(poseStack, block.crackedParts, block.crack, false);
                 }
                 if (block.entity != null) {
                     block.entity.breakProgress = block.crack < 0 ? null

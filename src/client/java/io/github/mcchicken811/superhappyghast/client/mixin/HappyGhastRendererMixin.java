@@ -8,6 +8,7 @@ import io.github.mcchicken811.superhappyghast.client.GhastFormTextures;
 import io.github.mcchicken811.superhappyghast.client.GhastRocketsClient;
 import io.github.mcchicken811.superhappyghast.client.GhastShieldsClient;
 import io.github.mcchicken811.superhappyghast.client.HappyGhastShootingFace;
+import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
@@ -50,14 +51,16 @@ abstract class HappyGhastRendererMixin {
         state.bodyRot += GhastFeeding.spinDegrees(ghast, partialTicks);
     }
 
-    // A tilted body's corners reach past its upright hitbox.
+    // A tilted body's corners reach past its upright hitbox, and deck blocks stand on top of it.
     @Inject(method = "getBoundingBoxForCulling(Lnet/minecraft/world/entity/animal/happyghast/HappyGhast;F)"
             + "Lnet/minecraft/world/phys/AABB;", at = @At("RETURN"), cancellable = true)
-    private void superhappyghast$keepTiltedCornersVisible(HappyGhast ghast, float partialTicks,
+    private void superhappyghast$keepWholeGhastVisible(HappyGhast ghast, float partialTicks,
             CallbackInfoReturnable<AABB> cir) {
-        if (GhastFlight.attitude(ghast).active()) {
-            cir.setReturnValue(cir.getReturnValue().inflate(ghast.getBbWidth() / 2.0));
+        AABB box = cir.getReturnValue();
+        if (!GhastDeck.deck(ghast).fixtures().isEmpty()) {
+            box = box.expandTowards(0.0, 1.0, 0.0);
         }
+        cir.setReturnValue(GhastFlight.attitude(ghast).active() ? box.inflate(ghast.getBbWidth() / 2.0) : box);
     }
 
     @Inject(method = "getTextureLocation(Lnet/minecraft/client/renderer/entity/state/HappyGhastRenderState;)"

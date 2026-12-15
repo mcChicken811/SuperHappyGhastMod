@@ -229,6 +229,11 @@ public class GhastDeckClientGameTest implements FabricClientGameTest {
         context.getInput().lookAt(90.0F, 35.0F);
         context.waitTicks(10);
         context.takeScreenshot(TestScreenshotOptions.of("deck_decorations_side"));
+        // Standing on top and looking slightly up, only the blocks are in view. The ghast must still be drawn for them.
+        standAt(context, server, new Vec3(0.0, DeckSpot.TOP, 0.0), 0.0F);
+        context.getInput().lookAt(0.0F, -12.0F);
+        context.waitTicks(10);
+        context.takeScreenshot(TestScreenshotOptions.of("deck_from_top"));
     }
 
     // The same ghast in the dark, without and then with lights on its deck.

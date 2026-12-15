@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 08:40:39 UTC
+**Last modified** 2026-12-15 08:56:56 UTC
 
 # Codebase setup
 
@@ -59,6 +59,7 @@ Git ignores `.vscode/` and `run/`. Each checkout has its own editor settings, la
 | `./gradlew runGameTest` | Run Fabric server game tests in an isolated test world. These also run during `build`. |
 | `./gradlew -PclientGameTests runClientGameTest` | Launch the graphical client tests in temporary worlds, with real key presses and screenshots. Requires a graphical session. |
 | `./gradlew -PgameTests=shields runGameTest` | Run only some game test sections, on the server or, with `-PclientGameTests runClientGameTest`, the client. See [Run selected game tests](#run-selected-game-tests). |
+| `./gradlew -PcompatMods=sodium,iris runClient` | Run with other mods loaded. See [Test with other mods](#test-with-other-mods). |
 | `./gradlew javadoc` | Generate the combined `main` and `client` API reference at `build/docs/javadoc/index.html`. Test and game sources are excluded. |
 | `open build/docs/uml/index.html` | View [UMLDoclet diagrams](#generate-and-view-umldoclet-documentation) on macOS after generating the site. |
 | `./gradlew clean build` | Rebuild from scratch, run checks and package the mod, sources and Javadoc in `build/libs/`. |
@@ -120,6 +121,23 @@ How it works and what to expect:
 - **The extra vanilla test.** Every server run also includes one built-in `minecraft:` test, so `-PgameTests=seats` reports 5 tests for the 4 seat tests.
 - **Screenshots.** Fabric empties `build/run/clientGameTest/screenshots/` at the start of each client run, so a filtered run leaves only that section's screenshots.
 - **`build`.** `./gradlew build` honours `-PgameTests` too. Run it without the property before committing, so the whole server suite runs.
+
+## Test with other mods
+
+Run `./scripts/install-compat-mods.sh` once. It downloads pinned mods and shader packs into `.gradle/compat/` and checks their checksums. Then load them into any run with `-PcompatMods`:
+
+```sh
+./gradlew -PcompatMods=lithium,krypton runGameTest
+./gradlew -PclientGameTests -PcompatMods=sodium,iris -PshaderPack=complementary -PgameTests=deck runClientGameTest
+./gradlew -PcompatMods=sodium,iris runClient
+```
+
+- `-PcompatMods` takes names from `.gradle/compat/mods/` without `.jar`, or `all`. Some need others: `iris` and `sodium-extra` need `sodium`, and `moreculling` needs `cloth-config`.
+- `-PshaderPack` turns on a pack from `.gradle/compat/shaderpacks/` in the client game tests. It needs `iris`.
+- **Look at the screenshots** in `build/run/clientGameTest/screenshots/`. Rendering problems rarely fail a test.
+- To test a new version, change its line in the script and delete the old file.
+
+The [compatibility report](research/mod-compatibility-2026-12-15.md) lists what was tested and fixed. Mixins into other mods go in the `client.compat` package and [their own config](../src/client/resources/superhappyghast.compat.mixins.json), which does nothing when the mod is missing.
 
 ## Hotswap code changes
 

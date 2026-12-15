@@ -102,6 +102,47 @@ tasks.matching { it.name == 'runGameTest' }.configureEach { JavaExec task ->
     }
 }
 
+// Load other mods into any run, to test compatibility: -PcompatMods=sodium,iris or -PcompatMods=all, after
+// scripts/install-compat-mods.sh. -PshaderPack=complementary also turns a shader pack on in the client game tests.
+def compatDir = layout.projectDirectory.dir('.gradle/compat').asFile
+def compatMods = providers.gradleProperty('compatMods').orElse('')
+def shaderPack = providers.gradleProperty('shaderPack').orElse('')
+tasks.matching { it.name in ['runClient', 'runServer', 'runGameTest', 'runClientGameTest'] }.configureEach { JavaExec task ->
+    task.inputs.property('compatMods', compatMods)
+    task.inputs.property('shaderPack', shaderPack)
+    def names = compatMods.get().split(',')*.trim().findAll { it }
+    def available = (new File(compatDir, 'mods').list() ?: []).findAll { it.endsWith('.jar') }*.replace('.jar', '').sort()
+    if (names == ['all']) {
+        names = available
+    }
+    def unknown = names - available
+    if (unknown) {
+        throw new GradleException("Compatibility mods not found: ${unknown}. Run scripts/install-compat-mods.sh. "
+                + "Available: ${available}")
+    }
+    if (names) {
+        task.systemProperty('fabric.addMods', names.collect { new File(compatDir, "mods/${it}.jar").path }.join(File.pathSeparator))
+    }
+    if (task.name == 'runClientGameTest') {
+        def pack = shaderPack.get()
+        def gameDir = layout.buildDirectory.dir('run/clientGameTest').get().asFile
+        def packFile = new File(compatDir, "shaderpacks/${pack}.zip")
+        task.doFirst {
+            // Iris reads its choice of shader pack from here.
+            def config = new File(gameDir, 'config/iris.properties')
+            if (pack) {
+                def target = new File(gameDir, "shaderpacks/${pack}.zip")
+                target.parentFile.mkdirs()
+                target.bytes = packFile.bytes
+                config.parentFile.mkdirs()
+                config.text = "enableShaders=true\nshaderPack=${pack}.zip\n"
+            } else {
+                config.delete()
+            }
+        }
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"

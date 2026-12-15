@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 08:40:39 UTC
+**Last modified** 2026-12-15 08:56:56 UTC
 
 # Development journal
 
@@ -8,6 +8,18 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 08:56:56 UTC — Test with other mods, and mining cracks with Sodium
+
+- **Request.** The owner asked for compatibility with well-used Fabric mods such as Sodium, Iris and Lithium, with a commit for each fix. Wrote the [compatibility report](research/mod-compatibility-2026-12-15.md).
+- **Change.** `scripts/install-compat-mods.sh` downloads pinned mods into `.gradle/compat/`, inside the project. `-PcompatMods` loads them into any run, and `-PshaderPack` picks a shader pack for the client tests. See [Test with other mods](code-base-setup.md#test-with-other-mods).
+- **Bugs fixed.**
+  - With Sodium, a deck block showed no cracks while it was mined. They are now drawn in a later pass.
+  - Without any mods, deck blocks could vanish when the ghast's body was off screen. The box that decides whether to draw the ghast now includes them.
+- **Checks.**
+  - All 70 server game tests passed with Lithium, FerriteCore and Krypton, and with Lithium and C2ME.
+  - All twelve client game tests passed with ten mods, before the fixes. The deck test passed again after them, and its screenshots show the cracks with Sodium. A new screenshot from the top of the ghast shows the blocks vanishing without the second fix and staying with it.
+- **Lesson.** Every test passed while the cracks were missing. Compare the screenshots too.
 
 ## 2026-12-15 08:40:39 UTC — Small decorations between the deck's blocks
 
