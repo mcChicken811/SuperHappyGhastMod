@@ -1,6 +1,6 @@
 **Created** 2026-12-15 03:32:46 UTC
 
-**Last modified** 2026-12-15 04:24:46 UTC
+**Last modified** 2026-12-15 04:42:31 UTC
 
 # Hover and fly modes: flying a Happy Ghast like a spaceship
 
@@ -22,6 +22,8 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 | --- | --- | --- |
 | Modes | Hover has the normal controls, fly the spaceship controls. X toggles them, rebindable. | Owner |
 | Steering | A cursor dragged off centre turns the ghast, drawn as a circle with a thin line to the centre | Owner |
+| Cursor damping | The cursor follows the mouse as if on a spring, like No Man's Sky's ([research](no-mans-sky-mouse-flight-2026-12-15.md)) | Owner |
+| Damping strength | Soft for small gaps and firm for large ones, without overshoot. The game's own values aren't public. | **My choice** |
 | Speed | Slow cruise by default. W and S fly forward and backward, and Shift boosts. | Owner |
 | A and D | Roll left and right, as [No Man's Sky's PC controls](https://www.shacknews.com/article/106408/pc-keyboard-controls-and-key-bindings---no-mans-sky-next) do | Owner, from the game's controls |
 | Back to hover | A smooth quaternion turn back to upright | Owner |
@@ -54,7 +56,7 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 ## How it works
 
 - **`FlightModel`** is the flight model, in plain Java. It turns the attitude about the body's own axes and eases the velocity toward the wanted speed along the face.
-- **`FlightCursor`** holds the cursor and turns its offset into pitch and yaw input.
+- **`FlightCursor`** holds the cursor and the target the mouse drags, and moves the cursor toward the target every frame. It turns the cursor's offset into pitch and yaw input.
 - **`FlightStamina`** stores a level and the time it was measured. The refill is worked out from the time passed, so only boosting needs updates. It is saved in the `STAMINA` attachment.
 - **`FlightAttitude`** is each side's attitude for one ghast, held by `HappyGhastMixin`. After fly mode it keeps the tilt relative to the yaw and slerps that tilt to level over 20 ticks, so hover controls work at once.
 - **`GhastFlight`** runs the server. It accepts `FlyPayload` from the front rider of a harnessed adult ghast and syncs the attitude in the `ATTITUDE` attachment. It drains stamina on each tick the pilot's client reports a boost. Fly mode ends when the pilot leaves, or after 20 ticks without word from the client.
@@ -72,7 +74,7 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 
 ## Verification
 
-- **JUnit** (16 tests) covers turn directions, a full loop through upside down, speeds, the return to level, the boost's drain and refill, the cursor, and the direction it points in.
+- **JUnit** (20 tests) covers turn directions, a full loop through upside down, speeds, the return to level, the boost's drain and refill, the cursor's damping and limits, and the direction it points in.
 - **Server game tests** (`GhastFlightGameTest`, 11 tests) cover:
   - the seat, mouth and frame on a rolled ghast, and levelling out;
   - who can switch modes, and broken requests;
@@ -105,4 +107,4 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 - Where the cursor covers a nearby block that the mouth can't reach in a straight line, the shot hits whatever is in between, as in hover mode.
 - Only blocks count as a target. A shot at a mob against the sky goes straight ahead, as hover mode also ignores mobs.
 - The stamina bar shows only in fly mode, and gives way to the charge bar during a shot.
-- Speeds and stamina have not been balanced in survival play.
+- Speeds, stamina and cursor damping have not been tuned by play testing.

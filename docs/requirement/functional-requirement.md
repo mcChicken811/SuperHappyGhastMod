@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 04:24:46 UTC
+**Last modified** 2026-12-15 04:42:31 UTC
 
 # Functional requirements
 
@@ -99,6 +99,7 @@ and the observable result that confirms it works. Link any associated
 - **Hover mode** has the normal controls: steer by looking, ascend, and descend ([FR-6](#fr-6--descend-and-leave-keys)).
 - **Fly mode** flies the ghast like a spaceship. Ascending and descending stop working.
   - The mouse drags a cursor away from the screen's centre, and the ghast keeps turning toward it. The cursor is a circle joined to the centre by a thin line, in place of the crosshair.
+  - The cursor follows the mouse with some damping: smoothly for small corrections, quickly for large movements, and never past where it was dragged. It feels the same at any frame rate.
   - With no keys held the ghast flies slowly forward. The forward and back keys fly it forward and backward.
   - The left and right keys roll it. It can turn all the way round in every axis.
   - **Boost in Fly Mode** (default **Left Shift**) speeds it up while the stamina lasts.

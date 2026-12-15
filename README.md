@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 04:24:46 UTC
+**Last modified** 2026-12-15 04:47:14 UTC
 
 # SuperHappyGhastMod
 
@@ -10,7 +10,7 @@ Hold **Space** to rise and **Left Shift** to sink. Press **Z** to leave the ghas
 
 Press **X** to switch between **hover mode**, with the controls above, and **fly mode**, which flies the ghast like a spaceship:
 
-- Drag the circle away from the centre with the mouse, and the ghast keeps turning toward it. It can loop and roll all the way over.
+- Drag the circle away from the centre with the mouse, and the ghast keeps turning toward it. The circle follows your mouse smoothly, so small corrections are precise. The ghast can loop and roll all the way over.
 - **W** and **S** fly forward and backward, and **A** and **D** roll.
 - **Left Shift** boosts. The blue bar is the ghast's stamina: only boosting uses it, it lasts about 6 seconds, and it refills in a minute.
 - You can still shoot with **V** and raise shields with **B**. Shots fly to whatever block is under the circle, or straight ahead if there is none. You can't use items or open the inventory, because the mouse is steering.

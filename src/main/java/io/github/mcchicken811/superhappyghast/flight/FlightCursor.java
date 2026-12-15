@@ -5,6 +5,10 @@ import org.joml.Vector3d;
 /**
  * The flight crosshair: a point the mouse drags away from the screen's centre. It stays where it is left, and the ghast
  * keeps turning toward it, faster the further out it sits. Shots aim through it.
+ *
+ * <p>The mouse doesn't move the cursor directly. It moves a target, and the cursor follows as if on a spring, softly
+ * when the target is close and quickly when it is far. Small corrections come out smooth and precise, hand tremor is
+ * mostly lost, and large flicks still arrive promptly. Steering, aiming and drawing all use the cursor, not the target.
  */
 public final class FlightCursor {
     /** Degrees a normal mouse movement would turn the view to drag the cursor from the centre to its limit. */
@@ -16,6 +20,20 @@ public final class FlightCursor {
     /** Offsets below this share of the limit don't turn the ghast, so it can fly straight. */
     public static final double DEAD_ZONE = 0.08;
 
+    /** How fast the cursor closes a small gap, per second. 10 covers about two thirds in a tenth of a second. */
+    public static final double SOFT_FOLLOW = 10.0;
+
+    /** How fast it closes a gap of {@link #FIRM_GAP} or more, per second. Lower either value for a heavier cursor. */
+    public static final double FIRM_FOLLOW = 28.0;
+
+    /** Gap, as a share of the limit, from which the cursor follows at its fastest. */
+    public static final double FIRM_GAP = 0.6;
+
+    // Longest step, in seconds, to follow at one strength, so the path is the same at any frame rate.
+    private static final double MAX_STEP = 1.0 / 240.0;
+
+    private double targetX;
+    private double targetY;
     private double x;
     private double y;
 
@@ -23,23 +41,42 @@ public final class FlightCursor {
     public FlightCursor() {}
 
     /**
-     * Drags the cursor, keeping it inside its circular limit.
+     * Drags the cursor's target, keeping it inside the cursor's circular limit. The cursor follows in {@link #follow}.
      *
      * @param yawDegrees how far right the same mouse movement would turn the view
      * @param pitchDegrees how far down it would turn the view
      */
     public void drag(double yawDegrees, double pitchDegrees) {
-        x += yawDegrees / REACH_DEGREES;
-        y += pitchDegrees / REACH_DEGREES;
-        double length = Math.hypot(x, y);
+        targetX += yawDegrees / REACH_DEGREES;
+        targetY += pitchDegrees / REACH_DEGREES;
+        double length = Math.hypot(targetX, targetY);
         if (length > 1.0) {
-            x /= length;
-            y /= length;
+            targetX /= length;
+            targetY /= length;
         }
     }
 
-    /** Puts the cursor back in the centre. */
+    /**
+     * Moves the cursor toward its target. Call it every frame. It never overshoots.
+     *
+     * @param seconds the time since the last call
+     */
+    public void follow(double seconds) {
+        for (double left = seconds; left > 0.0; left -= MAX_STEP) {
+            double gapX = targetX - x;
+            double gapY = targetY - y;
+            double firmness = Math.min(1.0, Math.hypot(gapX, gapY) / FIRM_GAP);
+            double follow = SOFT_FOLLOW + (FIRM_FOLLOW - SOFT_FOLLOW) * firmness;
+            double share = 1.0 - Math.exp(-follow * Math.min(left, MAX_STEP));
+            x += gapX * share;
+            y += gapY * share;
+        }
+    }
+
+    /** Puts the cursor and its target back in the centre. */
     public void centre() {
+        targetX = 0.0;
+        targetY = 0.0;
         x = 0.0;
         y = 0.0;
     }

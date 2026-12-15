@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 04:24:46 UTC
+**Last modified** 2026-12-15 04:42:31 UTC
 
 # Codebase setup
 
@@ -247,7 +247,7 @@ The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappygha
 ## Verify hover and fly modes
 
 1. Pilot a harnessed Happy Ghast high above the ground and press **X**. The crosshair becomes a circle, the charge bar becomes the stamina bar, and the ghast drifts forward.
-2. Drag the mouse. The circle moves, with a thin line back to the centre, and the ghast keeps turning toward it. Fly a full loop.
+2. Drag the mouse. The circle follows with slight damping, with a thin line back to the centre, and the ghast keeps turning toward it. Small corrections should feel smooth, and quick flicks should arrive without a noticeable delay. Fly a full loop.
 3. Use **W** and **S** for speed, and **A** and **D** to roll. The stamina bar stays full.
 4. Hold **Left Shift**. The ghast speeds up and the stamina drains. When it runs out the ghast slows down but stays in fly mode. Let go, wait for a little to refill, and boost again.
 5. Charge and release **V** while boosting. The charge bar shows, and the shot flies ahead of you. Drag the circle over a block away from the screen's centre and fire, in first person and from behind (F5): the shot hits that block. With only sky under the circle, it goes straight ahead. Hold **B** with shields mounted: they rise, and block arrows from the sides they are on even when you are rolled over.

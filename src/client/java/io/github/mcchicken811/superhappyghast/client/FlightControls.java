@@ -54,6 +54,8 @@ public final class FlightControls {
     private static final double NORMAL_FLYING_SPEED = 0.05;
     // Vanilla turns the view this many degrees per unit of scaled mouse movement.
     private static final double DEGREES_PER_MOUSE_UNIT = 0.15;
+    // Longest frame, in seconds, for the cursor to catch up on, so it doesn't jump after a stall.
+    private static final double MAX_FRAME = 0.1;
     // Ticks without the server confirming fly mode before going back to hovering. Short gaps are normal after
     // switching twice quickly, or when the connection stalls.
     private static final int CONFIRM_TICKS = 60;
@@ -68,6 +70,7 @@ public final class FlightControls {
     private static final FlightCursor CURSOR = new FlightCursor();
 
     // Client thread only.
+    private static long lastFrame = System.nanoTime();
     private static @Nullable Flight flight;
     // The ghast this client last piloted, whose attitude follows the local flight rather than the server.
     private static @Nullable HappyGhast piloted;
@@ -143,6 +146,16 @@ public final class FlightControls {
         }
         CURSOR.drag(x * DEGREES_PER_MOUSE_UNIT, y * DEGREES_PER_MOUSE_UNIT);
         return true;
+    }
+
+    /** Moves the cursor toward where the mouse has dragged it. Called every frame, after the mouse is read. */
+    public static void followMouse() {
+        long now = System.nanoTime();
+        double seconds = (now - lastFrame) / 1.0E9;
+        lastFrame = now;
+        if (flight != null) {
+            CURSOR.follow(Math.min(seconds, MAX_FRAME));
+        }
     }
 
     /**

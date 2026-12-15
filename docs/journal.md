@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 04:24:46 UTC
+**Last modified** 2026-12-15 04:42:31 UTC
 
 # Development journal
 
@@ -8,6 +8,17 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 04:42:31 UTC — Damped flight cursor
+
+- **Request.** The owner asked for research into how No Man's Sky damps dragging its flight cursor, and for the same or similar in fly mode, for a more precise feel. Wrote the [research report](research/no-mans-sky-mouse-flight-2026-12-15.md) and updated [FR-10](requirement/functional-requirement.md#fr-10--hover-and-fly-modes).
+- **Finding.** Decoded setting names show a mouse smoothing mode called `Sprung`, with spring strengths that depend on the gap between mouse and crosshair. The values and formula are not public.
+- **Change.** The mouse now drags a hidden target in `FlightCursor`, and the circle follows it every frame, softly over small gaps and quickly over large ones. Steering and aim use the circle. The strengths are my choice.
+- **Not added.** The game also has a response curve for turning, which is a separate change to how the ghast turns. The report suggests it as the next step if turning near the centre feels too sharp.
+- **Checks.**
+  - The full offline build passed with 53 server game tests, JUnit (4 new), NullAway and DocLint.
+  - All nine client game tests passed, and shots still land under the circle.
+- **Open.** The feel needs a play test. `SOFT_FOLLOW` and `FIRM_FOLLOW` in `FlightCursor` adjust it.
 
 ## 2026-12-15 04:24:46 UTC — Fly mode shots aim through the cursor
 

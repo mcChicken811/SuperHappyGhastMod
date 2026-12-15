@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 04:30:23 UTC
+**Last modified** 2026-12-15 04:42:31 UTC
 
 # Fabric startup and fireballs
 
@@ -42,7 +42,7 @@ Only the game client applies the [client mixin config](../../src/client/resource
 - `LocalPlayerMixin` lets the crosshair aim at deck fixtures above the ghast's hitbox.
 - `HappyGhastFlightMixin` flies the ghast this client's player pilots in fly mode.
 - `CameraMixin` and `LivingEntityRendererMixin` tilt the pilot's view, the ghast and its riders. `CameraMixin` also records where the pilot's eyes are, for aiming in third person.
-- `MinecraftMixin` and `MouseHandlerMixin` block item use in fly mode and send the mouse to the flight cursor.
+- `MinecraftMixin` and `MouseHandlerMixin` block item use in fly mode and send the mouse to the flight cursor. `MouseHandlerMixin` also moves the cursor toward its target every frame.
 
 ## Firing a shot
 
