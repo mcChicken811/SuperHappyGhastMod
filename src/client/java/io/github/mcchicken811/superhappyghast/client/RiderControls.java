@@ -73,7 +73,7 @@ public final class RiderControls {
             while (LEAVE.consumeClick()) {
                 pressed = true;
             }
-            if (pressed && ridesOnSupportingServer(client)) {
+            if (pressed && ridesOnSupportingServer(client) && !FlightControls.leaveWhenStill(client)) {
                 ClientPlayNetworking.send(LeaveGhastPayload.INSTANCE);
             }
             boolean raise = holdsShields(client);

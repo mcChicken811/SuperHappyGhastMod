@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 04:42:31 UTC
+**Last modified** 2026-12-15 04:55:35 UTC
 
 # Development journal
 
@@ -8,6 +8,17 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 04:50:56 UTC — Level out and stop before the pilot gets off
+
+- **Request.** The owner asked that a pilot leaving in fly mode first waits for the ghast to return to hovering, with no tilt or speed, so they don't fall off. Updated [FR-10](requirement/functional-requirement.md#fr-10--hover-and-fly-modes) and the [design report](research/ghast-flight-modes-design-2026-12-15.md).
+- **Change.** The leave key in fly mode, or while levelling out, switches to hover mode and brakes. The client sends the leave request once the ghast is upright and still. Leaving in hover mode is still immediate.
+- **My choices.** X calls off leaving. After 3 seconds the pilot gets off regardless.
+- **Passengers.** They still leave at once and drop in fly mode. The owner confirmed this is intended.
+- **Checks.**
+  - The full offline build passed with 53 server game tests, JUnit, NullAway and DocLint.
+  - All nine client game tests passed. The flight test now leaves a fast, rolled ghast with W held, and checks that the player still stands on it two seconds later.
+- **Open.** The wait is untested over a real network connection, like the rest of multiplayer.
 
 ## 2026-12-15 04:42:31 UTC — Damped flight cursor
 

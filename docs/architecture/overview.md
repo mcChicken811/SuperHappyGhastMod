@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 04:42:31 UTC
+**Last modified** 2026-12-15 04:50:56 UTC
 
 # Fabric startup and fireballs
 
@@ -101,7 +101,7 @@ The `armor` package and its [design report](../research/ghast-armor-design-2026-
 The [design report](../research/rider-controls-design-2026-12-15.md) explains why sneak is withheld on the client rather than ignored on the server.
 
 - `client.RiderControls` registers **Descend** and **Leave** under the `RIDING_HAPPY_GHAST` key context. The context is active in game while riding a Happy Ghast on a server that advertises `leave_ghast`, and it conflicts only with itself.
-- Pressing Leave sends `LeaveGhastPayload`. The server dismounts the sender if they ride a Happy Ghast.
+- Pressing Leave sends `LeaveGhastPayload`, after `FlightControls` has levelled and stopped the ghast if its pilot was in [fly mode](#hover-and-fly-modes). The server dismounts the sender if they ride a Happy Ghast.
 - `KeyboardInputMixin` clears the sneak flag in that context, so the server never dismounts the rider for sneaking. Unmodded clients and vanilla servers keep vanilla behaviour.
 - `HappyGhastDescendMixin` subtracts vanilla's jump lift from `getRiddenInput` for this client's pilot. The pilot's client moves the ghast, so descending needs no packet.
 

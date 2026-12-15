@@ -9,7 +9,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Flies the ghast this client's player flies on, in place of vanilla's steering and movement. */
+/**
+ * Flies the ghast this client's player pilots in fly mode, in place of vanilla's steering and movement, and stops it
+ * before they get off.
+ */
 @Mixin(HappyGhast.class)
 abstract class HappyGhastFlightMixin {
     @Inject(method = "tickRidden", at = @At("HEAD"), cancellable = true)
@@ -26,6 +29,9 @@ abstract class HappyGhastFlightMixin {
         HappyGhast ghast = (HappyGhast) (Object) this;
         if (FlightControls.flies(ghast)) {
             FlightControls.move(ghast);
+            ci.cancel();
+        } else if (FlightControls.isLeaving(ghast)) {
+            FlightControls.brake(ghast);
             ci.cancel();
         }
     }

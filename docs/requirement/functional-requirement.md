@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 04:42:31 UTC
+**Last modified** 2026-12-15 04:55:35 UTC
 
 # Functional requirements
 
@@ -54,7 +54,7 @@ and the observable result that confirms it works. Link any associated
 
 ### FR-6 — Descend and leave keys
 
-- While riding a Happy Ghast on a server with the mod, sneaking no longer dismounts. Any rider leaves by pressing **Leave Happy Ghast** (default **Z**). Riders of other vehicles are unaffected.
+- While riding a Happy Ghast on a server with the mod, sneaking no longer dismounts. Any rider leaves by pressing **Leave Happy Ghast** (default **Z**). A pilot in fly mode gets off once the ghast has levelled out and stopped ([FR-10](#fr-10--hover-and-fly-modes)). Riders of other vehicles are unaffected.
 - On boarding, the prompt above the hotbar reads "Press <key> to leave Happy Ghast" and names the current leave key.
 - In hover mode ([FR-10](#fr-10--hover-and-fly-modes)), the pilot holds **Descend Happy Ghast** (default **Left Shift**) to descend. It mirrors holding Jump to ascend: the same vertical input, downward. Holding both cancels out.
 - Both keys are under **Controls → Key Binds → Movement**. Shift is not flagged as a conflict with Sneak.
@@ -115,7 +115,12 @@ and the observable result that confirms it works. Link any associated
   - The pilot can't open the inventory, or use, drop or switch items. Passengers can.
 - Opening chat or another screen keeps fly mode on, flying slowly straight ahead.
 - Nobody can stand on a ghast in fly mode. It still collides with blocks.
-- The ghast hovers again when the pilot leaves the front seat.
+- When the pilot presses the leave key in fly mode, or while the ghast is still levelling out, it first goes back to hover mode, levels out and stops. Only then does the pilot get off, standing on top of it.
+  - This takes just over a second. Movement keys do nothing meanwhile, and the mode key calls it off and returns to fly mode.
+  - If the ghast can't come to rest, the pilot gets off after 3 seconds anyway.
+  - Pilots in hover mode leave at once.
+  - Passengers always leave at once. In fly mode they drop off the ghast, which is intended.
+- The ghast also hovers again if the pilot leaves the front seat in any other way.
 - Both keys are under **Controls → Key Binds → Movement**. Shift is not flagged as a conflict.
 
 See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), the [deck](../research/ghast-deck-design-2026-12-15.md), the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

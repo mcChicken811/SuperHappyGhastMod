@@ -172,11 +172,50 @@ public class GhastFlightClientGameTest implements FabricClientGameTest {
             input.releaseKey(InputConstants.KEY_LSHIFT);
             input.releaseKey(InputConstants.KEY_W);
 
-            // Z leaves from fly mode, and the ghast hovers again.
+            // Z from a fast, rolled ghast first levels it out and stops it. X calls that off.
+            input.holdKey(InputConstants.KEY_W);
+            input.holdKey(InputConstants.KEY_D);
+            context.waitTicks(20);
+            input.releaseKey(InputConstants.KEY_D);
             input.pressKey(InputConstants.KEY_Z);
-            context.waitFor(client -> client.player != null && client.player.getVehicle() == null);
-            context.waitTicks(3);
-            check(!inFlyMode(context), "Leaving should end fly mode");
+            context.waitTicks(5);
+            check(context.computeOnClient(client -> !FlightControls.inFlyMode() && ghast(client).isAlive()),
+                    "Z should switch to hover mode with the pilot still aboard");
+            input.pressKey(InputConstants.KEY_X);
+            context.waitTicks(40);
+            check(inFlyMode(context) && speed(context) > 0.4, "X should call off leaving and fly on");
+
+            // Left alone, the pilot gets off once it is still, even with W held, and stays standing on the ghast.
+            input.holdKey(InputConstants.KEY_D);
+            context.waitTicks(20);
+            input.releaseKey(InputConstants.KEY_D);
+            HappyGhast left = context.computeOnClient(GhastFlightClientGameTest::ghast);
+            input.pressKey(InputConstants.KEY_Z);
+            int waited = 0;
+            double tilt = 180.0;
+            double lastSpeed = 1.0;
+            Vec3 lastPosition = context.computeOnClient(client -> left.position());
+            while (context.computeOnClient(client -> client.player != null && client.player.getVehicle() == left)) {
+                check(waited++ < 100, "The pilot never got off");
+                tilt = context.computeOnClient(client -> GhastFlight.attitude(left).active()
+                        ? degreesBetween(FlightAttitude.upright(left.yBodyRot), attitude(client)) : 0.0);
+                Vec3 position = context.computeOnClient(client -> left.position());
+                lastSpeed = position.distanceTo(lastPosition);
+                lastPosition = position;
+                context.waitTicks(1);
+            }
+            SuperHappyGhast.LOGGER.info("Fly test: got off after {} ticks at {} blocks per tick, tilted {} degrees",
+                    waited, lastSpeed, tilt);
+            check(waited >= FlightAttitude.RECOVERY_TICKS, "The pilot got off after only " + waited + " ticks");
+            check(tilt < 1.0 && lastSpeed < 0.05, "The pilot got off tilted " + tilt + " at speed " + lastSpeed);
+            input.releaseKey(InputConstants.KEY_W);
+            context.waitTicks(40);
+            double above = context.computeOnClient(client -> client.player == null ? -100.0
+                    : client.player.getY() - left.getBoundingBox().maxY);
+            check(Math.abs(above) < 0.1, "The player should stand on the ghast, but is " + above + " above its top");
+            context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+            context.waitTicks(2);
+            context.takeScreenshot(TestScreenshotOptions.of("fly_left_standing"));
         }
     }
 

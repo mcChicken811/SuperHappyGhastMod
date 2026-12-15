@@ -1,6 +1,6 @@
 **Created** 2026-12-15 03:32:46 UTC
 
-**Last modified** 2026-12-15 04:42:31 UTC
+**Last modified** 2026-12-15 04:55:35 UTC
 
 # Hover and fly modes: flying a Happy Ghast like a spaceship
 
@@ -33,7 +33,10 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 | Config | None. The file and both options were removed. | Owner |
 | Running out | The boost ends and fly mode stays on. Boosting again takes 10% stamina and a new press of the boost key. | **My choice** |
 | Stamina amounts | 6 seconds of boost, 60 seconds to refill | **My choice** |
-| Leaving | Z works in fly mode, which flee mode had blocked, because fly mode can stay on indefinitely. The ghast then hovers. | **My choice** |
+| Leaving | Z works in fly mode, which flee mode had blocked, because fly mode can stay on indefinitely | **My choice** |
+| Getting off | The ghast first goes back to hover mode, levels out and stops, so the pilot ends up standing on it instead of falling | Owner |
+| Passengers getting off | They leave at once and drop, even in fly mode. The flight doesn't stop for them. | Owner |
+| While waiting to get off | The ghast brakes from full boost in about the time it takes to level out. X calls it off, and after 3 seconds the pilot gets off regardless. | **My choice** |
 | Items and inventory | Still blocked in fly mode, because the mouse steers | **My choice**, carried over from flee mode |
 | Open screens | Opening chat keeps fly mode on. The ghast stops turning and cruises until the screen closes. | **My choice** |
 | Starting mode | Every ride starts in hover mode | **My choice** |
@@ -70,6 +73,7 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
   - `FlightAim` turns the cursor's place on screen into a direction from the pilot's eyes and sends it with the shot. In third person it first finds what the cursor covers from the camera, because the camera sits behind the eyes.
   - The server casts that ray from the pilot's tilted eyes, with the same 128-block search as a hover mode shot. It aims the mouth at the block it finds, or along the ghast's face.
 - **Shot speed.** In fly mode a shot also carries the ghast's speed, and more at an angle, so it keeps pace along the ghast's path. Fireballs start almost still and take about a second to outpace a boost, so without this the ghast could overtake its own shot and be hit from behind.
+- **Leaving.** The pilot's client moves the ghast, so it also does the waiting. `FlightControls` ends fly mode, slows the ghast by 18% a tick in place of vanilla's movement, and sends the leave request once the ghast is upright and slower than 0.02 blocks a tick. Vanilla then holds the empty ghast still while a player stands on it.
 - **Blocking.** The client drops presses of every blocked key, so they don't act after switching back. The server also refuses item use, attacks and the equipment screen from a pilot in fly mode.
 
 ## Verification
@@ -92,7 +96,7 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
   - the cursor turned the ghast and D rolled it on both sides;
   - chat kept fly mode on and the ghast straight;
   - running out of stamina slowed the ghast to thrust speed, with Shift still held;
-  - Z left the ghast and ended fly mode.
+  - Z on a fast, rolled ghast dismounted the pilot 23 ticks later, with no tilt and almost no speed, and two seconds later they still stood on top. X called it off.
 
   Screenshots show the cursor and line, both bars, the rolled horizon in all three views, and the ghast halfway back to level.
 - **Aiming client game test** (`GhastFlightAimClientGameTest`) projects the aimed block back through the game's own camera. It landed within 0.2% of half the screen's height from the circle's centre, in first person and from behind. A real shot passed 0.7 blocks from that point, 26° off the screen's centre. With only sky under the cursor, the shot followed the ghast's face.
@@ -100,6 +104,7 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 ## Limits
 
 - **Multiplayer is untested.** Nobody has yet seen another player's ghast in fly mode. Other clients smooth the attitude they receive, and that path has no automated test.
+- A pilot removed by anything other than the leave key, such as a command, gets off at once and can fall.
 - The hitbox stays an upright 4-block cube. A tilted ghast's corners and riders can pass into walls.
 - Passengers' eyes stay above their seat in the world, so on an upside-down ghast they look out from inside its body.
 - The camera rolls with the ghast, which may cause motion sickness. There is no option to turn that off.

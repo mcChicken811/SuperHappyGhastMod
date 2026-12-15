@@ -1,6 +1,7 @@
 package io.github.mcchicken811.superhappyghast.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.mcchicken811.superhappyghast.LeaveGhastPayload;
 import io.github.mcchicken811.superhappyghast.charge.ChargeIndicator;
 import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
 import io.github.mcchicken811.superhappyghast.flight.FlightCursor;
@@ -62,6 +63,14 @@ public final class FlightControls {
     // Ticks after a boost before trusting the server's stamina over this client's, so late updates have arrived.
     private static final int SETTLE_TICKS = 20;
 
+    // Share of its speed a ghast keeps each tick while its pilot waits to leave. From full boost it stops in about the
+    // time it takes to level out.
+    private static final double BRAKING = 0.82;
+    // Blocks per tick slow enough to step off.
+    private static final double STOPPED_SPEED = 0.02;
+    // Ticks to wait for the ghast to stop before leaving anyway, and then for the server to dismount the pilot.
+    private static final int LEAVE_TICKS = 60;
+
     private static final KeyMapping TOGGLE = new KeyMapping("key.superhappyghast.toggle_fly_mode",
             InputConstants.KEY_X, KeyMapping.Category.MOVEMENT);
     private static final KeyMapping BOOST = new KeyMapping("key.superhappyghast.fly_boost",
@@ -74,6 +83,11 @@ public final class FlightControls {
     private static @Nullable Flight flight;
     // The ghast this client last piloted, whose attitude follows the local flight rather than the server.
     private static @Nullable HappyGhast piloted;
+
+    // The ghast the pilot is waiting to leave, which is levelling out and stopping first.
+    private static @Nullable HappyGhast leaving;
+    private static int leavingTicks;
+    private static boolean leaveSent;
 
     private FlightControls() {}
 
@@ -101,6 +115,46 @@ public final class FlightControls {
      */
     public static boolean inFlyMode() {
         return flight != null;
+    }
+
+    /**
+     * Handles the leave key for a pilot in fly mode, or whose ghast is still levelling out after it. The ghast goes back
+     * to hovering and stops, and the pilot gets off once it is upright and still, so they end up standing on it.
+     *
+     * @param client the game client
+     * @return true if the pilot now waits to leave, false to leave at once
+     */
+    static boolean leaveWhenStill(Minecraft client) {
+        HappyGhast ghast = client.player != null && supported() ? GhastFlight.pilotedMount(client.player) : null;
+        if (ghast == null || (flight == null && !GhastFlight.attitude(ghast).active())) {
+            return false;
+        }
+        if (leaving == null) {
+            leaving = ghast;
+            leavingTicks = 0;
+            leaveSent = false;
+        }
+        return true;
+    }
+
+    /**
+     * Returns whether a ghast is stopping so its pilot can get off.
+     *
+     * @param ghast the ghast
+     * @return true while this client's player waits to leave it
+     */
+    public static boolean isLeaving(HappyGhast ghast) {
+        return leaving == ghast;
+    }
+
+    /**
+     * Slows a ghast for one tick, in place of vanilla's flying, while its pilot waits to leave.
+     *
+     * @param ghast the ghast
+     */
+    public static void brake(HappyGhast ghast) {
+        ghast.setDeltaMovement(ghast.getDeltaMovement().scale(BRAKING));
+        ghast.move(MoverType.SELF, ghast.getDeltaMovement());
     }
 
     /**
@@ -234,7 +288,7 @@ public final class FlightControls {
         if (current != null) {
             boolean confirmed = current.ghast.getAttached(GhastFlight.ATTITUDE) != null;
             current.unconfirmedTicks = confirmed ? 0 : current.unconfirmedTicks + 1;
-            if (pressed || ghast != current.ghast || current.unconfirmedTicks > CONFIRM_TICKS) {
+            if (pressed || leaving != null || ghast != current.ghast || current.unconfirmedTicks > CONFIRM_TICKS) {
                 FlightCamera.beginChange(client);
                 flight = null;
                 if (player != null && supported()) {
@@ -242,12 +296,35 @@ public final class FlightControls {
                 }
             }
         } else if (pressed && ghast != null && player != null) {
+            // Going back to fly mode also calls off leaving.
+            leaving = null;
             FlightCamera.beginChange(client);
             start(client, player, ghast);
         }
+        updateLeaving(ghast);
         if (ghast != null) {
             Flight now = flight;
             GhastFlight.attitude(ghast).pilot(true, now != null ? new Quaterniond(now.model.attitude()) : null);
+        }
+    }
+
+    private static void updateLeaving(@Nullable HappyGhast ghast) {
+        HappyGhast left = leaving;
+        if (left == null) {
+            return;
+        }
+        leavingTicks++;
+        if (ghast != left || (leaveSent && leavingTicks > LEAVE_TICKS)) {
+            leaving = null;
+        } else if (!leaveSent) {
+            boolean still = flight == null && !GhastFlight.attitude(left).active()
+                    && left.getDeltaMovement().length() < STOPPED_SPEED;
+            if (still || leavingTicks > LEAVE_TICKS) {
+                ClientPlayNetworking.send(LeaveGhastPayload.INSTANCE);
+                // Keep the ghast still until the server has taken the pilot off.
+                leaveSent = true;
+                leavingTicks = 0;
+            }
         }
     }
 

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 04:47:14 UTC
+**Last modified** 2026-12-15 04:55:35 UTC
 
 # SuperHappyGhastMod
 
@@ -15,7 +15,7 @@ Press **X** to switch between **hover mode**, with the controls above, and **fly
 - **Left Shift** boosts. The blue bar is the ghast's stamina: only boosting uses it, it lasts about 6 seconds, and it refills in a minute.
 - You can still shoot with **V** and raise shields with **B**. Shots fly to whatever block is under the circle, or straight ahead if there is none. You can't use items or open the inventory, because the mouse is steering.
 
-Press **X** again and the ghast levels out. Nobody can stand on a ghast in fly mode, so anyone on top falls through. Rebind **Switch Hover/Fly Mode** and **Boost in Fly Mode** under **Movement**.
+Press **X** again and the ghast levels out. Press **Z** to leave: the ghast levels out and stops first, so you get off standing on top of it. Passengers who press **Z** drop off right away. Nobody can stand on a ghast in fly mode, so anyone on top falls through. Rebind **Switch Hover/Fly Mode** and **Boost in Fly Mode** under **Movement**.
 
 ## More about your ghast
 
