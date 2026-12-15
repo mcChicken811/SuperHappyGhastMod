@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:19:26 UTC
 
-**Last modified** 2026-12-15 00:22:26 UTC
+**Last modified** 2026-12-15 00:36:51 UTC
 
 # SuperHappyGhastMod · Agent guide
 
@@ -12,7 +12,7 @@ Start with the rules and the latest journal entry before making changes.
 
 | Document | What it covers |
 | --- | --- |
-| [Project rules](project-rule.md) | Owner approval, documentation, commit, local-file and isolated-setup requirements. |
+| [Project rules](project-rule.md) | Owner approval, documentation, commit, design report, local-file and isolated-setup requirements. |
 | [Development journal](journal.md) | Recent changes, decisions, test results and known issues, newest first. |
 | [Functional requirements](requirement/functional-requirement.md) | What the mod must do and how to verify each behavior. |
 | [Performance requirements](requirement/performance-requirement.md) | Performance targets, test conditions and measurement methods. |

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 00:22:26 UTC
+**Last modified** 2026-12-15 00:36:51 UTC
 
 # Development journal
 
@@ -8,6 +8,12 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 00:36:51 UTC — Require a design report for each major design
+
+- Added Rule 9 to the [project rules](project-rule.md) at the owner's request, which gives the explicit consent Rule 1 requires. Each major design now gets a report in `docs/research/` named `<topic>-design-<YYYY-MM-DD>.md`, following Rule 6's format.
+- The rule's list of contents is drawn from the three existing design reports: [charged shot](research/charged-shot-design-2026-12-14.md), [forms](research/ghast-forms-design-2026-12-14.md) and [armour](research/ghast-armor-design-2026-12-15.md). They were not revised to match it.
+- Updated the agent guide's description of the rules. No code or build changes.
 
 ## 2026-12-15 00:22:26 UTC — Happy Ghast armour and equipment screen
 
