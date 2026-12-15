@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 00:48:54 UTC
+**Last modified** 2026-12-15 01:28:51 UTC
 
 # Fabric startup and fireballs
 
@@ -14,13 +14,13 @@ sequenceDiagram
     participant Net as Fabric Networking
     participant Keys as Key bindings
     Loader->>Shared: onInitialize()
-    Shared->>Shared: Register the fireball entity types and ghast attachments
+    Shared->>Shared: Register the fireball entity types and ghast attachments, including shields
     Shared->>Shared: Register item, block and entity use callbacks for feeding
-    Shared->>Net: Register shoot_fireball and leave_ghast (to server) and ghast_shot (to clients) payloads
+    Shared->>Net: Register shoot_fireball, leave_ghast and raise_shields (to server) and ghast_shot (to clients) payloads
     opt Game client only
         Loader->>Client: onInitializeClient()
         Client->>Client: Register projectile renderers
-        Client->>Keys: Register Shoot, Descend and Leave Happy Ghast keys and end tick listeners
+        Client->>Keys: Register Shoot, Descend, Leave and Raise Shields keys and end tick listeners
         Client->>Client: Replace the HUD info bar with the charge bar while piloting
         Client->>Net: Register the ghast_shot receiver
         Client->>Client: Register the shooting-face texture when the client starts
@@ -29,12 +29,13 @@ sequenceDiagram
 
 Both environments apply the [shared mixin config](../../src/main/resources/superhappyghast.mixins.json):
 
-- `HappyGhastMixin` adds the favourite-rider goal, the per-tick form update, armour wear and drops, and the equipment screen.
+- `HappyGhastMixin` adds the favourite-rider goal, the per-tick form and shield updates, armour wear and drops, shield drops and deflection, and the equipment screen.
+- `AbstractArrowAccessor` reads an arrow's base damage for shield wear.
 - `ServerPlayerMixin` opens that screen.
 
 Only the game client applies the [client mixin config](../../src/client/resources/superhappyghast.client.mixins.json):
 
-- `HappyGhastRendererMixin` sets the texture, the worn armour and the transformation turn.
+- `HappyGhastRendererMixin` sets the texture, the worn armour, the shields and the transformation turn.
 - `ClientPacketListenerMixin` opens the equipment screen from vanilla's mount screen packet and names the leave key in the boarding prompt.
 - `KeyboardInputMixin` withholds sneak from the server while riding a Happy Ghast.
 - `HappyGhastDescendMixin` lowers the pilot's ghast while the descend key is held.
@@ -99,3 +100,13 @@ The [design report](../research/rider-controls-design-2026-12-15.md) explains wh
 - Pressing Leave sends `LeaveGhastPayload`. The server dismounts the sender if they ride a Happy Ghast.
 - `KeyboardInputMixin` clears the sneak flag in that context, so the server never dismounts the rider for sneaking. Unmodded clients and vanilla servers keep vanilla behaviour.
 - `HappyGhastDescendMixin` subtracts vanilla's jump lift from `getRiddenInput` for this client's pilot. The pilot's client moves the ghast, so descending needs no packet.
+
+## Shields
+
+The `shield` package and its [design report](../research/ghast-shields-design-2026-12-15.md) cover the feature.
+
+- The `MOUNTS` attachment holds twelve shields, numbered by `ShieldSide`, saved and synced to every client. The `GUARD` attachment holds a `ShieldGuard`: raised, when it changed and the last deflection. It is synced but not saved.
+- `HappyGhastInventoryMenu` passes `ShieldMountContainer`, a live view of `MOUNTS`, as vanilla's mount container. Vanilla's shift-click logic then fills the shield slots.
+- The pilot's client sends `RaiseShieldsPayload` when the B key's state changes. `GhastShields.tick` lowers the shields when that pilot leaves the front seat.
+- `HappyGhastMixin.deflection` asks `GhastShields.deflection`. When a raised shield covers the projectile's side and third, it returns vanilla's `REVERSE`. On the server it also plays the block sound, wears the shield and starts the cooldown.
+- `GhastShieldsClient` resolves each shield with vanilla's `ItemModelResolver` and draws it from a render layer in body-model space. The raise and recoil come from `ShieldGuard` and game time.

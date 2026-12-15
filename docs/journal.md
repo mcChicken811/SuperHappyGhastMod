@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 00:52:48 UTC
+**Last modified** 2026-12-15 01:28:51 UTC
 
 # Development journal
 
@@ -8,6 +8,45 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 01:28:51 UTC — Mounted shields and the raise-shields key
+
+- **Request.** The owner asked for:
+  - twelve shield slots, three per side, around the portrait in the equipment screen, with shield icons;
+  - mounted shields drawn with the player shield code, patterns included, around the bare bottom of the body and tilted slightly upward;
+  - a B key for the pilot to raise them, animated, with no shooting while raised;
+  - deflection like a player's shield: per-shield coverage, a shared fast cooldown, the player's block sound and a deflection animation.
+
+  Asked about two points, they chose a map-view slot layout (front at the top) and player-shield wear. Added [FR-7](requirement/functional-requirement.md#fr-7--mounted-shields) and the [design report](research/ghast-shields-design-2026-12-15.md).
+- **Design.**
+  - A new shared `shield` package. A saved, synced `MOUNTS` attachment holds twelve stacks. A synced, unsaved `GUARD` attachment holds the raise state and last deflection.
+  - The menu passes a live attachment view as vanilla's mount container, so vanilla's shift-click logic fills the shield slots.
+  - Deflection overrides vanilla's `Entity.deflection` hook, the one the breeze uses, and returns `REVERSE`. The shield's own `BlocksAttacks` gives the block sound, the wear formula and the 5-tick raise delay.
+  - Drawing goes through vanilla's `ItemModelResolver` and `ItemStackRenderState`, as a player's held shield does.
+- **My choices.**
+  - A 5-tick cooldown, matching the raise delay.
+  - Projectiles steeper than 75° are uncovered.
+  - Only the front rider with a shield can raise, and a new pilot doesn't inherit raised shields.
+  - The key is under Gameplay.
+  - A 6-tick swing-out recoil with crit particles.
+  - An item tag for valid shields.
+  - Shields always drop on death.
+- **Bugs found.**
+  - The first screenshots showed every shield half a unit low, inward and to the right, from vanilla's item-model corner offset. The layer now shifts each shield back.
+  - Recoiling shields sank into the body, so they now swing out on their top edge.
+  - Turning a no-AI display ghast didn't turn its body on the client, so the test moves the camera instead.
+  - The physical arrow test first missed the ghast entirely. The arrow stopped exactly on the hitbox face after one tick, and vanilla's box test misses paths that start on the boundary. The test start is now offset. Real arrows can hit this rarely, with or without shields.
+- **Checks.**
+  - The full offline build passed: 30 server game tests (6 new), JUnit with 8 new shield tests, NullAway and DocLint.
+  - All five client game tests passed. The new one uses real keys: the tooltip, a shift-click, B raising, V blocked, an arrow deflected with wear, and lowering.
+  - The screenshots confirm the menu with patterned shields, the lowered, raising, raised, recoiling and lowering poses, and views from the front, left side and corner.
+- **Open problems.** These are also listed under [Known shield problems](code-base-setup.md#known-shield-problems) and in the design report.
+  - Multiplayer is not tested.
+  - Only projectiles are blocked.
+  - Wear leaves out Power and critical bonuses, and other mods' projectiles cause no wear.
+  - There is no cooldown indicator.
+  - A projectile this ghast already deflected passes through on a second contact and still wears the shield.
+  - A running hotswap client needs a restart.
 
 ## 2026-12-15 00:48:54 UTC — Descend and leave keys for Happy Ghast riders
 

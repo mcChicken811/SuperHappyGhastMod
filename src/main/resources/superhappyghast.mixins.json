@@ -4,6 +4,7 @@
   "package": "io.github.mcchicken811.superhappyghast.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "AbstractArrowAccessor",
     "HappyGhastMixin",
     "ServerPlayerMixin"
   ],

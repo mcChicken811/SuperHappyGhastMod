@@ -40,8 +40,8 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
     }
 
     /**
-     * Registers the projectile renderers, the rebindable shoot action with its charge bar, the descend and leave keys,
-     * and the ghast's faces and form textures.
+     * Registers the projectile renderers, the rebindable shoot action with its charge bar, the descend, leave and
+     * shield keys, the ghast's faces and form textures, and its armour and shields.
      */
     @Override
     public void onInitializeClient() {
@@ -78,12 +78,14 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
         HappyGhastShootingFace.register();
         GhastFormTextures.register();
         GhastArmorClient.register();
+        GhastShieldsClient.register();
         SuperHappyGhast.LOGGER.info("Super Happy Ghast client initialized");
     }
 
     private static boolean canFire(Minecraft client) {
         var player = client.player;
+        // A ghast holding its shields up can't shoot, as a player can't attack while blocking.
         return player != null && ShootFireballPayload.frontSeatMount(player) != null
-                && ClientPlayNetworking.canSend(ShootFireballPayload.TYPE);
+                && ClientPlayNetworking.canSend(ShootFireballPayload.TYPE) && !RiderControls.holdsShields(client);
     }
 }

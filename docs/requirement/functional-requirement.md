@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 00:48:54 UTC
+**Last modified** 2026-12-15 01:28:51 UTC
 
 # Functional requirements
 
@@ -59,4 +59,17 @@ and the observable result that confirms it works. Link any associated
 - Both keys are under **Controls → Key Binds → Movement**. Shift is not flagged as a conflict with Sneak.
 - Players without the mod, and players on servers without it, keep vanilla controls: Shift dismounts and there is no descend key.
 
-See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).
+### FR-7 — Mounted shields
+
+- The equipment screen has twelve shield slots around the ghast's portrait, three per side, laid out like a map with the ghast facing up: front above, back below, left and right beside it. Empty slots show a shield outline and name their side when hovered. They accept only items in the `superhappyghast:happy_ghast_shields` tag (vanilla shields), one per slot. Shift-clicking a shield fills the first free slot.
+- Mounted shields show on adult ghasts with their patterns, hanging around the bottom of the body below the armour, tilted slightly upward.
+- The pilot holds **Raise Happy Ghast Shields** (default **B**, under **Gameplay**) to raise them. They slide up to the middle of each side and press flat over 5 ticks, and lower the same way on release. Only the front rider with at least one shield can raise them. They lower when that rider leaves the front seat or opens a screen.
+- While fully raised, a projectile reaching a side whose shield covers that third of the side bounces back at half speed and does no damage. Projectiles steeper than 75° from horizontal hit the uncovered top or bottom. Each deflection:
+  - plays the shield's block sound, as for a player;
+  - wears the shield by 1 plus the projectile's impact damage, nothing below 3 damage;
+  - swings the shield out and back, with a burst of crit particles;
+  - starts a 5-tick cooldown shared by all twelve shields.
+- The ghast can't shoot while the key is held.
+- Mounted shields always drop when the ghast dies.
+
+See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

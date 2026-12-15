@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 00:52:48 UTC
+**Last modified** 2026-12-15 01:28:51 UTC
 
 # Codebase setup
 
@@ -155,10 +155,29 @@ The [rider controls client test](../src/gametest/java/io/github/mcchicken811/sup
 - **Both sides need the mod.** On a server without it, the keys do nothing even if rebound, and Shift dismounts as in vanilla.
 - **Restart after updating.** The new mixins and key bindings register at startup, so `runClientHotswap` can't add them to a running client.
 
+## Verify shields
+
+1. Ride a Happy Ghast and press **E**. Twelve shield slots ring the portrait: front above, back below, left and right beside it. Hover an empty slot to see its side. Shift-click a shield and it fills the first front slot. Other items don't fit.
+2. Close the screen and look at the ghast in third person (F5). The shields hang around the bottom of the body below the armour, tilted slightly upward, with their patterns.
+3. Hold **B**. The shields slide up and press flat against the sides, and **V** no longer charges. Release B and they lower.
+4. Have a skeleton shoot at a covered side while you hold B. The arrow bounces off with the shield block sound, the shield swings out and back, and the ghast takes no damage. The shield loses durability. Arrows at a side or third without a shield still hit.
+
+The [shields client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastShieldsClientGameTest.java) covers these steps with an arrow, real key presses and screenshots, including views from the front, left side and a corner. The [shields server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastShieldsGameTest.java) cover deflection, wear, coverage, the shared cooldown, who can raise, shooting, the menu and drops.
+
+### Known shield problems
+
+- **Multiplayer is untested**, as for every feature.
+- **Only projectiles are blocked.** Melee, explosions and dragon's breath clouds still reach the ghast.
+- **Wear is an estimate.** It leaves out Power and critical-arrow bonuses, and other mods' projectiles cause no wear.
+- **No cooldown indicator.** The 5-tick cooldown is shorter than the recoil, which stands in for it.
+- **Repeat contact.** A projectile this ghast already deflected passes through it on a second contact and still wears the shield. Vanilla allows only one deflection per entity.
+- **Restart after updating.** The new layer, key and mixins register at startup, so a running `runClientHotswap` client needs a restart.
+
 ## Project layout
 
 - [Shared Java](../src/main/java/) contains `SuperHappyGhast`, the initializer for both environments, plus the payloads (including the leave request), firing logic, mouth transform and charged fireball. Its `charge` package holds the reusable charge meter. [Client Java](../src/client/java/) contains `SuperHappyGhastClient`, the charge bar, the fireball renderer, the shooting face, the descend and leave keys in `RiderControls`, and the client mixins. Each package is `@NullMarked`, so types are non-null unless annotated `@Nullable`. Keep client-only imports in that source set.
 - [superhappyghast.mixins.json](../src/main/resources/superhappyghast.mixins.json) lists the shared mixins. [superhappyghast.client.mixins.json](../src/client/resources/superhappyghast.client.mixins.json) lists the client mixins, which `fabric.mod.json` loads on the client only.
+- The shared `shield` package holds the mounted shields, raising, coverage and deflection, with the `happy_ghast_shields` item tag. `GhastShieldsClient` draws them.
 - The shared `armor` package holds the armour items, materials and the equipment menu. Original item icons live in [client textures](../src/client/resources/assets/superhappyghast/textures/item/). Equipment assets, recipes and the `happy_ghast_armor` tag sit under each source set's resources.
 - The shared `form` package holds feeding, forms, ride history and the following goal. The [food tag](../src/main/resources/data/superhappyghast/tags/item/happy_ghast_food.json) lists what Happy Ghasts eat. Data packs can extend it.
 - [fabric.mod.json](../src/main/resources/fabric.mod.json) declares the mod ID `superhappyghast`, entry points and dependencies. Gradle fills in versions during resource processing.

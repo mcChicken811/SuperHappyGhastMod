@@ -1,6 +1,7 @@
 package io.github.mcchicken811.superhappyghast;
 
 import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
+import io.github.mcchicken811.superhappyghast.shield.GhastShields;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -57,6 +58,10 @@ final class GhastFireballs {
     static void fire(Player rider, float charge, double aimRange) {
         HappyGhast ghast = ShootFireballPayload.frontSeatMount(rider);
         if (ghast == null || !(rider.level() instanceof ServerLevel level)) {
+            return;
+        }
+        // A ghast holding its shields up can't shoot, as a player can't attack while blocking.
+        if (GhastShields.guard(ghast).raised()) {
             return;
         }
         if (LAST_SHOT_TICK.getOrDefault(ghast, -1) == ghast.tickCount) {

@@ -1,5 +1,8 @@
 package io.github.mcchicken811.superhappyghast.armor;
 
+import io.github.mcchicken811.superhappyghast.shield.ShieldMountContainer;
+import io.github.mcchicken811.superhappyghast.shield.ShieldSide;
+import io.github.mcchicken811.superhappyghast.shield.ShieldSlot;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -12,14 +15,25 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * A Happy Ghast's equipment screen, laid out like a horse's: the harness where a horse's saddle goes and the armour
- * where a horse's armour goes. Both slots edit the ghast's equipment directly.
+ * where a horse's armour goes. Both slots edit the ghast's equipment directly. Twelve shield slots surround the
+ * portrait like a map with the ghast facing up: front above, back below, left and right beside it.
  *
  * <p>It builds on vanilla's mount menu, so shift-clicking, validity checks and the mount screen packet work as they
- * do for horses. The ghast has no chest, so the mount container is empty.
+ * do for horses. The shields take the place of a horse's chest, so shift-clicking a shield fills the first free
+ * shield slot.
  */
 public final class HappyGhastInventoryMenu extends AbstractMountInventoryMenu {
     private static final Identifier HARNESS_SLOT_SPRITE = Identifier.withDefaultNamespace("container/slot/saddle");
     private static final Identifier ARMOR_SLOT_SPRITE = Identifier.withDefaultNamespace("container/slot/chestplate");
+
+    /** Left edge of the portrait box, inside the shield slots. */
+    public static final int PORTRAIT_X = 71;
+    /** Top edge of the portrait box. */
+    public static final int PORTRAIT_Y = 36;
+    /** Width and height of the portrait box, the space of three slots. */
+    public static final int PORTRAIT_SIZE = 3 * 18;
+    /** Top edge of the player's inventory, moved down to make room for the shields. */
+    public static final int INVENTORY_Y = 122;
 
     private final HappyGhast ghast;
 
@@ -31,7 +45,8 @@ public final class HappyGhastInventoryMenu extends AbstractMountInventoryMenu {
      * @param ghast the ghast whose equipment is shown
      */
     public HappyGhastInventoryMenu(int containerId, Inventory playerInventory, HappyGhast ghast) {
-        this(containerId, playerInventory, new SimpleContainer(0), ghast);
+        this(containerId, playerInventory, ghast.level().isClientSide() ? new ClientShields()
+                : new ShieldMountContainer(ghast), ghast);
     }
 
     private HappyGhastInventoryMenu(int containerId, Inventory playerInventory, Container mountInventory,
@@ -47,7 +62,10 @@ public final class HappyGhastInventoryMenu extends AbstractMountInventoryMenu {
                 return stack.is(GhastArmor.TAG) && super.mayPlace(stack);
             }
         });
-        addStandardInventorySlots(playerInventory, 8, 84);
+        for (int slot = 0; slot < ShieldSide.SLOTS; slot++) {
+            addSlot(new ShieldSlot(mountInventory, slot, slotX(slot), slotY(slot)));
+        }
+        addStandardInventorySlots(playerInventory, 8, INVENTORY_Y);
     }
 
     /**
@@ -59,8 +77,50 @@ public final class HappyGhastInventoryMenu extends AbstractMountInventoryMenu {
         return ghast;
     }
 
+    /**
+     * Returns where a shield slot sits in the screen.
+     *
+     * @param slot the shield slot
+     * @return the slot's x position
+     */
+    public static int slotX(int slot) {
+        int position = ShieldSide.position(slot);
+        return switch (ShieldSide.of(slot)) {
+            case FRONT, BACK -> PORTRAIT_X + position * 18;
+            case LEFT -> PORTRAIT_X - 18;
+            case RIGHT -> PORTRAIT_X + PORTRAIT_SIZE;
+        };
+    }
+
+    /**
+     * Returns where a shield slot sits in the screen.
+     *
+     * @param slot the shield slot
+     * @return the slot's y position
+     */
+    public static int slotY(int slot) {
+        int position = ShieldSide.position(slot);
+        return switch (ShieldSide.of(slot)) {
+            case FRONT -> PORTRAIT_Y - 18;
+            case BACK -> PORTRAIT_Y + PORTRAIT_SIZE;
+            case LEFT, RIGHT -> PORTRAIT_Y + position * 18;
+        };
+    }
+
     @Override
     protected boolean hasInventoryChanged(Container container) {
         return false;
+    }
+
+    /** The client's copy of the shields, which the menu fills from the server. */
+    private static final class ClientShields extends SimpleContainer {
+        ClientShields() {
+            super(ShieldSide.SLOTS);
+        }
+
+        @Override
+        public int getMaxStackSize() {
+            return 1;
+        }
     }
 }

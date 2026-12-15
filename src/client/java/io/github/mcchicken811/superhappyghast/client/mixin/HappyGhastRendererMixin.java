@@ -4,6 +4,7 @@ import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
 import io.github.mcchicken811.superhappyghast.armor.GhastArmor;
 import io.github.mcchicken811.superhappyghast.client.GhastArmorClient;
 import io.github.mcchicken811.superhappyghast.client.GhastFormTextures;
+import io.github.mcchicken811.superhappyghast.client.GhastShieldsClient;
 import io.github.mcchicken811.superhappyghast.client.HappyGhastShootingFace;
 import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
@@ -20,7 +21,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Draws an adult Happy Ghast in its form's texture, with the shooting face and the transformation turn. */
+/**
+ * Draws an adult Happy Ghast in its form's texture, with the shooting face, the transformation turn, its armour and
+ * its shields.
+ */
 @Mixin(HappyGhastRenderer.class)
 abstract class HappyGhastRendererMixin {
     @Unique
@@ -35,6 +39,7 @@ abstract class HappyGhastRendererMixin {
         state.setData(HappyGhastShootingFace.SHOOTING, HappyGhastShootingFace.isShooting(ghast));
         state.setData(FORM, GhastAttachments.form(ghast).form());
         state.setData(GhastArmorClient.ARMOR, ghast.getItemBySlot(GhastArmor.SLOT).copy());
+        GhastShieldsClient.extract(ghast, state, partialTicks);
         // The transformation turns the body once. The server adds the same turn when it places the mouth.
         state.bodyRot += GhastFeeding.spinDegrees(ghast, partialTicks);
     }
