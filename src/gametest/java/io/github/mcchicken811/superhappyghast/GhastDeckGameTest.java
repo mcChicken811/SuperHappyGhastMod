@@ -4,6 +4,7 @@ import io.github.mcchicken811.superhappyghast.deck.Deck;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlock;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlocks;
 import io.github.mcchicken811.superhappyghast.deck.DeckCell;
+import io.github.mcchicken811.superhappyghast.deck.DeckRules;
 import io.github.mcchicken811.superhappyghast.deck.DeckSpot;
 import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
 import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
@@ -11,6 +12,7 @@ import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
@@ -43,6 +45,7 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -155,7 +158,7 @@ public class GhastDeckGameTest {
         Player player = sneaker(test, ghast, Items.CHEST);
         for (Item item : List.of(Items.OBSIDIAN, Items.CRYING_OBSIDIAN, Items.BEDROCK, Items.NETHERITE_BLOCK,
                 Items.RESPAWN_ANCHOR, Items.REINFORCED_DEEPSLATE, Items.OAK_DOOR, Items.BED.red(), Items.SUNFLOWER,
-                Items.DRAGON_EGG)) {
+                Items.DRAGON_EGG, Items.HEAVY_CORE)) {
             test.assertTrue(place(player, ghast, item, topOf(ghast, DeckSpot.LEFT)) == InteractionResult.FAIL,
                     item + " should be refused");
             test.assertTrue(player.getMainHandItem().getCount() == 4, item + " should not be used up");
@@ -169,12 +172,16 @@ public class GhastDeckGameTest {
         HappyGhast ghast = ghast(test, true);
         Player player = sneaker(test, ghast, Items.CHEST);
         int placed = 0;
-        for (Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+        List<String> decorations = new ArrayList<>();
+        for (Item item : BuiltInRegistries.ITEM) {
             if (!(item instanceof BlockItem)
                     || place(player, ghast, item, topOf(ghast, DeckSpot.BACK_LEFT)) != InteractionResult.SUCCESS) {
                 continue;
             }
             placed++;
+            if (DeckRules.isDecoration(Block.byItem(item).defaultBlockState())) {
+                decorations.add(item.toString());
+            }
             DeckBlock block = block(test, ghast, DeckSpot.BACK_LEFT);
             for (int i = 0; i < 3; i++) {
                 GhastDeck.tick(ghast);
@@ -190,8 +197,55 @@ public class GhastDeckGameTest {
             test.assertTrue(player.getInventory().countItem(item) == 1, item + " should come back, but the player has "
                     + player.getInventory().getNonEquipmentItems().stream().filter(stack -> !stack.isEmpty()).toList());
         }
-        SuperHappyGhast.LOGGER.info("{} block items can stand on the deck", placed);
+        SuperHappyGhast.LOGGER.info("{} block items can stand on the deck, {} of them in the gaps: {}", placed,
+                decorations.size(), String.join(", ", decorations));
         test.assertTrue(placed > 700, "Only " + placed + " blocks could be placed");
+        test.succeed();
+    }
+
+    @GameTest
+    public void smallDecorationsFitBetweenBlocks(GameTestHelper test) {
+        HappyGhast ghast = ghast(test, true);
+        Player player = sneaker(test, ghast, Items.LANTERN);
+        // Full blocks on every spot leave the gaps free, and the gaps don't affect seats.
+        for (DeckSpot spot : DeckSpot.values()) {
+            Item item = !spot.small() ? Items.GLASS : switch (spot) {
+                case GAP_FRONT_LEFT -> Items.LANTERN;
+                case GAP_FRONT_RIGHT -> Items.TORCH;
+                case GAP_LEFT_FRONT -> Items.SKELETON_SKULL;
+                case GAP_LEFT_BACK -> Items.FLOWER_POT;
+                case GAP_BACK_LEFT -> Items.PLAYER_HEAD;
+                case GAP_BACK_RIGHT -> Items.CANDLE;
+                case GAP_RIGHT_BACK -> Items.POPPY;
+                default -> Items.PIGLIN_HEAD;
+            };
+            test.assertTrue(place(player, ghast, item, topOf(ghast, spot)) == InteractionResult.SUCCESS,
+                    item + " should go on " + spot);
+            test.assertTrue(block(test, ghast, spot).state().is(Block.byItem(item)), "Wrong block on " + spot);
+        }
+        test.assertTrue(GhastSeats.isOpen(ghast, SeatChoice.FRONT), "The pilot's seat should stay open");
+        // The skull looks at the player in front, and torches stand instead of leaning on a wall.
+        test.assertTrue(block(test, ghast, DeckSpot.GAP_FRONT_RIGHT).state().is(Blocks.TORCH), "The torch should stand");
+
+        // A plant goes into the pot, and both come back.
+        withServerPlayer(test, ghast, potter -> {
+            potter.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DANDELION));
+            use(potter, block(test, ghast, DeckSpot.GAP_LEFT_BACK));
+        });
+        DeckBlock pot = block(test, ghast, DeckSpot.GAP_LEFT_BACK);
+        test.assertTrue(pot.state().is(Blocks.POTTED_DANDELION), "The dandelion should be in the pot");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.getInventory().clearContent();
+        GhastDeck.takeBack(player, pot);
+        test.assertTrue(player.getInventory().countItem(Items.FLOWER_POT) == 1
+                && player.getInventory().countItem(Items.DANDELION) == 1, "The pot and the plant should come back");
+
+        // A full block aimed at a gap goes to the spot beside it, which is taken here.
+        test.assertTrue(place(player, ghast, Items.STONE, topOf(ghast, DeckSpot.GAP_LEFT_BACK))
+                == InteractionResult.FAIL, "Stone should not fit in a gap");
+        // A block in a gap can't turn into a larger one.
+        test.assertFalse(test.getLevel().setBlockAndUpdate(new DeckCell(ghast, DeckSpot.GAP_LEFT_BACK).anchor(),
+                Blocks.STONE.defaultBlockState()), "Nothing should put stone in a gap");
         test.succeed();
     }
 

@@ -103,6 +103,7 @@ public class GhastDeckClientGameTest implements FabricClientGameTest {
                     "Sneaking with an empty hand should take the chest back");
 
             workingBlocks(context, server, connection);
+            decorations(context, server, connection);
             lightAtNight(context, server);
         }
     }
@@ -192,6 +193,42 @@ public class GhastDeckClientGameTest implements FabricClientGameTest {
         context.waitTicks(5);
         check(context.computeOnClient(client -> client.player != null && !client.player.isPassenger()),
                 "Clicking a plain block should not board");
+    }
+
+    // Small decorations in the gaps, two of them placed from the ground and the rest put there for the screenshots.
+    private static void decorations(ClientGameTestContext context, TestServerContext server,
+            TestServerConnection connection) {
+        for (DeckSpot spot : DeckSpot.values()) {
+            put(server, spot, spot.small() ? Blocks.AIR.defaultBlockState() : Blocks.BOOKSHELF.defaultBlockState());
+        }
+        server.runCommand("clear @p");
+        server.runCommand("give @p minecraft:lantern");
+        server.runCommand("give @p minecraft:skeleton_skull");
+        standAt(context, server, new Vec3(0.0, 0.0, 4.0), 180.0F);
+        context.getInput().holdKey(InputConstants.KEY_LSHIFT);
+        place(context, server, connection, 0, new Vec3(0.75, 1.5, 2.0));
+        place(context, server, connection, 1, new Vec3(-0.75, 1.5, 2.0));
+        context.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+        check(server.computeOnServer(mc -> {
+            DeckFixture lantern = GhastDeck.deck(ghast(mc)).get(DeckSpot.GAP_FRONT_LEFT);
+            DeckFixture skull = GhastDeck.deck(ghast(mc)).get(DeckSpot.GAP_FRONT_RIGHT);
+            return lantern != null && lantern.state().is(Blocks.LANTERN)
+                    && skull != null && skull.state().is(Blocks.SKELETON_SKULL);
+        }), "The lantern and the skull should stand beside the pilot's seat");
+        put(server, DeckSpot.GAP_LEFT_FRONT, Blocks.TORCH.defaultBlockState());
+        put(server, DeckSpot.GAP_LEFT_BACK, Blocks.POTTED_POPPY.defaultBlockState());
+        put(server, DeckSpot.GAP_RIGHT_FRONT, Blocks.CREEPER_HEAD.defaultBlockState());
+        put(server, DeckSpot.GAP_RIGHT_BACK, Blocks.SOUL_LANTERN.defaultBlockState());
+        put(server, DeckSpot.GAP_BACK_LEFT, Blocks.PLAYER_HEAD.defaultBlockState());
+        put(server, DeckSpot.GAP_BACK_RIGHT, Blocks.AMETHYST_CLUSTER.defaultBlockState());
+        standAt(context, server, new Vec3(0.0, 6.0, 5.5), 180.0F);
+        context.getInput().lookAt(180.0F, 35.0F);
+        context.waitTicks(10);
+        context.takeScreenshot(TestScreenshotOptions.of("deck_decorations"));
+        standAt(context, server, new Vec3(4.5, 6.0, 0.0), 90.0F);
+        context.getInput().lookAt(90.0F, 35.0F);
+        context.waitTicks(10);
+        context.takeScreenshot(TestScreenshotOptions.of("deck_decorations_side"));
     }
 
     // The same ghast in the dark, without and then with lights on its deck.

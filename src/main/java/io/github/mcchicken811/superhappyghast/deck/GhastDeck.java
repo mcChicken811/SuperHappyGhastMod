@@ -42,7 +42,7 @@ import java.util.List;
  * Working blocks on a harnessed Happy Ghast's top, such as chests, furnaces and crafting tables.
  *
  * <p>Sneak-using a block item on a harnessed adult ghast places it on the {@link DeckSpot} nearest the aimed point,
- * facing the player, if {@link DeckRules} allows it. Sneak-using an empty hand on a deck block takes it back and drops
+ * facing the player, if {@link DeckRules} allows it. Small decorations can also go in the gaps between blocks. Sneak-using an empty hand on a deck block takes it back and drops
  * its contents. Everything else a player does to a deck block, such as opening, using an item on it or breaking it, is
  * vanilla's own code running on the block's {@link DeckCell}. A block on a seat's spot blocks that seat, and a rider
  * blocks the spot under them.
@@ -126,12 +126,12 @@ public final class GhastDeck {
             return InteractionResult.PASS;
         }
         Vec3 local = GhastFrame.toLocal(ghast, aimed);
-        DeckSpot spot = DeckSpot.nearest(local.x, local.z);
+        BlockState state = item.getBlock().defaultBlockState();
+        DeckSpot spot = DeckSpot.nearest(local.x, local.z, DeckRules.isDecoration(state));
         // Aiming at the pilot's seat at the front middle places nothing.
         if (spot == null || !canPlace(ghast, spot) || !player.mayBuild()) {
             return InteractionResult.FAIL;
         }
-        BlockState state = item.getBlock().defaultBlockState();
         if (!DeckRules.fits(spot, state)) {
             if (player instanceof ServerPlayer serverPlayer) {
                 serverPlayer.sendOverlayMessage(Component.translatable(DeckRules.isTooHeavy(state)

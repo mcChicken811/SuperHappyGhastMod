@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 08:32:36 UTC
+**Last modified** 2026-12-15 08:40:39 UTC
 
 # Codebase setup
 
@@ -234,8 +234,9 @@ The [seats client test](../src/gametest/java/io/github/mcchicken811/superhappygh
 3. Right-click each block. Its screen opens. Start smelting, fly around, and look again: the furnace kept going.
 4. Put a block on the left middle and right-click the ghast's left side: you don't board. Sit in the back seat, and ask a second player to sneak-place a block behind you: it's refused.
 5. Hold attack on a block to mine it. Sneak and right-click another with an empty hand: it comes back to your inventory and its contents drop.
-6. At night, place a lantern or glowstone. The whole ghast lights up.
-7. Place a sign and write on it. Put a disc in a jukebox and fly: the music comes along.
+6. Fill the spots, then sneak-place lanterns, torches, skulls and flower pots between them and on either side of the pilot's seat. They fit in the gaps. Step away: the ghast's goggles stay down while something stands at the front.
+7. At night, place a lantern or glowstone. The whole ghast lights up.
+8. Place a sign and write on it. Put a disc in a jukebox and fly: the music comes along.
 
 The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckClientGameTest.java) covers these with real key presses and screenshots, except step 4 and the refusal messages. The [deck server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckGameTest.java) cover the rules, and place every block item in the game.
 

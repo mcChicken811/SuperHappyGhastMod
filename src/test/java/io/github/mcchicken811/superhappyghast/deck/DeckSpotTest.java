@@ -4,19 +4,41 @@ import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
+
 import static io.github.mcchicken811.superhappyghast.deck.DeckSpot.EDGE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DeckSpotTest {
     @Test
     void sevenSpotsRingTheTopExceptThePilotsSeat() {
-        assertEquals(7, DeckSpot.values().length);
-        assertNull(DeckSpot.nearest(0.0, EDGE), "The front middle is the pilot's seat");
-        assertNull(DeckSpot.nearest(0.2, 1.2));
-        assertEquals(DeckSpot.FRONT_LEFT, DeckSpot.nearest(1.4, 1.6));
-        assertEquals(DeckSpot.BACK, DeckSpot.nearest(0.1, -2.0));
-        assertEquals(DeckSpot.RIGHT, DeckSpot.nearest(-2.0, 0.3));
+        assertEquals(7, Arrays.stream(DeckSpot.values()).filter(spot -> !spot.small()).count());
+        assertNull(DeckSpot.nearest(0.0, EDGE, false), "The front middle is the pilot's seat");
+        assertNull(DeckSpot.nearest(0.2, 1.2, false));
+        assertEquals(DeckSpot.FRONT_LEFT, DeckSpot.nearest(1.4, 1.6, false));
+        assertEquals(DeckSpot.BACK, DeckSpot.nearest(0.1, -2.0, false));
+        assertEquals(DeckSpot.RIGHT, DeckSpot.nearest(-2.0, 0.3, false));
+    }
+
+    @Test
+    void decorationsAlsoFitTheGapsBetweenFullBlocks() {
+        assertEquals(8, Arrays.stream(DeckSpot.values()).filter(DeckSpot::small).count());
+        assertEquals(DeckSpot.GAP_FRONT_LEFT, DeckSpot.nearest(0.7, 1.6, true));
+        assertEquals(DeckSpot.FRONT_LEFT, DeckSpot.nearest(0.8, 1.6, false), "A full block doesn't fit in a gap");
+        assertEquals(DeckSpot.GAP_RIGHT_BACK, DeckSpot.nearest(-1.4, -0.8, true));
+        assertEquals(DeckSpot.BACK, DeckSpot.nearest(0.1, -1.5, true), "Decorations fit the large spots too");
+        assertNull(DeckSpot.nearest(0.1, 1.5, true), "The pilot's seat takes no decoration");
+        // Each gap is half a block wide, between the edges of the full blocks beside it.
+        for (DeckSpot gap : DeckSpot.values()) {
+            for (DeckSpot other : DeckSpot.values()) {
+                double apart = Math.max(Math.abs(gap.left() - other.left()), Math.abs(gap.forward() - other.forward()));
+                if (gap.small() && gap != other) {
+                    assertTrue(apart >= (other.small() ? 0.5 : 0.75), gap + " overlaps " + other);
+                }
+            }
+        }
     }
 
     @Test

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 08:36:04 UTC
+**Last modified** 2026-12-15 08:40:39 UTC
 
 # Development journal
 
@@ -8,6 +8,19 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 08:40:39 UTC — Small decorations between the deck's blocks
+
+- **Request.** The owner asked for spots in the gaps between the seven deck spots, where small decorative blocks such as lanterns, torches, skulls and pots can stand, and left me to decide what fits. Updated [FR-9](requirement/functional-requirement.md#fr-9--blocks-on-the-deck) and the [design report](research/ghast-deck-blocks-design-2026-12-15.md).
+- **Change.** Eight new `DeckSpot`s, each half a block wide, including one on either side of the pilot. A block counts as small if its outline is at most 10 pixels wide and centred. Two new block tags adjust that.
+- **My choices.**
+  - Banners, standing signs and dragon heads are left out, because they look much larger than their outline.
+  - The goggles of an empty ghast stay down while something stands at the front. They used to go up through it.
+  - Heavy cores are now too heavy, and structure voids can't be placed.
+- **Checks.**
+  - The full offline build passed with 70 server game tests (1 new), JUnit (1 new), NullAway and DocLint.
+  - The deck client test passed. It places a lantern and a skull from the ground with real clicks, and its screenshots show every gap filled. The other client tests were not rerun, since only the deck changed.
+- **Open.** Multiplayer is untested.
 
 ## 2026-12-15 08:36:04 UTC — Any block works on the deck
 

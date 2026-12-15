@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 08:32:36 UTC
+**Last modified** 2026-12-15 08:40:39 UTC
 
 # Functional requirements
 
@@ -85,7 +85,8 @@ and the observable result that confirms it works. Link any associated
 
 - A player who sneaks and uses a block on a harnessed adult Happy Ghast places it on top. It goes on the deck spot nearest the aimed point, facing the player in quarter turns of the ghast, and uses one item.
 - The deck has eight spots, evenly spaced around the top's edge: the four corners and the middle of each edge. The front middle is the pilot's seat and takes nothing, which leaves seven. Aiming nearest the front middle, or at a taken spot, places nothing.
-- Any block that fits in one block space can be placed, unless it is too heavy. Blocks as hard as obsidian or harder, and unbreakable ones, are too heavy. Beds, doors and other larger blocks don't fit, and dragon eggs can't be placed. A message says why a block was refused.
+- Eight more spots fill the half-block gaps between those and beside the pilot. They take small decorations, such as lanterns, torches, skulls, flower pots, candles and flowers, and don't affect seats. A decoration goes to the nearest spot of either kind, and other blocks only to the seven.
+- Any block that fits in one block space can be placed, unless it is too heavy. Blocks as hard as obsidian or harder, and unbreakable ones, are too heavy. Heavy cores are too heavy too. Beds, doors and other larger blocks don't fit, and dragon eggs can't be placed. A message says why a block was refused.
 - The left, back and right edge middles are also seats. A block there keeps riders off that seat, and a rider there keeps blocks off that spot.
 - Deck blocks work as they do in the world, from the ground, from on top or while riding:
   - menus such as crafting tables, anvils and chests open, and contents are saved with the ghast;
@@ -95,6 +96,7 @@ and the observable result that confirms it works. Link any associated
   - attacking one breaks it, with the usual speed, cracks and drops.
 - Blocks that would act on the world around them are only for show and can't be used: TNT, hoppers, spawners, vaults, beehives and sculk blocks, among others. Redstone, crops and bookshelves have no effect on their neighbours.
 - Blocks that give off light brighten the ghast, its riders and the other deck blocks, with shaders too.
+- While something stands at the front, the harness's goggles stay down over the ghast's eyes, even without a rider.
 - Sneaking and using an empty hand on a block takes it back into the inventory and drops its contents.
 - Blocks and their contents drop when the ghast dies.
 - Data packs can change which blocks are too heavy, allowed or only for show ([design](../research/ghast-deck-blocks-design-2026-12-15.md#how-it-works)).

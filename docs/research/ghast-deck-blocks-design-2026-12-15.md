@@ -1,12 +1,14 @@
 **Created** 2026-12-15 08:32:36 UTC
 
-**Last modified** 2026-12-15 08:32:36 UTC
+**Last modified** 2026-12-15 08:40:39 UTC
 
 # Working blocks on a Happy Ghast's deck
 
 ## Abstract
 
-**Any block that fits in one block space and isn't too heavy can stand on a Happy Ghast, and it works as it does in the world.** Furnaces smelt in flight, crafting tables craft, signs can be written on, jukebox music follows the ghast, and blocks can be mined with the usual cracks. A test places every block item in the game, ticks it, saves it and takes it back: 1,059 of them fit.
+**Any block that fits in one block space and isn't too heavy can stand on a Happy Ghast, and it works as it does in the world.** Furnaces smelt in flight, crafting tables craft, signs can be written on, jukebox music follows the ghast, and blocks can be mined with the usual cracks. A test places every block item in the game, ticks it, saves it and takes it back: 1,057 of them fit.
+
+Small decorations, such as lanterns, skulls and flower pots, also fit in the eight gaps between those spots. 179 block items are small enough.
 
 No block has code of its own. Each deck spot has a fixed block position far above any world, called its **anchor**. Vanilla treats such positions as empty and refuses to change them. A few mixins make the level answer for anchors instead, so vanilla's and other mods' block code, menus and packets run there unchanged. Sounds, particles and dropped items are moved from the anchor to the ghast.
 
@@ -22,6 +24,11 @@ This replaces the chest-only code of the [first deck design](ghast-deck-design-2
 | Only for show | Things that act on the world around them are decoration. They are listed in a tag: TNT, hoppers, spawners, vaults, beehives, conduits, creaking hearts, lodestones and sculk blocks. | Owner (the principle), **my choice** (the list) |
 | Light | Blocks that give off light brighten the ghast and its riders, with shaders too. They don't light the world around it. | Owner |
 | Refused outright | Dragon eggs, because they teleport when touched and would be lost | **My choice** |
+| Small decorations | Eight more spots in the gaps between the seven and beside the pilot, for small blocks, chosen by a general rule | Owner |
+| What counts as small | An outline at most 10 pixels wide and centred, which is a piglin's head. The gaps are 8 pixels wide. Banners, standing signs and dragon heads are left out, because they look much larger than their outline. | **My choice** |
+| Which spot a decoration takes | The nearest of either kind, so a torch can also stand on a corner | **My choice** |
+| Heavy cores | Too heavy, despite their low hardness | **My choice** |
+| Goggles | They stay down while something stands at the front. Vanilla pushes an empty ghast's goggles up onto its head, through those blocks. | **My choice** |
 | Refusal | A message above the hotbar says the block is too heavy or doesn't fit | **My choice** |
 | Breaking | Attacking a deck block mines it, as in the world, instead of hitting the ghast. Sneaking with an empty hand still takes it back whole. | **My choice** |
 | Plain blocks | Clicking one does nothing. It doesn't board the ghast. | **My choice** |
@@ -41,7 +48,8 @@ This replaces the chest-only code of the [first deck design](ghast-deck-design-2
 - **`DeckBlock`** does for a spot what a chunk does for a position: it holds the state and the block entity, runs tickers, scheduled ticks and animations, and changes blocks in the same order as `LevelChunk.setBlockState`. If a block's code fails while ticking, it stops ticking and the error is logged. Otherwise the world would crash each time it loads.
 - **`DeckBlocks`** holds one side's blocks for a ghast. The server publishes changes to the `DECK` attachment. Clients follow it, and predict their own clicks for at most 2 seconds.
 - **`DeckData`** saves block entities. It reads them at the moment the ghast is saved, because a furnace's progress changes without notice.
-- **`DeckRules`** decides what fits, with four block tags for data packs and other mods: `happy_ghast_too_heavy`, `happy_ghast_can_carry`, `happy_ghast_cannot_place` and `happy_ghast_inert`.
+- **`DeckRules`** decides what fits, with block tags for data packs and other mods: `happy_ghast_too_heavy`, `happy_ghast_can_carry`, `happy_ghast_cannot_place`, `happy_ghast_inert`, `happy_ghast_decorations` and `happy_ghast_not_decorations`.
+- **Small decorations** are ordinary deck blocks on the `DeckSpot`s whose `small()` is true. Each is drawn and aimed at in the middle of its gap. The rule looks at the block's outline, so other mods' lanterns and plants qualify too. It applies to every change, so a gap can't hold more sea pickles than fit.
 - **`GhastDeck`** places blocks through vanilla's `BlockItem.place` with a `DeckPlaceContext` that turns the player into the ghast's frame, and takes them back.
 
 The mixins, all acting only above height 2032:
@@ -68,15 +76,16 @@ The mixins, all acting only above height 2032:
 
 ## Verification
 
-- **JUnit.** `DeckSpotTest` checks the spots and the conversion to block positions.
-- **Server game tests** (`GhastDeckGameTest`, 17 tests) cover:
+- **JUnit.** `DeckSpotTest` checks the spots, that the gaps overlap nothing, and the conversion to block positions.
+- **Server game tests** (`GhastDeckGameTest`, 18 tests) cover:
   - every block item in the game, placed, ticked, saved and taken back;
   - refused blocks, taken spots, seats and the harness;
+  - full blocks on all seven spots with a decoration in each gap, and potting a flower there;
   - chests, ender chests and crafting tables with their real menus, which close out of reach;
   - a furnace smelting while the ghast moves;
   - filling a cauldron, stripping a log, pressing a button, and TNT that won't light;
   - breaking, death drops, saving, and chests from the earlier version.
-- **Client game test** (`GhastDeckClientGameTest`), with real clicks: placing, the chest's lid, a furnace's screen, writing on a sign, music that follows the ghast, mining, and the ghast at night without and with lights.
+- **Client game test** (`GhastDeckClientGameTest`), with real clicks: placing, the chest's lid, a furnace's screen, writing on a sign, music that follows the ghast, mining, a lantern and a skull placed beside the pilot's seat from the ground, and the ghast at night without and with lights.
 
 **Bugs found by the tests.**
 - A dead bush was lost when taken back, because Silk Touch gives nothing for it.

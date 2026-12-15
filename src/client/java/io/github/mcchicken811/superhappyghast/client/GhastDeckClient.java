@@ -89,6 +89,8 @@ public final class GhastDeckClient {
                     crack, crack < 0 ? List.of() : crackedParts(block.state())));
         }
         state.setData(DECK, drawn);
+        // Vanilla pushes an empty ghast's goggles up onto its head, through anything standing at the front.
+        state.isRidden |= drawn.stream().anyMatch(block -> block.spot.forward() > 0.0);
     }
 
     // As chunks draw the block. Vanilla's own models for blocks on entities would draw a chest twice, because they

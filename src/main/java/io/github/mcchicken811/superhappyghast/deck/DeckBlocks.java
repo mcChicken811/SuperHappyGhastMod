@@ -121,15 +121,16 @@ public final class DeckBlocks {
      * @return true if the block changed
      */
     public boolean set(DeckSpot spot, BlockState state, int flags) {
+        if (!state.isAir() && !DeckRules.fits(spot, state)) {
+            return false;
+        }
         DeckBlock block = blocks.get(spot);
         if (block == null) {
-            if (state.isAir() || !DeckRules.fits(spot, state)) {
+            if (state.isAir()) {
                 return false;
             }
             block = new DeckBlock(this, new DeckCell(ghast, spot), new ItemStack(state.getBlock()));
             blocks.put(spot, block);
-        } else if (!state.isAir() && !state.is(block.state().getBlock()) && !DeckRules.fits(spot, state)) {
-            return false;
         }
         boolean changed = block.change(state, flags);
         if (ghast.level().isClientSide()) {

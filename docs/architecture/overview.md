@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 08:32:36 UTC
+**Last modified** 2026-12-15 08:40:39 UTC
 
 # Fabric startup and fireballs
 
@@ -131,10 +131,10 @@ The `seat` package and its [design report](../research/ghast-seats-design-2026-1
 
 The `deck` package has two design reports: the [spots and seats](../research/ghast-deck-design-2026-12-15.md), and the [working blocks](../research/ghast-deck-blocks-design-2026-12-15.md).
 
-- `DeckSpot` lists the seven spots on a harnessed top. `GhastFrame` converts between the world and the frame of the ghast's drawn body, including the transformation turn. Seat clicks use it too.
+- `DeckSpot` lists the seven spots for any block on a harnessed top, and the eight gaps for small decorations. `GhastFrame` converts between the world and the frame of the ghast's drawn body, including the transformation turn. Seat clicks use it too.
 - Every spot has a fixed block position above any world, its `DeckCell` anchor. Mixins on `Level` and a few other classes answer for anchors, so block code, menus and packets work there unchanged. **Never use an anchor as a place in the world:** convert it with `DeckCell.toWorld` or `centre`.
 - `DeckBlock` holds a working block with its block entity and ticks. `DeckBlocks.of` returns a ghast's blocks on this side. To change one, call `Level.setBlock` on its anchor.
-- `DeckRules` decides which blocks a ghast can carry, with four block tags.
+- `DeckRules` decides which blocks a ghast can carry, with block tags.
 - The `DECK` attachment holds each spot's block, saved and synced. `DATA` holds block entities, saved and not synced.
 - `GhastDeck` places blocks through Fabric's `UseEntityCallback` and takes them back through `UseBlockCallback`. Any other click on a deck block is vanilla's.
 - `GhastSeats.isOpen` treats a seat with a block as taken, and `canAddPassenger` refuses riders when no seat is open.

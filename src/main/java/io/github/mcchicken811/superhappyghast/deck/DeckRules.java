@@ -26,8 +26,19 @@ public final class DeckRules {
     /** Blocks that are only for show on the deck. They can't be used and don't tick, such as TNT and spawners. */
     public static final TagKey<Block> INERT = tag("happy_ghast_inert");
 
+    /** Blocks that count as small decorations whatever their shape. */
+    public static final TagKey<Block> DECORATIONS = tag("happy_ghast_decorations");
+    /** Blocks that never count as small decorations, such as banners, which look larger than their shape. */
+    public static final TagKey<Block> NOT_DECORATIONS = tag("happy_ghast_not_decorations");
+
     /** Blocks this hard are too heavy: obsidian and everything harder. */
     public static final float HEAVY_HARDNESS = 50.0F;
+
+    /**
+     * The widest a small decoration's outline can be: 10 pixels, as a piglin's head. The gaps are 8 pixels wide, so the
+     * widest reach a pixel into the blocks beside them.
+     */
+    public static final double DECORATION_WIDTH = 0.625;
 
     private static final double EPSILON = 1.0E-4;
 
@@ -71,6 +82,31 @@ public final class DeckRules {
     }
 
     /**
+     * Returns whether a block is small enough for the gaps between the larger spots, such as a lantern, a skull or a
+     * flower pot.
+     *
+     * @param state the block
+     * @return true if its outline is narrow and stands in the middle, or it is tagged
+     */
+    public static boolean isDecoration(BlockState state) {
+        if (state.is(NOT_DECORATIONS)) {
+            return false;
+        }
+        if (state.is(DECORATIONS)) {
+            return true;
+        }
+        VoxelShape shape = state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+        if (shape.isEmpty()) {
+            return false;
+        }
+        // Vanilla shifts plants at random, but not on the deck.
+        AABB bounds = shape.bounds().move(state.getOffset(BlockPos.ZERO).scale(-1.0));
+        double reach = DECORATION_WIDTH / 2.0 + EPSILON;
+        return bounds.minX >= 0.5 - reach && bounds.maxX <= 0.5 + reach
+                && bounds.minZ >= 0.5 - reach && bounds.maxZ <= 0.5 + reach;
+    }
+
+    /**
      * Returns whether a block can stand on a spot.
      *
      * @param spot the spot
@@ -78,6 +114,7 @@ public final class DeckRules {
      * @return true if a ghast can carry it there
      */
     public static boolean fits(DeckSpot spot, BlockState state) {
-        return !state.is(CANNOT_PLACE) && !isTooHeavy(state) && isOneBlock(state);
+        return !state.is(CANNOT_PLACE) && !isTooHeavy(state) && isOneBlock(state)
+                && (!spot.small() || isDecoration(state));
     }
 }
