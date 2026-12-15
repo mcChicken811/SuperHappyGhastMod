@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 03:32:46 UTC
+**Last modified** 2026-12-15 03:44:29 UTC
 
 # Development journal
 
@@ -8,6 +8,23 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 03:44:29 UTC — Config file for flee mode
+
+- **Request.** The owner asked for a config file with an option to allow shooting while fleeing, off by default, and a multiplier for the stamina drain, where 0 makes fleeing free. Added [FR-11](requirement/functional-requirement.md#fr-11--config-file) and updated the [flee design report](research/ghast-flee-design-2026-12-15.md).
+- **Design.**
+  - `config/superhappyghast.json`, read by the server at each world start and on `/reload`, and synced to clients in `FleeRulesPayload`.
+  - A missing file is written with every option. A file with a mistake is left alone and all the defaults apply, with an error in the log.
+  - Shots fired while fleeing carry the ghast's forward speed and aim from the pilot's tilted eyes. Fireballs start almost still, so a boosting ghast could otherwise run into its own shot.
+- **Bugs found.**
+  - The first version wrote an empty `{}`, because the codec leaves out values equal to their defaults. `ConfigOption` always writes them.
+  - The fix first put that helper in `ModConfig`, which made its static initializer and `FleeRules`' depend on each other. JUnit loaded them in an order that worked, and the game server crashed at startup. The helper now has its own class.
+- **Checks.**
+  - The full offline build passed with 50 server game tests (2 new), JUnit (5 new), NullAway and DocLint.
+  - All nine client game tests passed. The new one edits the real file, runs `/reload`, flees without stamina and fires at full boost.
+- **Open.**
+  - Syncing the rules to a remote client is untested, like the rest of multiplayer.
+  - There is no in-game options screen.
 
 ## 2026-12-15 03:32:46 UTC — Flee mode
 

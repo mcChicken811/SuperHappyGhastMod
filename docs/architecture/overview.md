@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 03:32:46 UTC
+**Last modified** 2026-12-15 03:44:29 UTC
 
 # Fabric startup and fireballs
 
@@ -16,7 +16,8 @@ sequenceDiagram
     Loader->>Shared: onInitialize()
     Shared->>Shared: Register the fireball entity types and ghast attachments, including shields
     Shared->>Shared: Register item, block and entity use callbacks for feeding
-    Shared->>Net: Register shoot_fireball, leave_ghast, raise_shields and flee (to server) and ghast_shot (to clients) payloads
+    Shared->>Net: Register shoot_fireball, leave_ghast, raise_shields and flee (to server), ghast_shot and flee_rules (to clients) payloads
+    Note over Shared: Each server start and /reload reads config/superhappyghast.json
     opt Game client only
         Loader->>Client: onInitializeClient()
         Client->>Client: Register projectile renderers
@@ -148,3 +149,9 @@ The `flee` package and its [design report](../research/ghast-flee-design-2026-12
 - `GhastFlee` checks the pilot, drains the saved `STAMINA` attachment and syncs the `ATTITUDE` attachment. Removing `ATTITUDE` ends flee mode, and each side then levels out on its own.
 - The pilot's client follows its own flight instead of the synced attitude, so it sees no delay.
 - `GhastFlee` registers its interaction callbacks before the deck and feeding, so a fleeing pilot's clicks never reach them.
+
+## Config file
+
+The `config` package reads `config/superhappyghast.json` into `ModConfig`. The options are game rules, so only the server's file counts. `GhastFlee` loads it at each server start and `/reload`, and sends its `FleeRules` to every client with `FleeRulesPayload`. Client code that predicts a rule must use the copy in `client.FleeControls`, not `GhastFlee.serverRules()`.
+
+To add an option, describe it with `ConfigOption.of` in a record for its feature and add that record to `ModConfig`. Keep `ModConfig` out of those records, because its codec is built from theirs.

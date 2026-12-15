@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 03:32:46 UTC
+**Last modified** 2026-12-15 03:44:29 UTC
 
 # SuperHappyGhastMod
 
@@ -15,6 +15,24 @@ Hold **X** to flee. The ghast flies like a spaceship until you let go or its sta
 - The blue bar is the ghast's stamina. Boosting and hard turns drain it faster, and it refills slowly afterwards.
 
 You can't shoot, raise shields or use items while fleeing, and anyone standing on the ghast falls through. Let go of **X** and it levels out. Rebind **Flee on Happy Ghast** and **Boost While Fleeing** under **Movement**.
+
+## Options
+
+Opening a world creates `config/superhappyghast.json` in your game folder. On a multiplayer server, the server's file applies to everyone. Edit it, then reopen the world or run `/reload`.
+
+```json
+{
+  "flee": {
+    "allowShooting": false,
+    "staminaDrainMultiplier": 1.0
+  }
+}
+```
+
+- **`allowShooting`**: set to `true` to charge and fire with **V** while fleeing. Shots go where the ghast faces.
+- **`staminaDrainMultiplier`**: how fast fleeing uses stamina, from 0 to 100. `0.5` is half as fast, `2` twice as fast, and `0` makes fleeing free.
+
+## More about your ghast
 
 - The charge bar works like a horse's jump bar. It fills in half a second, drains slightly if you keep holding, and needs half a second to recover after each shot.
 - A full charge fires a fireball twice the vanilla size that hits much harder. A quick tap fires a small one that barely hurts.

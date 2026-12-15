@@ -1,5 +1,6 @@
 package io.github.mcchicken811.superhappyghast;
 
+import io.github.mcchicken811.superhappyghast.flee.FleeAttitude;
 import io.github.mcchicken811.superhappyghast.flee.GhastFlee;
 import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
@@ -21,6 +22,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import org.joml.Vector3d;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
@@ -61,8 +63,10 @@ final class GhastFireballs {
         if (ghast == null || !(rider.level() instanceof ServerLevel level)) {
             return;
         }
-        // A ghast holding its shields up can't shoot, as a player can't attack while blocking. Nor can a fleeing one.
-        if (GhastShields.guard(ghast).raised() || GhastFlee.isFleeing(ghast)) {
+        // A ghast holding its shields up can't shoot, as a player can't attack while blocking. A fleeing one can
+        // only if the config allows it.
+        boolean fleeing = GhastFlee.isFleeing(ghast);
+        if (GhastShields.guard(ghast).raised() || (fleeing && !GhastFlee.serverRules().allowShooting())) {
             return;
         }
         if (LAST_SHOT_TICK.getOrDefault(ghast, -1) == ghast.tickCount) {
@@ -72,7 +76,7 @@ final class GhastFireballs {
         // Mounted players send their rotation before this packet. Head animation can lag behind.
         Vec3 look = rider.getLookAngle();
         Vec3 mouth = HappyGhastMouth.worldPosition(ghast);
-        Vec3 direction = aim(mouth, look, aimPoint(level, rider.getEyePosition(), look, aimRange));
+        Vec3 direction = aim(mouth, look, aimPoint(level, pilotEye(ghast, rider), look, aimRange));
         // Vanilla projectiles ignore their owner's passenger group until they clear it.
         // The ghast's form decides the projectile: a fireball, a soul fireball or a dragon fireball.
         AbstractHurtingProjectile fireball = GhastAttachments.form(ghast).form().shot()
@@ -80,6 +84,11 @@ final class GhastFireballs {
         // The constructor starts at the ghast's feet. Move the current and previous positions to the mouth.
         fireball.snapTo(mouth.x, mouth.y - fireball.getBbHeight() / 2.0, mouth.z,
                 fireball.getYRot(), fireball.getXRot());
+        if (fleeing) {
+            // Fireballs start slowly, so a boosting ghast would fly into its own shot. Carry its speed along the aim.
+            double carried = Math.max(0.0, ghast.getKnownMovement().dot(direction));
+            fireball.setDeltaMovement(fireball.getDeltaMovement().add(direction.scale(carried)));
+        }
         if (level.addFreshEntity(fireball)) {
             LAST_SHOT_TICK.put(ghast, ghast.tickCount);
             ghast.playSound(SoundEvents.GHAST_SHOOT, 1.0F, 1.0F);
@@ -110,6 +119,16 @@ final class GhastFireballs {
                     clip.getBlockShape(state, level, pos), state);
         }, clip -> BlockHitResult.miss(end, Direction.UP, BlockPos.containing(end)));
         return hit.getType() == HitResult.Type.BLOCK ? hit.getLocation() : null;
+    }
+
+    /** Where the pilot sees from: above their seat along the body's up direction, which a fleeing ghast tilts. */
+    static Vec3 pilotEye(HappyGhast ghast, Player rider) {
+        FleeAttitude attitude = GhastFlee.attitude(ghast);
+        if (!attitude.active()) {
+            return rider.getEyePosition();
+        }
+        Vector3d up = attitude.rotation().transform(new Vector3d(0.0, rider.getEyeHeight(), 0.0));
+        return rider.position().add(up.x, up.y, up.z);
     }
 
     private static Vec3 aim(Vec3 origin, Vec3 look, @Nullable Vec3 target) {

@@ -1,6 +1,6 @@
 **Created** 2026-12-15 03:32:46 UTC
 
-**Last modified** 2026-12-15 03:32:46 UTC
+**Last modified** 2026-12-15 03:44:29 UTC
 
 # Flee mode: flying a Happy Ghast like a spaceship
 
@@ -33,6 +33,11 @@ The ghast's whole attitude is one quaternion per side, so it can loop and roll w
 | Passengers | Keep their hands free: only the pilot is restricted | **My choice** |
 | Suffocation | Riders take no damage from being inside blocks while the ghast is tilted, because their seats swing outside its hitbox | **My choice** |
 
+| Config options | `flee.allowShooting`, off by default, and `flee.staminaDrainMultiplier`, where 0 makes fleeing free | Owner |
+| Config rules | A JSON file on the server, synced to clients and re-read on `/reload`. A mistake in it falls back to all defaults. | **My choice** |
+| Free fleeing | At multiplier 0 an exhausted ghast can flee, and its stamina refills meanwhile | **My choice** |
+| Aim while fleeing | Along the ghast's face, the middle of the screen, not at the cursor | **My choice** |
+
 ## Options considered
 
 - **Euler angles for pitch and roll.** They lock up when the nose points straight up or down, and they don't blend smoothly. A quaternion has neither problem.
@@ -52,18 +57,21 @@ The ghast's whole attitude is one quaternion per side, so it can loop and roll w
   - `FleeCamera` gives the camera the ghast's attitude, and eases in and out;
   - `FleeCrosshair` draws the cursor;
   - `FleeTilt` tilts the drawn ghast about its centre and each rider about their feet.
+- **Config.** `config.ModConfig` reads the file and `FleeRules` holds the two options. `GhastFlee` applies them on the server and sends them in `FleeRulesPayload` when a player joins and on `/reload`. The pilot's client uses that copy to predict stamina and allow the charge.
+- **Shooting while fleeing.** `GhastFireballs` aims from the pilot's tilted eyes. It also adds the ghast's forward speed to the shot. Fireballs start almost still and take about a second to outpace a boost, so without this the ghast could overtake its own shot and be hit from behind.
 - **Blocking.** The client drops presses of every blocked key, so they don't act after release. The server also refuses item use, attacks, shots, shields and the equipment screen from a fleeing pilot.
 
 ## Verification
 
-- **JUnit** (15 tests) covers turn directions, a full loop through upside down, speeds, the return to level, stamina drain and refill, and the cursor.
-- **Server game tests** (`GhastFleeGameTest`, 6 tests) cover:
+- **JUnit** (20 tests) covers turn directions, a full loop through upside down, speeds, the return to level, stamina drain and refill, the cursor, the drain multiplier, and reading, writing and rejecting config files.
+- **Server game tests** (`GhastFleeGameTest`, 8 tests) cover:
   - the seat, mouth and frame on a rolled ghast;
   - levelling out with the stamina kept;
   - who can flee, and broken requests;
   - what a fleeing pilot can't do;
   - passing through a fleeing ghast;
-  - exhaustion and silence.
+  - exhaustion and silence;
+  - both options, the carried speed and the tilted aim.
 - **Client game test** (`GhastFleeClientGameTest`), with real keys and mouse movement:
   - cruise, thrust and boost reached 0.14, 0.49 and 1.15 blocks a tick;
   - V, Z, E and Q did nothing;
@@ -71,6 +79,7 @@ The ghast's whole attitude is one quaternion per side, so it can loop and roll w
   - releasing X levelled it, and exhaustion ended flee mode.
 
   Screenshots show the cursor and line, the stamina bar, the rolled horizon in first person and both third-person views, and the ghast halfway back to level.
+- **Config client game test** (`GhastFleeConfigClientGameTest`) edits the real file and runs `/reload`. An exhausted ghast then flees, and a shot fired at full boost starts 3.8 blocks ahead of its centre and pulls away. Restoring the defaults blocks shooting again.
 - **Bugs found while testing.**
   - The ghast's drawn body never turned. `HappyGhast.tick` returns early on the client, and the existing hook ran only at the last return. It now runs at every return.
   - Two deck tests failed now and then, before this change too. See the [journal](../journal.md).

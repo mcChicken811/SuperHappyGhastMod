@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 03:32:46 UTC
+**Last modified** 2026-12-15 03:44:29 UTC
 
 # Functional requirements
 
@@ -102,11 +102,23 @@ and the observable result that confirms it works. Link any associated
 - The ghast, its riders, equipment and deck chests tilt together, and the pilot's view tilts with them.
 - Releasing the key returns the ghast to level in one second by a smooth quaternion turn. Normal controls return at once.
 - Nobody can stand on a fleeing ghast. It still collides with blocks.
-- A fleeing pilot can't shoot, raise shields, leave, open the inventory, or use, drop or switch items. Passengers can still act.
+- A fleeing pilot can't shoot, raise shields, leave, open the inventory, or use, drop or switch items. Passengers can still act. Shooting can be allowed ([FR-11](#fr-11--config-file)).
 - A stamina bar replaces the charge bar while the key is held.
   - Fleeing drains stamina, faster for thrust, boost and turning.
   - It refills slowly outside flee mode, and keeps its level between uses and when saved.
   - When it runs out, flee mode ends. Starting again takes 10% stamina and a new key press.
 - Both keys are under **Controls → Key Binds → Movement**. Shift is not flagged as a conflict.
+
+### FR-11 — Config file
+
+- The server reads `config/superhappyghast.json` when a world starts and on `/reload`, and tells each client. In single player it is the player's own file. If there is none, the mod writes one listing every option with its default.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `flee.allowShooting` | `false` | Lets the pilot charge and fire while fleeing. The charge bar shows in place of the stamina bar during a shot and its cooldown. |
+| `flee.staminaDrainMultiplier` | `1.0` | Multiplies the stamina fleeing uses, from 0 to 100. At 0 fleeing costs nothing: even an exhausted ghast can flee, and its stamina refills meanwhile. |
+
+- Options left out keep their defaults. If the file has a mistake, all the defaults apply, the log says what is wrong, and the file is left unchanged.
+- A shot fired while fleeing carries the ghast's speed, so a boosting ghast doesn't run into it.
 
 See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover [flee mode](../research/ghast-flee-design-2026-12-15.md), the [deck](../research/ghast-deck-design-2026-12-15.md), the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

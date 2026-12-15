@@ -7,11 +7,14 @@ import io.github.mcchicken811.superhappyghast.flee.FleeCursor;
 import io.github.mcchicken811.superhappyghast.flee.FleeFlight;
 import io.github.mcchicken811.superhappyghast.flee.FleeInput;
 import io.github.mcchicken811.superhappyghast.flee.FleePayload;
+import io.github.mcchicken811.superhappyghast.flee.FleeRules;
+import io.github.mcchicken811.superhappyghast.flee.FleeRulesPayload;
 import io.github.mcchicken811.superhappyghast.flee.FleeStamina;
 import io.github.mcchicken811.superhappyghast.flee.GhastFlee;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingContext;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -71,6 +74,8 @@ public final class FleeControls {
     private static @Nullable HappyGhast piloted;
     // Set when flee mode ends by itself, so the key must be let go before it can start again.
     private static boolean needsRelease;
+    // The current server's rules.
+    private static FleeRules rules = FleeRules.DEFAULT;
 
     private FleeControls() {}
 
@@ -78,6 +83,10 @@ public final class FleeControls {
     static void register() {
         KeyMappingHelper.registerKeyMapping(FLEE, RiderControls.RIDING_HAPPY_GHAST);
         KeyMappingHelper.registerKeyMapping(BOOST, BOOSTING);
+        ClientPlayNetworking.registerGlobalReceiver(FleeRulesPayload.TYPE, (payload, context) ->
+                rules = payload.rules());
+        ClientPlayConnectionEvents.DISCONNECT.register((listener, client) ->
+                client.execute(() -> rules = FleeRules.DEFAULT));
         // Before the ghast ticks, so a change of mode applies to the whole tick.
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
             if (!client.isPaused()) {
@@ -98,6 +107,15 @@ public final class FleeControls {
      */
     public static boolean isFleeing() {
         return flight != null;
+    }
+
+    /**
+     * Returns whether flee mode keeps this client's player from shooting.
+     *
+     * @return true while fleeing, unless the server's rules allow shooting
+     */
+    static boolean blocksShooting() {
+        return flight != null && !rules.allowShooting();
     }
 
     /**
@@ -129,7 +147,7 @@ public final class FleeControls {
     static @Nullable ChargeIndicator staminaShown(Minecraft client) {
         Flight current = flight;
         if (current != null) {
-            return new Stamina((float) current.stamina.level());
+            return new Stamina((float) current.stamina.at(current.ghast.level().getGameTime()));
         }
         HappyGhast ghast = client.player != null ? GhastFlee.fleeMount(client.player) : null;
         return ghast != null && FLEE.isDown() && supported() ? new Stamina((float) GhastFlee.stamina(ghast)) : null;
@@ -182,7 +200,7 @@ public final class FleeControls {
         FleeInput input = readInput(Minecraft.getInstance().options);
         double turned = current.flight.turn(input);
         current.input = input;
-        current.stamina = current.stamina.spend(FleeStamina.cost(input.throttle(), input.boost(), turned),
+        current.stamina = rules.drain(current.stamina, FleeStamina.cost(input.throttle(), input.boost(), turned),
                 ghast.level().getGameTime());
         var attitude = current.flight.attitude();
         GhastFlee.attitude(ghast).pilot(true, new Quaterniond(attitude));
@@ -227,7 +245,7 @@ public final class FleeControls {
             boolean confirmed = current.ghast.getAttached(GhastFlee.ATTITUDE) != null;
             current.unconfirmedTicks = confirmed ? 0 : current.unconfirmedTicks + 1;
             boolean refused = current.unconfirmedTicks > CONFIRM_TICKS;
-            boolean exhausted = current.stamina.level() <= 0.0;
+            boolean exhausted = rules.exhausted(current.stamina);
             if (ghast != current.ghast || !held || refused || exhausted) {
                 FleeCamera.beginChange(client);
                 needsRelease = held;
@@ -237,7 +255,7 @@ public final class FleeControls {
                 }
             }
         } else if (ghast != null && player != null && held && !needsRelease) {
-            if (GhastFlee.stamina(ghast) >= FleeStamina.MIN_TO_START) {
+            if (rules.canStart(GhastFlee.stamina(ghast))) {
                 FleeCamera.beginChange(client);
                 start(client, player, ghast);
             }

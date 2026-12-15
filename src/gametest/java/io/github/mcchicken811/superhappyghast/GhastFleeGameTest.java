@@ -2,6 +2,7 @@ package io.github.mcchicken811.superhappyghast;
 
 import io.github.mcchicken811.superhappyghast.flee.FleeAttitude;
 import io.github.mcchicken811.superhappyghast.flee.FleePayload;
+import io.github.mcchicken811.superhappyghast.flee.FleeRules;
 import io.github.mcchicken811.superhappyghast.flee.FleeStamina;
 import io.github.mcchicken811.superhappyghast.flee.GhastFlee;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
@@ -168,5 +169,65 @@ public class GhastFleeGameTest {
             test.assertFalse(GhastFlee.isFleeing(tired), "Fleeing should end when the client goes quiet");
             test.succeed();
         });
+    }
+
+    // Tests share the server's rules, so each one puts them back before its tick ends.
+    private static void withRules(FleeRules rules, Runnable check) {
+        FleeRules before = GhastFlee.serverRules();
+        GhastFlee.setServerRules(rules);
+        try {
+            check.run();
+        } finally {
+            GhastFlee.setServerRules(before);
+        }
+    }
+
+    @GameTest
+    public void shootingWhileFleeingIsAnOption(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = rider(test, ghast);
+        GhastFlee.request(pilot, fleeing(ROLLED, false));
+        GhastFlee.tick(ghast);
+        // The pilot's known movement is the ghast's: half a block a tick the way it faces.
+        pilot.setDeltaMovement(0.0, 0.0, 0.5);
+        withRules(new FleeRules(false, 1.0), () -> GhastFireballs.fire(pilot, 0.0F, 4.0));
+        test.assertEntityNotPresent(SuperHappyGhastEntities.CHARGED_FIREBALL);
+        withRules(new FleeRules(true, 1.0), () -> GhastFireballs.fire(pilot, 0.0F, 4.0));
+        var fireballs = test.getEntities(SuperHappyGhastEntities.CHARGED_FIREBALL);
+        test.assertTrue(fireballs.size() == 1, "Expected one fireball, found " + fireballs.size());
+        double speed = fireballs.getFirst().getDeltaMovement().z;
+        test.assertTrue(speed > 0.55, "The shot should carry the ghast's speed, was " + speed);
+
+        // The aim starts at the pilot's tilted eyes. On this roll, up is west.
+        ghast.positionRider(pilot);
+        Vec3 eye = GhastFireballs.pilotEye(ghast, pilot).subtract(pilot.position());
+        test.assertTrue(eye.x < -1.0 && Math.abs(eye.y) < 0.01, "The aim should start at the tilted eyes: " + eye);
+        test.succeed();
+    }
+
+    @GameTest
+    public void theDrainMultiplierAppliesAndZeroIsFree(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = rider(test, ghast);
+        long now = test.getLevel().getGameTime();
+        double[] left = new double[2];
+        for (int i = 0; i < left.length; i++) {
+            ghast.setAttached(GhastFlee.STAMINA, new FleeStamina(0.5, now));
+            withRules(new FleeRules(false, i + 1.0), () -> {
+                GhastFlee.request(pilot, fleeing(FleeAttitude.upright(0.0), true));
+                GhastFlee.tick(ghast);
+            });
+            left[i] = GhastFlee.stamina(ghast);
+            GhastFlee.stop(ghast);
+        }
+        test.assertTrue(left[0] < 0.5 && Math.abs((0.5 - left[1]) - 2.0 * (0.5 - left[0])) < 1.0E-6,
+                "Twice the multiplier should cost twice as much: " + left[0] + ", " + left[1]);
+        ghast.setAttached(GhastFlee.STAMINA, new FleeStamina(0.0, now));
+        withRules(new FleeRules(false, 0.0), () -> {
+            GhastFlee.request(pilot, fleeing(FleeAttitude.upright(0.0), true));
+            GhastFlee.tick(ghast);
+            test.assertTrue(GhastFlee.isFleeing(ghast), "With no drain, even an exhausted ghast should flee");
+        });
+        test.succeed();
     }
 }

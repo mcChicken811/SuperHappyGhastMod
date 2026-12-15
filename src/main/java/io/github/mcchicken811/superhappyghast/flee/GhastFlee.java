@@ -2,16 +2,20 @@ package io.github.mcchicken811.superhappyghast.flee;
 
 import io.github.mcchicken811.superhappyghast.ShootFireballPayload;
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
+import io.github.mcchicken811.superhappyghast.config.ModConfig;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
@@ -57,6 +61,9 @@ public final class GhastFlee {
     // Server thread only.
     private static final Map<HappyGhast, Session> SESSIONS = new WeakHashMap<>();
 
+    // Server thread only.
+    private static FleeRules serverRules = FleeRules.DEFAULT;
+
     private GhastFlee() {}
 
     /**
@@ -65,6 +72,15 @@ public final class GhastFlee {
      */
     public static void register() {
         FleePayload.register();
+        FleeRulesPayload.register();
+        // Read the config for each world and on /reload, then tell each player as vanilla sends them its data packs.
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> loadRules());
+        ServerLifecycleEvents.START_DATA_PACK_RELOAD.register((server, resources) -> loadRules());
+        ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register((player, joined) -> {
+            if (ServerPlayNetworking.canSend(player, FleeRulesPayload.TYPE)) {
+                ServerPlayNetworking.send(player, new FleeRulesPayload(serverRules));
+            }
+        });
         UseItemCallback.EVENT.register((player, level, hand) -> refuseWhileFleeing(player));
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> refuseWhileFleeing(player));
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> refuseWhileFleeing(player));
@@ -74,6 +90,28 @@ public final class GhastFlee {
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
                 !(source.is(DamageTypes.IN_WALL) && entity.getVehicle() instanceof HappyGhast ghast
                         && attitude(ghast).active()));
+    }
+
+    private static void loadRules() {
+        serverRules = ModConfig.load(FabricLoader.getInstance().getConfigDir().resolve(ModConfig.FILE_NAME)).flee();
+    }
+
+    /**
+     * Returns the rules the server applies. Clients use the copy it sends them.
+     *
+     * @return the rules from the server's config file
+     */
+    public static FleeRules serverRules() {
+        return serverRules;
+    }
+
+    /**
+     * Replaces the rules the server applies until the config is next read, without telling clients.
+     *
+     * @param rules the new rules
+     */
+    public static void setServerRules(FleeRules rules) {
+        serverRules = rules;
     }
 
     /**
@@ -97,7 +135,8 @@ public final class GhastFlee {
     }
 
     /**
-     * Returns whether a player is piloting a fleeing ghast, which rules out everything but flying it.
+     * Returns whether a player is piloting a fleeing ghast, which rules out everything but flying it, and
+     * shooting if the {@linkplain FleeRules rules} allow it.
      *
      * @param player the player
      * @return true for a fleeing ghast's front rider
@@ -153,7 +192,7 @@ public final class GhastFlee {
         }
         attitude.normalize();
         if (session == null || !session.pilot.equals(pilot.getUUID())) {
-            if (stamina(ghast) < FleeStamina.MIN_TO_START) {
+            if (!serverRules.canStart(stamina(ghast))) {
                 return;
             }
             session = new Session(pilot.getUUID(), attitude);
@@ -206,11 +245,14 @@ public final class GhastFlee {
             piloted |= rider instanceof Player player && player.getUUID().equals(session.pilot)
                     && fleeMount(player) == ghast;
         }
-        FleeStamina stamina = ghast.getAttachedOrElse(STAMINA, FleeStamina.FULL)
-                .spend(FleeStamina.cost(session.throttle, session.boost, session.turned), now);
+        FleeStamina before = ghast.getAttachedOrElse(STAMINA, FleeStamina.FULL);
+        FleeStamina stamina = serverRules.drain(before,
+                FleeStamina.cost(session.throttle, session.boost, session.turned), now);
         session.turned = 0.0;
-        ghast.setAttached(STAMINA, stamina);
-        if (!piloted || stamina.level() <= 0.0 || now - session.heardAt > SILENCE_TICKS) {
+        if (stamina != before) {
+            ghast.setAttached(STAMINA, stamina);
+        }
+        if (!piloted || serverRules.exhausted(stamina) || now - session.heardAt > SILENCE_TICKS) {
             stop(ghast);
         }
     }

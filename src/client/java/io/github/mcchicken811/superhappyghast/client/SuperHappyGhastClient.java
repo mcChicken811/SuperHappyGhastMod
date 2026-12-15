@@ -78,9 +78,10 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
         FleeControls.register();
         FleeCrosshair.register();
         ChargeBarHud.register(() -> {
-            // Stamina takes the shot charge's place while fleeing.
+            // Stamina takes the shot charge's place while fleeing, except during a shot the rules allow.
+            ChargeIndicator charge = pilotCharge(Minecraft.getInstance());
             ChargeIndicator stamina = FleeControls.staminaShown(Minecraft.getInstance());
-            return stamina != null ? stamina : pilotCharge(Minecraft.getInstance());
+            return stamina == null || (charge != null && charge.active()) ? charge : stamina;
         });
         HappyGhastShootingFace.register();
         GhastFormTextures.register();
@@ -92,9 +93,10 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
 
     private static boolean canFire(Minecraft client) {
         var player = client.player;
-        // A ghast holding its shields up can't shoot, as a player can't attack while blocking. Nor can a fleeing one.
+        // A ghast holding its shields up can't shoot, as a player can't attack while blocking. A fleeing one can
+        // only if the server allows it.
         return player != null && ShootFireballPayload.frontSeatMount(player) != null
                 && ClientPlayNetworking.canSend(ShootFireballPayload.TYPE) && !RiderControls.holdsShields(client)
-                && !FleeControls.isFleeing();
+                && !FleeControls.blocksShooting();
     }
 }
