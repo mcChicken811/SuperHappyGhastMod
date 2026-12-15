@@ -4,6 +4,9 @@ build/
 run/
 out/
 
+# Git worktrees for work in parallel
+/.worktrees/
+
 # Generated API docs and diagram exports outside Gradle's ignored build/ tree
 /javadoc/
 /docs/javadoc/

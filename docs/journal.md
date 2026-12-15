@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 16:30:19 UTC
+**Last modified** 2026-12-15 17:02:23 UTC
 
 # Development journal
 
@@ -8,6 +8,13 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 17:02:23 UTC — Two worktrees for building on the ghast and the pilot's camera
+
+- **Request.** The owner asked for free building on the ghast's whole 4x4 top, with collision and up to 50 blocks, and for a third-person view for the pilot. They asked for several agents in two git worktrees, merged at the end.
+- **Owner's choices.** 50 is the total number of blocks on one ghast. A block on either square under a seat closes it. Builds can go past the 4x4 edge. Blocks on a ghast affect each other, but never blocks on the ground.
+- **Change.** `.worktrees/` is ignored by git. It holds `deck-grid` (branch `feat/deck-grid`) and `pilot-camera` (branch `feat/pilot-camera`) until they are merged into `feat/flee-mode`.
+- **Checks.** None needed, because no code changed.
 
 ## 2026-12-15 16:30:19 UTC — An outline before placing on the deck
 
