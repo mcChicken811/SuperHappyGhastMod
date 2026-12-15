@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 07:11:49 UTC
+**Last modified** 2026-12-15 07:18:45 UTC
 
 # Development journal
 
@@ -8,6 +8,16 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 07:18:45 UTC — Hover boosts follow the pilot's keys and look
+
+- **Request.** The owner found that hover mode boosts didn't go quite where they expected, and asked for the pilot's keys and facing direction to decide instead of the ghast's movement, which its momentum affects. Updated [FR-12](requirement/functional-requirement.md#fr-12--rocket-boost) and the [design report](research/ghast-rocket-boost-design-2026-12-15.md).
+- **Change.** `RocketBoost.angleFor` combines the forward, back, ascend and descend keys with the pilot's look as vanilla does for a hovering ghast. The client sends the result in the new `AimRocketsPayload`, so other players see the same direction. Clients and servers must run the same version.
+- **My choice.** Without any of those keys the boost goes where the pilot looks, up or down included.
+- **Checks.**
+  - The full offline build passed with 58 server game tests, JUnit (1 new), NullAway and DocLint.
+  - All eleven client game tests passed. The rocket test now boosts with Space while the ghast drifts ahead, with S while looking up, and without keys.
+- **Open.** Multiplayer is untested.
 
 ## 2026-12-15 07:04:48 UTC — Rocket model, places and fixed direction
 

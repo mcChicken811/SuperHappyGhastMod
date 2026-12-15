@@ -1,6 +1,5 @@
 package io.github.mcchicken811.superhappyghast.rocket;
 
-import io.github.mcchicken811.superhappyghast.GhastFrame;
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -13,6 +12,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -25,11 +25,14 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Rocket boosts. A pilot who uses at least {@value #ROCKETS} firework rockets spends that many to push the ghast along
- * for a while. In hover mode the push is along the ghast's movement when the boost starts, flattened onto its left
- * and right faces. In fly mode it is straight ahead. The rockets are fixed to the ghast and keep that direction.
+ * for a while. In hover mode the push goes where the pilot's keys and look point when the boost starts, flattened onto
+ * the ghast's left and right faces, whatever way the ghast still drifts. In fly mode it is straight ahead. The rockets
+ * are fixed to the ghast and keep that direction.
  *
  * <p>The pilot's client starts the boost as soon as the key is pressed and adds the push, as it moves any ridden mount.
  * The server spends the rockets and syncs the boost to the other players. Neither waits for the other or compares
@@ -57,12 +60,12 @@ public final class GhastRockets {
             Identifier.fromNamespaceAndPath(SuperHappyGhast.MOD_ID, "rocket_boost"),
             builder -> builder.syncWith(RocketBoost.STREAM_CODEC, AttachmentSyncPredicate.all()));
 
-    // Movement along the side faces slower than this has no clear direction.
-    private static final double MIN_MOVEMENT = 0.04;
-
     // Server ticks after a boost starts during which another request is a duplicate. The client refuses new boosts while
     // one burns, and a server catching up after lag can get its requests close together.
     private static final int DUPLICATE_TICKS = 3;
+
+    // Server thread only. The direction each pilot's client gave for its next boost.
+    private static final Map<Player, Float> AIMS = new WeakHashMap<>();
 
     // Set once on the client, where it stays null on a dedicated server.
     private static @Nullable PilotClient pilotClient;
@@ -106,10 +109,23 @@ public final class GhastRockets {
 
     /** Registers the attachment and the pilot's use of rockets, wherever they point. */
     public static void register() {
+        AimRocketsPayload.register();
         UseItemCallback.EVENT.register((player, level, hand) -> use(player, hand));
         // A pilot aiming at a block or a mob boosts too, instead of setting off a rocket there.
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> use(player, hand));
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> use(player, hand));
+    }
+
+    /**
+     * Remembers the direction of a pilot's next boost, on the server.
+     *
+     * @param pilot the player
+     * @param angle the direction in degrees, ignored unless it is a number
+     */
+    public static void aim(Player pilot, float angle) {
+        if (Float.isFinite(angle)) {
+            AIMS.put(pilot, Mth.wrapDegrees(angle));
+        }
     }
 
     /**
@@ -162,8 +178,9 @@ public final class GhastRockets {
         if (stack.getCount() < ROCKETS) {
             return InteractionResult.PASS;
         }
-        Float angle = movementAngle(ghast, ghast.getKnownMovement());
-        ghast.setAttached(BOOST, new RocketBoost(now, duration, angle != null ? angle : 0.0F));
+        Float aim = AIMS.remove(player);
+        float angle = aim == null || GhastFlight.inFlyMode(ghast) ? 0.0F : aim;
+        ghast.setAttached(BOOST, new RocketBoost(now, duration, angle));
         player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
         stack.consume(ROCKETS, player);
         ghast.level().playSound(null, ghast.getX(), ghast.getY(), ghast.getZ(),
@@ -188,21 +205,5 @@ public final class GhastRockets {
         if (!piloted || !boost.burning(ghast.level().getGameTime())) {
             ghast.removeAttached(BOOST);
         }
-    }
-
-    /**
-     * Returns the direction a boost starting now takes.
-     *
-     * @param ghast the ghast
-     * @param movement its movement in the world
-     * @return the angle in degrees, or null when the movement gives no clear direction
-     */
-    public static @Nullable Float movementAngle(HappyGhast ghast, Vec3 movement) {
-        if (GhastFlight.inFlyMode(ghast)) {
-            return 0.0F;
-        }
-        // Leaving out the sideways part projects the movement onto the left and right faces.
-        Vec3 local = GhastFrame.directionToLocal(ghast, movement);
-        return Math.hypot(local.y, local.z) < MIN_MOVEMENT ? null : RocketBoost.angleOf(local.y, local.z);
     }
 }

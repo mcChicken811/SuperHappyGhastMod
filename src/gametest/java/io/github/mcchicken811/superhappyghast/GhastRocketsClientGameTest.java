@@ -116,6 +116,41 @@ public class GhastRocketsClientGameTest implements FabricClientGameTest {
             input.lookAt(0, 0);
             context.waitTicks(60);
 
+            // Drifting ahead from W, then holding only Space, or S while looking up, boosts where the keys say at once.
+            server.runCommand("item replace entity @p hotbar.0 with minecraft:firework_rocket 64");
+            input.holdKey(InputConstants.KEY_W);
+            context.waitTicks(30);
+            input.releaseKey(InputConstants.KEY_W);
+            input.holdKey(InputConstants.KEY_SPACE);
+            double drift = movement(context).z;
+            input.pressKey(options -> options.keyUse);
+            context.waitTicks(8);
+            Vec3 risen = movement(context);
+            SuperHappyGhast.LOGGER.info("Rocket test: drifting ahead at {} and holding Space, boosted by {}", drift,
+                    risen);
+            check(drift > 0.1 && risen.y > 1.0 && Math.abs(risen.z) < 0.1,
+                    "Space should boost straight up in spite of the drift, got " + risen);
+            input.releaseKey(InputConstants.KEY_SPACE);
+            waitUntilOver(context);
+            input.lookAt(0, -45);
+            input.holdKey(InputConstants.KEY_S);
+            input.pressKey(options -> options.keyUse);
+            context.waitTicks(8);
+            Vec3 backedOff = movement(context);
+            check(backedOff.z < -0.6 && backedOff.y < -0.6, "S while looking up should boost back and down, got "
+                    + backedOff);
+            input.releaseKey(InputConstants.KEY_S);
+            waitUntilOver(context);
+            // Without keys, the look alone decides.
+            input.pressKey(options -> options.keyUse);
+            context.waitTicks(8);
+            Vec3 looked = movement(context);
+            check(looked.z > 0.6 && looked.y > 0.6, "Without keys it should boost where the pilot looks, got " + looked);
+            waitUntilOver(context);
+            input.lookAt(0, 0);
+            server.runCommand("item replace entity @p hotbar.0 with minecraft:firework_rocket 12");
+            context.waitTicks(60);
+
             // Fly mode: straight ahead, faster than without rockets, and turning no faster.
             input.pressKey(InputConstants.KEY_X);
             context.waitTicks(25);
@@ -175,10 +210,10 @@ public class GhastRocketsClientGameTest implements FabricClientGameTest {
             // Back in hover mode the ghast keeps its heading, although the pilot was looking at the cursor.
             input.pressKey(InputConstants.KEY_X);
             context.waitTicks(1);
-            double drift = context.computeOnClient(client -> client.player == null ? 180.0 : degreesBetween(
+            double offFaceAfter = context.computeOnClient(client -> client.player == null ? 180.0 : degreesBetween(
                     GhastFlight.face(ghast(client)), client.player.getLookAngle()));
-            check(!context.computeOnClient(client -> FlightControls.inFlyMode()) && drift < 8.0,
-                    "The pilot should look ahead again, not " + drift + " degrees off");
+            check(!context.computeOnClient(client -> FlightControls.inFlyMode()) && offFaceAfter < 8.0,
+                    "The pilot should look ahead again, not " + offFaceAfter + " degrees off");
 
             // While a server lags, its clock and the client's drift apart. That must not change a boost.
             server.runCommand("item replace entity @p hotbar.0 with minecraft:firework_rocket 64");

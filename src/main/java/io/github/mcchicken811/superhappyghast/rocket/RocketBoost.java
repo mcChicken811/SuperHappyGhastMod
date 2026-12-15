@@ -31,14 +31,23 @@ public record RocketBoost(long startedAt, int duration, float angle) {
     }
 
     /**
-     * Returns the direction of a movement along the ghast's sides: its projection onto the left and right faces.
+     * Returns the direction a pilot asks for with their keys and where they look, as vanilla turns them into a hovering
+     * ghast's movement. Looking up while flying ahead climbs, flying backward goes the opposite way, and the ascend and
+     * descend keys add to that. Sideways keys don't count, because the rockets point along the left and right faces.
+     * Without any of the other keys, it is the way the pilot looks.
      *
-     * @param up the movement along the body's up direction
-     * @param forward the movement toward its face
+     * @param ahead 1 with the forward key held, -1 with the back key, 0 with neither or both
+     * @param rise 1 with the ascend key held, -1 with the descend key, 0 with neither or both
+     * @param pitch how far down the pilot looks, in degrees
      * @return the angle in degrees
      */
-    public static float angleOf(double up, double forward) {
-        return (float) Math.toDegrees(Math.atan2(up, forward));
+    public static float angleFor(int ahead, int rise, float pitch) {
+        double down = Math.toRadians(pitch);
+        // Vanilla flies backward at half the speed, and adds half the forward speed for rising.
+        double drive = ahead < 0 ? -0.5 : ahead;
+        double forward = drive * Math.cos(down);
+        double up = drive * -Math.sin(down) + 0.5 * rise;
+        return Math.hypot(forward, up) < 1.0E-3 ? -pitch : (float) Math.toDegrees(Math.atan2(up, forward));
     }
 
     /**

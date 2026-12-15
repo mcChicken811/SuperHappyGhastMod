@@ -4,8 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.mcchicken811.superhappyghast.GhastFrame;
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
-import io.github.mcchicken811.superhappyghast.flight.FlyPayload;
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
+import io.github.mcchicken811.superhappyghast.rocket.AimRocketsPayload;
 import io.github.mcchicken811.superhappyghast.rocket.GhastRockets;
 import io.github.mcchicken811.superhappyghast.rocket.RocketBoost;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -71,7 +71,7 @@ public final class GhastRocketsClient {
         GhastRockets.setPilotClient(new GhastRockets.PilotClient() {
             @Override
             public boolean supported() {
-                return ClientPlayNetworking.canSend(FlyPayload.TYPE);
+                return ClientPlayNetworking.canSend(AimRocketsPayload.TYPE);
             }
 
             @Override
@@ -81,8 +81,10 @@ public final class GhastRocketsClient {
 
             @Override
             public void start(HappyGhast ghast, int duration) {
-                Float angle = GhastRockets.movementAngle(ghast, ghast.getDeltaMovement());
-                BURNS.put(ghast, new Burn(null, duration, angle != null ? angle : 0.0F));
+                float angle = FlightControls.flies(ghast) ? 0.0F : pilotsAngle();
+                BURNS.put(ghast, new Burn(null, duration, angle));
+                // Goes out before the use of the rockets that starts the server's side.
+                ClientPlayNetworking.send(new AimRocketsPayload(angle));
             }
         });
         LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
@@ -192,6 +194,18 @@ public final class GhastRocketsClient {
         Burn burn = BURNS.get(ghast);
         // Render states can be reused, so write the value every frame.
         state.setData(ROCKET_ANGLE, burn != null && burn.burning() ? burn.angle : Float.NaN);
+    }
+
+    // Where the pilot's keys and look point now. Read from the keys, because the player's own input is a tick old.
+    private static float pilotsAngle() {
+        Minecraft client = Minecraft.getInstance();
+        LocalPlayer player = client.player;
+        if (player == null) {
+            return 0.0F;
+        }
+        int ahead = (client.options.keyUp.isDown() ? 1 : 0) - (client.options.keyDown.isDown() ? 1 : 0);
+        int rise = (client.options.keyJump.isDown() ? 1 : 0) - (RiderControls.isDescending(player) ? 1 : 0);
+        return RocketBoost.angleFor(ahead, rise, player.getXRot());
     }
 
     // The world direction of an angle in the plane of the left and right faces.

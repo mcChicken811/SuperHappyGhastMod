@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 07:11:49 UTC
+**Last modified** 2026-12-15 07:18:45 UTC
 
 # Codebase setup
 
@@ -261,7 +261,7 @@ The [flight client test](../src/gametest/java/io/github/mcchicken811/superhappyg
 ## Verify rocket boosts
 
 1. Pilot a harnessed Happy Ghast in hover mode with a stack of firework rockets. Fly ahead and right-click. Five rockets leave your hand, four appear at once on the ghast's sides pointing ahead, and it speeds up with sparks behind.
-2. Boost while holding **Space**, then while moving backward. The rockets point up, then back, and keep pointing that way if you change keys during the boost. Boost while moving only sideways: they point ahead. Mount shields and raise them: the rockets don't touch them.
+2. Fly ahead, let go, and boost at once while holding only **Space**: the rockets point straight up, although the ghast still drifts ahead. Boost with **S** held: they point back. Look up and boost without any keys: they point where you look. They keep pointing that way if you change keys during the boost. Mount shields and raise them: the rockets don't touch them.
 3. Right-click again during a boost, and with only four rockets. Nothing happens and none are taken.
 4. Boost in fly mode with the circle off to one side. The ghast speeds up but turns no faster, and the rockets stay pointing ahead as it rolls.
 5. With a second player, check that they see the rockets and sparks, and that they can't boost from another seat.

@@ -15,7 +15,6 @@ import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
 public class GhastRocketsGameTest {
@@ -39,10 +38,10 @@ public class GhastRocketsGameTest {
         return GhastRockets.use(player, InteractionHand.MAIN_HAND);
     }
 
-    /** Starts a boost while the ghast moves, and returns the rockets' angle. */
-    private static float angleMoving(GameTestHelper test, HappyGhast ghast, Player pilot, Vec3 movement) {
+    /** Starts a boost after the pilot's client gave a direction, and returns the rockets' angle. */
+    private static float angleAimed(GameTestHelper test, HappyGhast ghast, Player pilot, float aim) {
         ghast.removeAttached(GhastRockets.BOOST);
-        pilot.setDeltaMovement(movement);
+        GhastRockets.aim(pilot, aim);
         pilot.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.FIREWORK_ROCKET, 5));
         test.assertTrue(use(pilot) == InteractionResult.SUCCESS, "The boost didn't start");
         RocketBoost boost = GhastRockets.boost(ghast);
@@ -71,21 +70,20 @@ public class GhastRocketsGameTest {
     }
 
     @GameTest
-    public void hoverRocketsFollowTheMovementAlongTheSides(GameTestHelper test) {
+    public void hoverRocketsPointWhereThePilotAsksNotWhereTheGhastDrifts(GameTestHelper test) {
         HappyGhast ghast = ghast(test);
         Player pilot = rider(test, ghast, 5);
-        // The ghast faces south (+z). Its left and right faces contain up and south, so the x part drops out.
-        float climbing = angleMoving(test, ghast, pilot, new Vec3(0.5, 0.2, 0.2));
-        test.assertTrue(Math.abs(climbing - 45.0F) < 0.01F, "Climbing sideways should give 45 degrees, not " + climbing);
-        float backward = angleMoving(test, ghast, pilot, new Vec3(0.0, 0.0, -0.2));
-        test.assertTrue(Math.abs(Math.abs(backward) - 180.0F) < 0.01F, "Moving back should give 180, not " + backward);
-        float sideways = angleMoving(test, ghast, pilot, new Vec3(0.5, 0.0, 0.0));
-        test.assertTrue(sideways == 0.0F, "Moving only sideways should boost ahead, not at " + sideways);
-        // The direction is set at the start. Moving another way during the boost doesn't turn the rockets.
-        pilot.setDeltaMovement(0.0, -0.3, 0.0);
+        // The ghast still drifts backward and down.
+        pilot.setDeltaMovement(0.0, -0.3, -0.3);
+        float angle = angleAimed(test, ghast, pilot, 60.0F);
+        test.assertTrue(angle == 60.0F, "The rockets should point where the pilot asked, not at " + angle);
         GhastRockets.tick(ghast);
+        GhastRockets.aim(pilot, -20.0F);
         RocketBoost boost = GhastRockets.boost(ghast);
-        test.assertTrue(boost != null && boost.angle() == 0.0F, "The rockets turned during the boost");
+        test.assertTrue(boost != null && boost.angle() == 60.0F, "The rockets turned during the boost");
+        // Directions wrap around, and nonsense is ignored.
+        test.assertTrue(angleAimed(test, ghast, pilot, 370.0F) == 10.0F, "370 degrees should be 10");
+        test.assertTrue(angleAimed(test, ghast, pilot, Float.NaN) == 0.0F, "A broken direction should boost ahead");
         test.succeed();
     }
 
@@ -95,7 +93,7 @@ public class GhastRocketsGameTest {
         Player pilot = rider(test, ghast, 5);
         GhastFlight.request(pilot,
                 new FlyPayload(true, new Quaternionf(FlightAttitude.upright(0.0).rotateX(1.0)), false));
-        float angle = angleMoving(test, ghast, pilot, new Vec3(0.0, 0.5, -0.5));
+        float angle = angleAimed(test, ghast, pilot, 135.0F);
         test.assertTrue(angle == 0.0F, "Fly mode rockets should point ahead, not at " + angle);
         test.succeed();
     }
