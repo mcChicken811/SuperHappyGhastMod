@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 04:05:26 UTC
+**Last modified** 2026-12-15 04:30:23 UTC
 
 # Fabric startup and fireballs
 
@@ -41,12 +41,12 @@ Only the game client applies the [client mixin config](../../src/client/resource
 - `HappyGhastDescendMixin` lowers the pilot's ghast while the descend key is held.
 - `LocalPlayerMixin` lets the crosshair aim at deck fixtures above the ghast's hitbox.
 - `HappyGhastFlightMixin` flies the ghast this client's player pilots in fly mode.
-- `CameraMixin` and `LivingEntityRendererMixin` tilt the pilot's view, the ghast and its riders.
+- `CameraMixin` and `LivingEntityRendererMixin` tilt the pilot's view, the ghast and its riders. `CameraMixin` also records where the pilot's eyes are, for aiming in third person.
 - `MinecraftMixin` and `MouseHandlerMixin` block item use in fly mode and send the mouse to the flight cursor.
 
 ## Firing a shot
 
-Each tick the front rider's client feeds the key's state to a `ChargeMeter`. On release it sends the charge as a power from 0 to 100. The server checks the rider in the front seat and ignores duplicate requests for that ghast in the same tick. It then casts a ray from the rider's eyes along their view, up to 128 blocks. The ray stops at blocks that would stop a projectile, and at unloaded chunks so it never loads them. The server spawns a `ChargedFireball` whose `FireballStrength` comes from the charge. It starts at the ghast's mouth and aims at the hit point, or along the rider's look vector on a miss. The ghast owns the vanilla fireball, so its passengers are excluded from the initial collision check. A nearby explosion can still cause damage.
+Each tick the front rider's client feeds the key's state to a `ChargeMeter`. On release it sends the charge as a power from 0 to 100. The server checks the rider in the front seat and ignores duplicate requests for that ghast in the same tick. It then casts a ray from the rider's eyes along their view, or through the cursor in [fly mode](#hover-and-fly-modes), up to 128 blocks. The ray stops at blocks that would stop a projectile, and at unloaded chunks so it never loads them. The server spawns a `ChargedFireball` whose `FireballStrength` comes from the charge. It starts at the ghast's mouth and aims at the hit point, or along the rider's look vector on a miss. The ghast owns the vanilla fireball, so its passengers are excluded from the initial collision check. A nearby explosion can still cause damage.
 
 After a shot, the server sends `ghast_shot` with the ghast's ID to modded players tracking it. Each client shows the ghast's shooting face for 10 ticks.
 
@@ -145,6 +145,7 @@ The `flight` package and its [design report](../research/ghast-flight-modes-desi
 
 - Each side keeps a `FlightAttitude` per ghast, advanced at the end of its tick. It is a quaternion from the body frame to the world in fly mode and while levelling out, and inactive otherwise. `GhastFrame`, the seats, `client.FlightTilt` and `client.FlightCamera` all read it.
 - The pilot's client flies the ghast. `client.FlightControls` steps `FlightModel` from `HappyGhast.tickRidden` and moves it in `travel`. Vanilla's vehicle packet carries the position, and `FlyPayload` carries the attitude and boost each tick.
+- Shots aim through the cursor. `client.FlightAim` works out its direction from the field of view and camera, and `ShootFireballPayload` carries it. The server casts the ray, and falls back to the ghast's face.
 - `GhastFlight` checks the pilot, drains the saved `STAMINA` attachment during a boost and syncs the `ATTITUDE` attachment. Removing `ATTITUDE` ends fly mode, and each side then levels out on its own.
 - The pilot's client follows its own flight instead of the synced attitude, so it sees no delay.
 - `GhastFlight` registers its interaction callbacks before the deck and feeding, so clicks from a pilot in fly mode never reach them.

@@ -115,7 +115,7 @@ public final class FlightControls {
      *
      * @return the flight cursor, or null while hovering
      */
-    static @Nullable FlightCursor cursor() {
+    public static @Nullable FlightCursor cursor() {
         return flight != null ? CURSOR : null;
     }
 

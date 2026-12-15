@@ -20,6 +20,7 @@ import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Quaternionf;
@@ -155,7 +156,7 @@ public class GhastFlightGameTest {
         test.assertTrue(speed > 0.55, "The shot should carry the ghast's speed, was " + speed);
         // The aim starts at the pilot's tilted eyes. On this roll, up is west.
         ghast.positionRider(pilot);
-        Vec3 eye = GhastFireballs.pilotEye(ghast, pilot).subtract(pilot.position());
+        Vec3 eye = GhastFlight.pilotEye(ghast, pilot).subtract(pilot.position());
         test.assertTrue(eye.x < -1.0 && Math.abs(eye.y) < 0.01, "The aim should start at the tilted eyes: " + eye);
 
         GhastShields.request(pilot, true);
@@ -164,6 +165,53 @@ public class GhastFlightGameTest {
                 == InteractionResult.FAIL, "The pilot could use an item");
         test.assertTrue(UseItemCallback.EVENT.invoker().interact(passenger, test.getLevel(), InteractionHand.MAIN_HAND)
                 == InteractionResult.PASS, "Passengers should keep their hands free");
+        test.succeed();
+    }
+
+    @GameTest
+    public void shotsGoToTheBlockUnderTheCursor(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = rider(test, ghast);
+        GhastFlight.request(pilot, fly(FlightAttitude.upright(0.0), false));
+        GhastFlight.tick(ghast);
+        ghast.positionRider(pilot);
+        test.setBlock(6, 3, 7, Blocks.STONE);
+        Vec3 eye = GhastFlight.pilotEye(ghast, pilot);
+        Vec3 aim = test.absoluteVec(new Vec3(6.5, 3.5, 7.5)).subtract(eye).normalize();
+        Vec3 hit = GhastFireballs.aimPoint(test.getLevel(), eye, aim, 8.0);
+        if (hit == null) {
+            throw test.assertionException("The cursor should be over the stone");
+        }
+        GhastFireballs.fire(pilot, 0.0F, aim, 8.0);
+        Vec3 expected = hit.subtract(HappyGhastMouth.worldPosition(ghast)).normalize();
+        Vec3 direction = test.getEntities(SuperHappyGhastEntities.CHARGED_FIREBALL).getFirst().getDeltaMovement()
+                .normalize();
+        test.assertTrue(direction.dot(expected) > 0.99999, "The shot missed the block under the cursor: " + direction);
+        test.succeed();
+    }
+
+    @GameTest
+    public void shotsGoStraightAheadWithNothingUnderTheCursor(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = rider(test, ghast);
+        GhastFlight.request(pilot, fly(FlightAttitude.upright(0.0), false));
+        GhastFlight.tick(ghast);
+        // Up and to the side, where a short aim finds nothing. The ghast faces south.
+        GhastFireballs.fire(pilot, 0.0F, new Vec3(0.5, 0.5, 1.0).normalize(), 1.0);
+        Vec3 direction = test.getEntities(SuperHappyGhastEntities.CHARGED_FIREBALL).getFirst().getDeltaMovement()
+                .normalize();
+        test.assertTrue(direction.z > 0.99999, "The shot should go the way the ghast faces: " + direction);
+        test.succeed();
+    }
+
+    @GameTest
+    public void angledShotsKeepPaceWithTheGhast(GameTestHelper test) {
+        Vec3 movement = new Vec3(0.0, 0.0, 1.2);
+        Vec3 angled = new Vec3(0.4, 0.0, 1.0).normalize();
+        test.assertTrue(Math.abs(angled.scale(GhastFireballs.carriedSpeed(movement, angled)).z - 1.2) < 1.0E-9,
+                "An angled shot should match the ghast along its path");
+        test.assertTrue(GhastFireballs.carriedSpeed(movement, new Vec3(0.0, 0.0, -1.0)) == 0.0,
+                "A shot backward needs no extra speed");
         test.succeed();
     }
 

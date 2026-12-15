@@ -1,5 +1,6 @@
 package io.github.mcchicken811.superhappyghast.client.mixin;
 
+import io.github.mcchicken811.superhappyghast.client.FlightAim;
 import io.github.mcchicken811.superhappyghast.client.FlightCamera;
 import net.minecraft.client.Camera;
 import net.minecraft.util.Mth;
@@ -66,6 +67,7 @@ abstract class CameraMixin {
         }
         setPosition(position.add(FlightCamera.eyeShift(followed, Mth.lerp(partialTicks, eyeHeightOld, eyeHeight),
                 partialTicks)));
+        FlightAim.seenFrom(position);
         superhappyghast$turn(FlightCamera.rotation(followed, partialTicks));
     }
 

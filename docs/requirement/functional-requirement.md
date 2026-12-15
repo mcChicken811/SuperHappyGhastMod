@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 04:15:20 UTC
+**Last modified** 2026-12-15 04:24:46 UTC
 
 # Functional requirements
 
@@ -17,6 +17,7 @@ and the observable result that confirms it works. Link any associated
 - The shot starts at the centre of the ghast's mouth. The mouth is a fixed point in the ghast's body frame, carried through the ghast's position, rotation and scale. A turned ghast therefore still fires from its mouth.
 - When the rider fires, the server casts a ray from the rider's eyes along their view, up to 128 blocks. The shot flies from the mouth toward the first point where the ray meets a block that would stop a projectile. Entities and fluids do not stop the ray, and it ends at unloaded chunks.
 - If the ray meets no block, the shot follows the rider's yaw and pitch.
+- In fly mode the ray follows the cursor instead of the view ([FR-10](#fr-10--hover-and-fly-modes)).
 - Players on foot or in other seats cannot fire. Riders keep their seats ([FR-8](#fr-8--choosing-a-seat)), so when the front rider dismounts nobody can fire until someone sits in front. A dismounted rider's delayed request must have no effect.
 - The server owns spawning and validates the seat. A successful shot plays the ghast shooting sound and collides and explodes like a vanilla fireball.
 - For half a second (10 ticks) after a shot, every player with the mod who can see the ghast sees its shooting face. The face is the vanilla Ghast's shooting texture, with red eyes and an open mouth. Players without the mod see the normal face.
@@ -107,7 +108,8 @@ and the observable result that confirms it works. Link any associated
   - When it runs out, the boost ends and fly mode stays on. Boosting again takes 10% stamina and a new press of the key.
   - In fly mode a stamina bar replaces the charge bar, except during a shot and its cooldown.
 - In fly mode the pilot can shoot ([FR-2](#fr-2--charged-shot)), raise shields ([FR-7](#fr-7--mounted-shields)) and leave.
-  - Shots go where the ghast faces and carry its speed, so a boosting ghast doesn't run into its own.
+  - A shot flies from the mouth to the first block under the cursor, up to 128 blocks away. With no block there, it goes the way the ghast faces, not toward the cursor. This holds in first person and from behind in third person.
+  - Shots carry the ghast's speed, so a boosting ghast doesn't run into its own.
   - Shields cover the sides they are drawn on, however the ghast is turned.
   - The pilot can't open the inventory, or use, drop or switch items. Passengers can.
 - Opening chat or another screen keeps fly mode on, flying slowly straight ahead.

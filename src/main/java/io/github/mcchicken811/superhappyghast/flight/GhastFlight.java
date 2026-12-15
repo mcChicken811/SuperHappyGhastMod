@@ -19,9 +19,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
+import org.joml.Vector3d;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
@@ -127,6 +129,22 @@ public final class GhastFlight {
     public static @Nullable HappyGhast pilotedMount(Player player) {
         HappyGhast ghast = ShootFireballPayload.frontSeatMount(player);
         return ghast != null && !ghast.isBaby() && !ghast.getItemBySlot(EquipmentSlot.BODY).isEmpty() ? ghast : null;
+    }
+
+    /**
+     * Returns where a pilot sees from: above their seat along the body's up direction, which fly mode tilts.
+     *
+     * @param ghast the ghast
+     * @param pilot its front rider
+     * @return their eyes in the world
+     */
+    public static Vec3 pilotEye(HappyGhast ghast, Player pilot) {
+        FlightAttitude attitude = attitude(ghast);
+        if (!attitude.active()) {
+            return pilot.getEyePosition();
+        }
+        Vector3d up = attitude.rotation().transform(new Vector3d(0.0, pilot.getEyeHeight(), 0.0));
+        return pilot.position().add(up.x, up.y, up.z);
     }
 
     /**

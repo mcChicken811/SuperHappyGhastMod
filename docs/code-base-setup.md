@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 04:05:26 UTC
+**Last modified** 2026-12-15 04:24:46 UTC
 
 # Codebase setup
 
@@ -98,7 +98,7 @@ The full client suite takes about two minutes, because each test class builds it
 | `shields` | `GhastShieldsGameTest` | `GhastShieldsClientGameTest` |
 | `seats` | `GhastSeatsGameTest` | `GhastSeatsClientGameTest` |
 | `deck` | `GhastDeckGameTest` | `GhastDeckClientGameTest` |
-| `flight` | `GhastFlightGameTest` | `GhastFlightClientGameTest` |
+| `flight` | `GhastFlightGameTest` | `GhastFlightClientGameTest`, `GhastFlightAimClientGameTest` |
 
 To pick one class, use its whole name, such as `-PgameTests=GhastShieldsClientGameTest`. New test classes join a section automatically when their name contains its word. Name them `Ghast<Feature>GameTest` and `Ghast<Feature>ClientGameTest`, and register them in [the test mod's fabric.mod.json](../src/gametest/resources/fabric.mod.json) as usual.
 
@@ -250,12 +250,12 @@ The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappygha
 2. Drag the mouse. The circle moves, with a thin line back to the centre, and the ghast keeps turning toward it. Fly a full loop.
 3. Use **W** and **S** for speed, and **A** and **D** to roll. The stamina bar stays full.
 4. Hold **Left Shift**. The ghast speeds up and the stamina drains. When it runs out the ghast slows down but stays in fly mode. Let go, wait for a little to refill, and boost again.
-5. Charge and release **V** while boosting. The charge bar shows, and the shot flies ahead of you. Hold **B** with shields mounted: they rise, and block arrows from the sides they are on even when you are rolled over.
+5. Charge and release **V** while boosting. The charge bar shows, and the shot flies ahead of you. Drag the circle over a block away from the screen's centre and fire, in first person and from behind (F5): the shot hits that block. With only sky under the circle, it goes straight ahead. Hold **B** with shields mounted: they rise, and block arrows from the sides they are on even when you are rolled over.
 6. Try **E**, **Q** and clicking. Nothing happens, then or after you switch back. Open chat: the ghast flies straight on until you close it.
 7. Press **X** while rolled over. The ghast and your view turn smoothly upright within a second, with the normal controls back. Switch to fly mode again and press **Z**: you leave, and the ghast levels out.
 8. With a second player, check that they see the ghast tilt smoothly, that they fall through if they stand on it in fly mode, and that a passenger stays in their seat.
 
-The [flight client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightClientGameTest.java) covers steps 1 to 7 with real keys and mouse movement, except the full loop, arrows and clicking. The [flight server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightGameTest.java) cover the rules, shields on a rolled ghast, and that the ghast isn't solid. Known problems are in the [design report](research/ghast-flight-modes-design-2026-12-15.md#limits).
+The [flight client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightClientGameTest.java) covers steps 1 to 7 with real keys and mouse movement, except the full loop, arrows and clicking. The [aiming client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightAimClientGameTest.java) checks shots against the circle's place on screen. The [flight server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightGameTest.java) cover the rules, shields on a rolled ghast, and that the ghast isn't solid. Known problems are in the [design report](research/ghast-flight-modes-design-2026-12-15.md#limits).
 
 ## Project layout
 

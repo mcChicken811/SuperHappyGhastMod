@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 04:15:20 UTC
+**Last modified** 2026-12-15 04:24:46 UTC
 
 # Development journal
 
@@ -8,6 +8,19 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 04:24:46 UTC — Fly mode shots aim through the cursor
+
+- **Request.** The owner asked for fly mode fireballs to aim at what the circle cursor covers instead of the screen's centre, and to go the way the ghast faces when it covers nothing. Updated [FR-10](requirement/functional-requirement.md#fr-10--hover-and-fly-modes) and the [design report](research/ghast-flight-modes-design-2026-12-15.md).
+- **Changes.**
+  - The new `client.FlightAim` works out the cursor's direction from the field of view and camera, and `ShootFireballPayload` carries it. The server still casts the ray, from the pilot's eyes. Hover mode aims as before.
+  - In third person the aim corrects for the camera sitting behind the ghast, so the shot goes to what the circle covers on screen.
+  - Angled shots carry more of the ghast's speed. Otherwise a boosting ghast, which also turns toward the cursor, could catch its own shot.
+  - The shoot payload changed shape, so clients and servers must run the same version.
+- **Checks.**
+  - The full offline build passed with 53 server game tests (3 new), JUnit (1 new), NullAway and DocLint.
+  - All nine client game tests passed. The new one projects the aimed block through the game's camera and compares it with the circle, then fires at a wall and at the sky.
+- **Open.** Multiplayer is untested. Mobs don't count as targets, as in hover mode.
 
 ## 2026-12-15 04:05:26 UTC — Hover and fly modes replace flee mode
 

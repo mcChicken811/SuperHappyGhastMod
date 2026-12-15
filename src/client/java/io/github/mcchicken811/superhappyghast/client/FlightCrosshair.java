@@ -9,13 +9,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * Draws the flight cursor in place of the crosshair: a circle the mouse drags, joined to the screen's centre by a thin
- * line. It shows in every camera view, because it is how the pilot steers.
+ * line. It shows in every camera view, because it is how the pilot steers and aims.
  */
 final class FlightCrosshair implements HudElement {
     private static final double CIRCLE_RADIUS = 6.0;
     private static final int CIRCLE_SEGMENTS = 24;
-    // The cursor's limit, as a share of the screen's height.
-    private static final double REACH = 0.3;
     private static final float THICKNESS = 0.75F;
     private static final int COLOUR = 0xE6FFFFFF;
     // A dark edge keeps the thin lines visible against clouds and sky.
@@ -51,8 +49,8 @@ final class FlightCrosshair implements HudElement {
     private static void draw(GuiGraphicsExtractor graphics, FlightCursor cursor, float thickness, int colour) {
         double centreX = graphics.guiWidth() / 2.0;
         double centreY = graphics.guiHeight() / 2.0;
-        double x = centreX + cursor.x() * graphics.guiHeight() * REACH;
-        double y = centreY + cursor.y() * graphics.guiHeight() * REACH;
+        double x = centreX + cursor.x() * graphics.guiHeight() * FlightCursor.SCREEN_REACH;
+        double y = centreY + cursor.y() * graphics.guiHeight() * FlightCursor.SCREEN_REACH;
         for (int i = 0; i < CIRCLE_SEGMENTS; i++) {
             double from = 2.0 * Math.PI * i / CIRCLE_SEGMENTS;
             double to = 2.0 * Math.PI * (i + 1) / CIRCLE_SEGMENTS;

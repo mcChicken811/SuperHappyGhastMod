@@ -1,6 +1,5 @@
 package io.github.mcchicken811.superhappyghast;
 
-import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
@@ -22,7 +21,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import org.joml.Vector3d;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
@@ -54,11 +52,25 @@ final class GhastFireballs {
     }
 
     static void fire(Player rider, float charge) {
-        fire(rider, charge, AIM_RANGE);
+        fire(rider, charge, null);
     }
 
-    /** Fires with a custom aim range. Game tests use a short range to stay inside their arena. */
+    static void fire(Player rider, float charge, @Nullable Vec3 cursorAim) {
+        fire(rider, charge, cursorAim, AIM_RANGE);
+    }
+
     static void fire(Player rider, float charge, double aimRange) {
+        fire(rider, charge, null, aimRange);
+    }
+
+    /**
+     * Fires at the block the rider aims at, or straight ahead if there is none.
+     *
+     * @param cursorAim in fly mode, the direction from the rider's eyes to what their cursor covers. Without one, or
+     *     while hovering, the aim follows the rider's look.
+     * @param aimRange how far to look for a block. Game tests use a short range to stay inside their arena.
+     */
+    static void fire(Player rider, float charge, @Nullable Vec3 cursorAim, double aimRange) {
         HappyGhast ghast = ShootFireballPayload.frontSeatMount(rider);
         if (ghast == null || !(rider.level() instanceof ServerLevel level)) {
             return;
@@ -71,10 +83,13 @@ final class GhastFireballs {
             return;
         }
 
-        // Mounted players send their rotation before this packet. Head animation can lag behind.
+        // Mounted players send their rotation before this packet. Head animation can lag behind. In fly mode the
+        // rider looks the way the ghast faces, and the cursor aims elsewhere on their screen.
         Vec3 look = rider.getLookAngle();
+        boolean flyMode = GhastFlight.inFlyMode(ghast);
+        Vec3 aimed = flyMode && cursorAim != null && usable(cursorAim) ? cursorAim.normalize() : look;
         Vec3 mouth = HappyGhastMouth.worldPosition(ghast);
-        Vec3 direction = aim(mouth, look, aimPoint(level, pilotEye(ghast, rider), look, aimRange));
+        Vec3 direction = aim(mouth, look, aimPoint(level, GhastFlight.pilotEye(ghast, rider), aimed, aimRange));
         // Vanilla projectiles ignore their owner's passenger group until they clear it.
         // The ghast's form decides the projectile: a fireball, a soul fireball or a dragon fireball.
         AbstractHurtingProjectile fireball = GhastAttachments.form(ghast).form().shot()
@@ -82,10 +97,9 @@ final class GhastFireballs {
         // The constructor starts at the ghast's feet. Move the current and previous positions to the mouth.
         fireball.snapTo(mouth.x, mouth.y - fireball.getBbHeight() / 2.0, mouth.z,
                 fireball.getYRot(), fireball.getXRot());
-        if (GhastFlight.inFlyMode(ghast)) {
-            // Fireballs start slowly, so a boosting ghast would fly into its own shot. Carry its speed along the aim.
-            double carried = Math.max(0.0, ghast.getKnownMovement().dot(direction));
-            fireball.setDeltaMovement(fireball.getDeltaMovement().add(direction.scale(carried)));
+        if (flyMode) {
+            fireball.setDeltaMovement(fireball.getDeltaMovement()
+                    .add(direction.scale(carriedSpeed(ghast.getKnownMovement(), direction))));
         }
         if (level.addFreshEntity(fireball)) {
             LAST_SHOT_TICK.put(ghast, ghast.tickCount);
@@ -119,14 +133,24 @@ final class GhastFireballs {
         return hit.getType() == HitResult.Type.BLOCK ? hit.getLocation() : null;
     }
 
-    /** Where the pilot sees from: above their seat along the body's up direction, which a ghast in fly mode tilts. */
-    static Vec3 pilotEye(HappyGhast ghast, Player rider) {
-        FlightAttitude attitude = GhastFlight.attitude(ghast);
-        if (!attitude.active()) {
-            return rider.getEyePosition();
-        }
-        Vector3d up = attitude.rotation().transform(new Vector3d(0.0, rider.getEyeHeight(), 0.0));
-        return rider.position().add(up.x, up.y, up.z);
+    /**
+     * Returns the extra speed that keeps a shot ahead of the ghast that fired it. Fireballs start slowly, so a boosting
+     * ghast would otherwise fly into its own.
+     *
+     * @param movement the ghast's movement per tick
+     * @param direction the shot's direction
+     * @return enough for the shot to keep pace along the ghast's path, or 0 if it leaves that path anyway
+     */
+    static double carriedSpeed(Vec3 movement, Vec3 direction) {
+        double along = movement.dot(direction);
+        // An angled shot makes less headway along the path, so it needs more speed. Limit that for wide angles.
+        return along <= 0.0 ? 0.0 : Math.min(movement.lengthSqr() / along, 2.0 * movement.length());
+    }
+
+    // The client sends the cursor's aim, so it could be anything.
+    private static boolean usable(Vec3 direction) {
+        double length = direction.lengthSqr();
+        return length > 0.5 && length < 2.0;
     }
 
     private static Vec3 aim(Vec3 origin, Vec3 look, @Nullable Vec3 target) {

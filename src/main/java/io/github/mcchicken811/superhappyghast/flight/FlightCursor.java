@@ -1,12 +1,17 @@
 package io.github.mcchicken811.superhappyghast.flight;
 
+import org.joml.Vector3d;
+
 /**
  * The flight crosshair: a point the mouse drags away from the screen's centre. It stays where it is left, and the ghast
- * keeps turning toward it, faster the further out it sits.
+ * keeps turning toward it, faster the further out it sits. Shots aim through it.
  */
 public final class FlightCursor {
     /** Degrees a normal mouse movement would turn the view to drag the cursor from the centre to its limit. */
     public static final double REACH_DEGREES = 30.0;
+
+    /** How far from the centre the cursor is drawn at its limit, as a share of the screen's height. */
+    public static final double SCREEN_REACH = 0.3;
 
     /** Offsets below this share of the limit don't turn the ghast, so it can fly straight. */
     public static final double DEAD_ZONE = 0.08;
@@ -73,6 +78,18 @@ public final class FlightCursor {
      */
     public double pitchInput() {
         return y * response();
+    }
+
+    /**
+     * Returns the direction the cursor points in, seen by a camera looking out along the ghast's face.
+     *
+     * @param fieldOfView the camera's vertical field of view in degrees
+     * @return a unit vector in the ghast's frame: x to its left, y up, z forward
+     */
+    public Vector3d direction(double fieldOfView) {
+        // Half the screen's height spans half the field of view.
+        double perOffset = 2.0 * SCREEN_REACH * Math.tan(Math.toRadians(fieldOfView) / 2.0);
+        return new Vector3d(-x * perOffset, -y * perOffset, 1.0).normalize();
     }
 
     // Scales the offset so turning starts from zero at the dead zone's edge and is full at the limit.
