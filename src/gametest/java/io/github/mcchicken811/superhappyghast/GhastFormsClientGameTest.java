@@ -55,6 +55,23 @@ public class GhastFormsClientGameTest implements FabricClientGameTest {
             context.takeScreenshot(TestScreenshotOptions.of("bone_ghast"));
             shootAndCapture(context, "bone_ghast_shooting");
 
+            // A soul fireball burns with blue flames, and its impact leaves soul fire on soul sand.
+            context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+            server.runOnServer(mc -> parkSoulFireball(connection.getServerPlayer()));
+            context.waitTicks(5);
+            context.takeScreenshot(TestScreenshotOptions.of("soul_fireball_burning"));
+            server.runCommand("kill @e[type=superhappyghast:soul_fireball]");
+            context.getInput().lookAt(0, 60);
+            context.waitTicks(2);
+            context.getInput().holdKey(InputConstants.KEY_V);
+            context.waitTicks(10);
+            context.getInput().releaseKey(InputConstants.KEY_V);
+            context.waitTicks(40);
+            context.takeScreenshot(TestScreenshotOptions.of("soul_fire_impact"));
+            context.getInput().lookAt(0, 0);
+            context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+            context.waitTicks(10);
+
             // Feed dragon's breath on the server to save time, then watch the change.
             server.runOnServer(mc -> feedAll(connection.getServerPlayer(), new ItemStack(Items.DRAGON_BREATH, 64)));
             context.waitFor(client -> clientForm(client).form() == GhastForm.DRAGON && !clientForm(client).transforming(),
@@ -80,6 +97,17 @@ public class GhastFormsClientGameTest implements FabricClientGameTest {
         context.takeScreenshot(TestScreenshotOptions.of(name));
         context.getInput().lookAt(0, 0);
         context.waitTicks(15);
+    }
+
+    private static void parkSoulFireball(ServerPlayer player) {
+        var level = player.level();
+        SoulFireball ball = new SoulFireball(SuperHappyGhastEntities.SOUL_FIREBALL, level);
+        ball.setStrength(GhastFireballs.STRONGEST);
+        ball.accelerationPower = 0.0;
+        ball.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        var eye = player.getEyePosition();
+        ball.snapTo(eye.x, eye.y - ball.getBbHeight() / 2.0, eye.z + 7.0);
+        level.addFreshEntity(ball);
     }
 
     private static void feedAll(ServerPlayer player, ItemStack food) {

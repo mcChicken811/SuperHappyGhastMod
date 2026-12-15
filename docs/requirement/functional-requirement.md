@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-14 23:43:12 UTC
+**Last modified** 2026-12-14 23:57:27 UTC
 
 # Functional requirements
 
@@ -37,7 +37,7 @@ and the observable result that confirms it works. Link any associated
 - The ghast refuses food for its current form, and any food while transforming. Refused food is not used up. Dragon's breath leaves a glass bottle.
 - Each feed shows particles at the mouth, growing with the streak: blue toward bone, purple toward dragon and fire toward normal.
 - The transformation lasts 3 seconds. The ghast turns a full circle while particles shoot out. Smoke hides it when the texture changes halfway through.
-- A bone ghast looks skeletal with blue eyes and mouth and fires soul fireballs. A dragon ghast is black with purple eyes and mouth and fires dragon fireballs that leave a dragon's breath cloud. Both use the charge from FR-2.
+- A bone ghast looks skeletal with blue eyes and mouth and fires soul fireballs. A soul fireball burns with blue soul fire flames instead of orange ones, trails smoke like a regular fireball and deals 1.5× its impact damage. Where its explosion would set fire, it sets soul fire, turning the block underneath into soul sand. Unbreakable blocks and blocks that hold contents are skipped. A dragon ghast is black with purple eyes and mouth and fires dragon fireballs that leave a dragon's breath cloud. Both use the charge from FR-2.
 
 ### FR-4 — Following the favourite rider
 

@@ -49,7 +49,8 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
                 ChargedFireballRenderer::new);
         // Vanilla's large fireball item is drawn 1.5 blocks wide, and its dragon fireball 2 blocks wide.
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, SuperHappyGhastEntities.SOUL_FIREBALL,
-                context -> new BillboardProjectileRenderer<>(context, GhastFormTextures.SOUL_FIREBALL, 1.5F));
+                context -> new BillboardProjectileRenderer<>(context, GhastFormTextures.SOUL_FIREBALL, 1.5F,
+                        BillboardProjectileRenderer.SOUL_FIRE));
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER,
                 SuperHappyGhastEntities.CHARGED_DRAGON_FIREBALL, context -> new BillboardProjectileRenderer<>(context,
                         Identifier.withDefaultNamespace("textures/entity/enderdragon/dragon_fireball.png"), 2.0F));

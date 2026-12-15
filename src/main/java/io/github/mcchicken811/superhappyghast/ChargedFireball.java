@@ -142,7 +142,13 @@ public class ChargedFireball extends Fireball implements SizedProjectile {
         super.killFromHeight();
     }
 
-    private void explode(ServerLevel level) {
+    /**
+     * Explodes on impact with the strength's power, setting fire where mob griefing allows, as vanilla does.
+     * Subclasses can change what the explosion leaves behind.
+     *
+     * @param level the level to explode in
+     */
+    protected void explode(ServerLevel level) {
         if (explosionPower > 0.0F) {
             boolean grief = level.getGameRules().get(GameRules.MOB_GRIEFING);
             level.explode(this, getX(), getY(), getZ(), explosionPower, grief, Level.ExplosionInteraction.MOB);

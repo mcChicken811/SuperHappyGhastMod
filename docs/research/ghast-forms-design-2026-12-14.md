@@ -1,6 +1,6 @@
 **Created** 2026-12-14 23:43:12 UTC
 
-**Last modified** 2026-12-14 23:49:21 UTC
+**Last modified** 2026-12-14 23:57:27 UTC
 
 # Feeding, forms and favourite riders
 
@@ -22,7 +22,9 @@ The form is saved with the ghast and synced to clients through Fabric data attac
 | Bottles | Dragon's breath leaves its glass bottle, as the item's crafting remainder. | **My choice** |
 | Feeding effects | Each feed shows particles at the mouth (blue soul flames, purple dragon's breath, orange flame) and an eating sound. Particle count, spread and speed, and the sound's pitch, grow with the streak. | Owner |
 | Transformation | 60 ticks. The ghast turns 360° with ease-in-out. Particles in the new colour shoot outward, and smoke thickens toward the middle. At 30 ticks a burst of explosion puffs covers the texture change. A beacon sound marks the start and an extinguish sound the swap. | Owner (turn, particles, smoke); **my choice** (timing, sounds) |
-| Bone ghast | Bone block material with the ghast's stripes. Glowing soul-blue eyes and mouth in dark rims. Fires soul fireballs: blue fire charge, soul flame trail, no orange burning overlay. Same damage as charged fireballs. | Owner |
+| Bone ghast | Bone block material with the ghast's stripes. Glowing soul-blue eyes and mouth in dark rims. Fires soul fireballs: a blue fire charge burning with soul fire flames, with a smoke trail like a regular fireball. | Owner |
+| Soul fire on impact | Where vanilla's explosion would set fire, the soul fireball sets soul fire: about one in three open spots with solid ground within the blast radius, and only with mob griefing on. Vanilla soul fire needs soul sand or soul soil, so the block underneath becomes soul sand. Unbreakable blocks and blocks that hold contents are skipped. | Owner (soul sand); **my choice** (which blocks are skipped) |
+| Soul fireball damage | 1.5× the impact damage of a charged fireball. The explosion size is unchanged. | Owner (more damage); **my choice** (1.5×, impact only) |
 | Dragon ghast | Ender Dragon scale material. Glowing dragon-purple eyes and mouth. Fires dragon fireballs. The cloud's radius is 3 × size. A tap leaves a harmless cloud, a medium charge Instant Damage I, and 2 or more explosion power Instant Damage II, like the Ender Dragon's. | Owner (look, breath); **my choice** (scaling) |
 | Favourite rider | An unridden, unleashed adult floats toward a food holder within its tempt range (16 blocks), stopping 7 blocks away as vanilla does. It prefers the player with the most riding time in the last 20 minutes of game time. Ties and non-riders fall back to the nearest. It works with a harness, unlike vanilla's tempt. | Owner (rule); **my choice** (range, ties) |
 
@@ -38,7 +40,7 @@ The form is saved with the ghast and synced to clients through Fabric data attac
 - **`FavouriteRiderTemptGoal`** subclasses vanilla's `TemptGoal.ForNonPathfinders` and only replaces who to follow.
 - **`HappyGhastMixin`** is the first shared mixin. It adds the goal in `registerGoals`, which vanilla reruns when a ghastling grows up, and calls `GhastFeeding.tick`.
 - **The turn** is added to `HappyGhastMouth.bodyToWorld`, the hook left for future body rotation. Shots during a transformation still leave the mouth. The client renderer adds the same angle to the body yaw.
-- **Projectiles.** `SoulFireball` extends `ChargedFireball`. `ChargedDragonFireball` extends `AbstractHurtingProjectile`, because vanilla's `DragonFireball` always spawns a fixed cloud on impact. Both implement `SizedProjectile`, so one `BillboardProjectileRenderer`, a camera-facing quad like vanilla's dragon fireball, draws them at any size.
+- **Projectiles.** `SoulFireball` extends `ChargedFireball` and overrides its `explode` step to place soul fire and soul sand. The client draws its burning overlay with the `soul_fire_0` and `soul_fire_1` sprites, in place of vanilla's orange flames. `ChargedDragonFireball` extends `AbstractHurtingProjectile`, because vanilla's `DragonFireball` always spawns a fixed cloud on impact. Both implement `SizedProjectile`, so one `BillboardProjectileRenderer`, a camera-facing quad like vanilla's dragon fireball, draws them at any size.
 
 ## Textures
 

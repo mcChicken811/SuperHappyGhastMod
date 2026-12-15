@@ -6,6 +6,7 @@ import io.github.mcchicken811.superhappyghast.form.GhastForm;
 import io.github.mcchicken811.superhappyghast.form.GhastFormState;
 import io.github.mcchicken811.superhappyghast.form.RideHistory;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
@@ -17,6 +18,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 public class GhastFormsGameTest {
@@ -121,7 +124,37 @@ public class GhastFormsGameTest {
         var shots = test.getEntities(SuperHappyGhastEntities.SOUL_FIREBALL);
         test.assertTrue(shots.size() == 1 && shots.getFirst().size() == GhastFireballs.STRONGEST.size(),
                 "Expected one full-size soul fireball");
+        float damage = shots.getFirst().strength().impactDamage();
+        test.assertTrue(damage == GhastFireballs.STRONGEST.impactDamage() * SoulFireball.DAMAGE_MULTIPLIER,
+                "Soul fireballs should hit harder, got " + damage);
         test.succeed();
+    }
+
+    @GameTest(maxTicks = 100)
+    public void soulFireballLeavesSoulFireOnSoulSand(GameTestHelper test) {
+        Player pilot = test.makeMockPlayer(GameType.SURVIVAL);
+        HappyGhast ghast = ghast(test);
+        ghast.setAttached(GhastAttachments.FORM, new GhastFormState(GhastForm.BONE, GhastForm.BONE, 0,
+                GhastForm.BONE, GhastFormState.NOT_TRANSFORMING));
+        test.assertTrue(pilot.startRiding(ghast, true, false), "Pilot could not mount");
+        pilot.setXRot(60); // Down at the floor in front of the ghast.
+        GhastFireballs.fire(pilot, 1.0F, 0.0);
+        test.succeedWhen(() -> {
+            test.assertTrue(test.getEntities(SuperHappyGhastEntities.SOUL_FIREBALL).isEmpty(), "Not hit yet");
+            int soulFires = 0;
+            BlockPos centre = ghast.blockPosition();
+            for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-8, -4, -2), centre.offset(8, 4, 12))) {
+                BlockState state = test.getLevel().getBlockState(pos);
+                test.assertFalse(state.is(Blocks.FIRE), "Found regular fire at " + pos);
+                if (state.is(Blocks.SOUL_FIRE)) {
+                    soulFires++;
+                    test.assertTrue(test.getLevel().getBlockState(pos.below()).is(Blocks.SOUL_SAND)
+                            || test.getLevel().getBlockState(pos.below()).is(Blocks.SOUL_SOIL),
+                            "Soul fire at " + pos + " should stand on soul sand");
+                }
+            }
+            test.assertTrue(soulFires > 0, "The impact should leave soul fire");
+        });
     }
 
     @GameTest(maxTicks = 100)

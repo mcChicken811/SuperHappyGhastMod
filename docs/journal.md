@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-14 23:49:21 UTC
+**Last modified** 2026-12-14 23:57:27 UTC
 
 # Development journal
 
@@ -8,6 +8,22 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-14 23:57:27 UTC — Soul fireballs burn with soul fire and leave it on impact
+
+- **Request.** The owner asked to drop the soul flame particle trail, light the soul fireball with soul fire the way a regular fireball burns with fire, and have impacts leave soul fire.
+  - I pointed out that vanilla soul fire only survives on soul sand or soul soil. The owner chose to turn the ground under each flame into soul sand, and to raise the soul fireball's damage above a regular fireball's.
+- **Changes.**
+  - `SoulFireball` now uses the default smoke trail and burns like other fireballs.
+  - The client hides vanilla's orange overlay for it and draws the same flame quads with the `soul_fire_0` and `soul_fire_1` sprites through `BillboardProjectileRenderer`.
+  - On impact it explodes without vanilla fire. With mob griefing on, about one in three open spots with solid ground within the blast radius gets soul fire, with soul sand placed underneath. `ChargedFireball.explode` is now an overridable step.
+- **My choices.**
+  - Unbreakable blocks and blocks that hold contents are not turned into soul sand.
+  - The damage bonus is 1.5× impact damage. The explosion size is unchanged, so terrain damage doesn't grow too.
+- **Checks.**
+  - The full build passed with 17 server game tests. The new test fires a full charge into the arena floor. It finds soul fire, soul sand or soil under every flame, and no regular fire, and confirms the 1.5× damage.
+  - The client test passed. Screenshots show a motionless soul fireball wrapped in blue flames, and a crater with soul fire on soul sand.
+- Multiplayer is still not tested.
 
 ## 2026-12-14 23:43:12 UTC — Feeding, bone and dragon ghasts, and favourite riders
 
