@@ -73,8 +73,7 @@ public final class RiderControls {
             while (LEAVE.consumeClick()) {
                 pressed = true;
             }
-            // A fleeing pilot lets go of the flee key first.
-            if (pressed && ridesOnSupportingServer(client) && !FleeControls.isFleeing()) {
+            if (pressed && ridesOnSupportingServer(client)) {
                 ClientPlayNetworking.send(LeaveGhastPayload.INSTANCE);
             }
             boolean raise = holdsShields(client);
@@ -97,7 +96,7 @@ public final class RiderControls {
     public static boolean holdsShields(Minecraft client) {
         var player = client.player;
         HappyGhast ghast = player != null ? ShootFireballPayload.frontSeatMount(player) : null;
-        return ghast != null && !FleeControls.isFleeing() && RAISE_SHIELDS.isDown() && GhastShields.mounts(ghast).any()
+        return ghast != null && RAISE_SHIELDS.isDown() && GhastShields.mounts(ghast).any()
                 && ClientPlayNetworking.canSend(RaiseShieldsPayload.TYPE);
     }
 

@@ -1,4 +1,4 @@
-package io.github.mcchicken811.superhappyghast.flee;
+package io.github.mcchicken811.superhappyghast.flight;
 
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
@@ -6,13 +6,13 @@ import org.joml.Quaterniondc;
 import org.joml.Vector3d;
 
 /**
- * A fleeing ghast's flight, as a rigid body steered like a spaceship.
+ * The flight of a ghast in fly mode, as a rigid body steered like a spaceship.
  *
  * <p>The attitude is a quaternion from the body frame (x to the ghast's left, y up, z out of its face) to the world.
  * Turns apply about the body's own axes, so the ghast can loop and roll without gimbal lock. Turning and speed both
  * ease toward what the controls ask for, which gives the ghast some weight.
  */
-public final class FleeFlight {
+public final class FlightModel {
     /** Fastest pitch, in degrees per tick. */
     public static final double MAX_PITCH = 3.0;
 
@@ -47,7 +47,7 @@ public final class FleeFlight {
      *
      * @param attitude the ghast's current attitude
      */
-    public FleeFlight(Quaterniondc attitude) {
+    public FlightModel(Quaterniondc attitude) {
         this.attitude = new Quaterniond(attitude).normalize();
     }
 
@@ -66,7 +66,7 @@ public final class FleeFlight {
      * @param input the controls
      * @return how far it turned, in degrees
      */
-    public double turn(FleeInput input) {
+    public double turn(FlightInput input) {
         // About x (left) a positive turn is nose down, about y (up) it is nose left, about z (forward) right side down.
         turnRate.lerp(new Vector3d(input.pitch() * MAX_PITCH, -input.yaw() * MAX_YAW, input.roll() * MAX_ROLL),
                 TURN_RESPONSE);
@@ -100,7 +100,7 @@ public final class FleeFlight {
      * @param scale multiplies the speed, for ghasts with a changed flying speed
      * @return the velocity for this tick
      */
-    public Vec3 velocity(Vec3 current, FleeInput input, double scale) {
+    public Vec3 velocity(Vec3 current, FlightInput input, double scale) {
         Vector3d forward = attitude.transform(new Vector3d(0.0, 0.0, speed(input.throttle(), input.boost()) * scale));
         return current.lerp(new Vec3(forward.x, forward.y, forward.z), SPEED_RESPONSE);
     }

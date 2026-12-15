@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 03:44:29 UTC
+**Last modified** 2026-12-15 04:15:20 UTC
 
 # Functional requirements
 
@@ -55,7 +55,7 @@ and the observable result that confirms it works. Link any associated
 
 - While riding a Happy Ghast on a server with the mod, sneaking no longer dismounts. Any rider leaves by pressing **Leave Happy Ghast** (default **Z**). Riders of other vehicles are unaffected.
 - On boarding, the prompt above the hotbar reads "Press <key> to leave Happy Ghast" and names the current leave key.
-- The pilot holds **Descend Happy Ghast** (default **Left Shift**) to descend. It mirrors holding Jump to ascend: the same vertical input, downward. Holding both cancels out.
+- In hover mode ([FR-10](#fr-10--hover-and-fly-modes)), the pilot holds **Descend Happy Ghast** (default **Left Shift**) to descend. It mirrors holding Jump to ascend: the same vertical input, downward. Holding both cancels out.
 - Both keys are under **Controls → Key Binds → Movement**. Shift is not flagged as a conflict with Sneak.
 - Players without the mod, and players on servers without it, keep vanilla controls: Shift dismounts and there is no descend key.
 
@@ -92,33 +92,27 @@ and the observable result that confirms it works. Link any associated
 - Chests and their contents drop when the ghast dies.
 - Other things can be placed the same way by adding a deck fixture type ([design](../research/ghast-deck-design-2026-12-15.md#adding-a-placeable-thing)).
 
-### FR-10 — Flee mode
+### FR-10 — Hover and fly modes
 
-- The pilot of a harnessed adult Happy Ghast holds **Flee on Happy Ghast** (default **X**) to fly it like a spaceship. Ascending and descending stop working.
+- The pilot of a harnessed adult Happy Ghast presses **Switch Hover/Fly Mode** (default **X**) to switch modes. Every ride starts in hover mode.
+- **Hover mode** has the normal controls: steer by looking, ascend, and descend ([FR-6](#fr-6--descend-and-leave-keys)).
+- **Fly mode** flies the ghast like a spaceship. Ascending and descending stop working.
   - The mouse drags a cursor away from the screen's centre, and the ghast keeps turning toward it. The cursor is a circle joined to the centre by a thin line, in place of the crosshair.
   - With no keys held the ghast flies slowly forward. The forward and back keys fly it forward and backward.
-  - **Boost While Fleeing** (default **Left Shift**) speeds it up.
   - The left and right keys roll it. It can turn all the way round in every axis.
-- The ghast, its riders, equipment and deck chests tilt together, and the pilot's view tilts with them.
-- Releasing the key returns the ghast to level in one second by a smooth quaternion turn. Normal controls return at once.
-- Nobody can stand on a fleeing ghast. It still collides with blocks.
-- A fleeing pilot can't shoot, raise shields, leave, open the inventory, or use, drop or switch items. Passengers can still act. Shooting can be allowed ([FR-11](#fr-11--config-file)).
-- A stamina bar replaces the charge bar while the key is held.
-  - Fleeing drains stamina, faster for thrust, boost and turning.
-  - It refills slowly outside flee mode, and keeps its level between uses and when saved.
-  - When it runs out, flee mode ends. Starting again takes 10% stamina and a new key press.
+  - **Boost in Fly Mode** (default **Left Shift**) speeds it up while the stamina lasts.
+- The ghast, its riders, equipment and deck chests tilt together, and the pilot's view tilts with them. Switching to hover returns the ghast to level in one second by a smooth quaternion turn, with normal controls at once.
+- Boosting is the only thing that uses stamina.
+  - Full stamina lasts 6 seconds and refills in a minute whenever the ghast isn't boosting. Its level is saved with the ghast.
+  - When it runs out, the boost ends and fly mode stays on. Boosting again takes 10% stamina and a new press of the key.
+  - In fly mode a stamina bar replaces the charge bar, except during a shot and its cooldown.
+- In fly mode the pilot can shoot ([FR-2](#fr-2--charged-shot)), raise shields ([FR-7](#fr-7--mounted-shields)) and leave.
+  - Shots go where the ghast faces and carry its speed, so a boosting ghast doesn't run into its own.
+  - Shields cover the sides they are drawn on, however the ghast is turned.
+  - The pilot can't open the inventory, or use, drop or switch items. Passengers can.
+- Opening chat or another screen keeps fly mode on, flying slowly straight ahead.
+- Nobody can stand on a ghast in fly mode. It still collides with blocks.
+- The ghast hovers again when the pilot leaves the front seat.
 - Both keys are under **Controls → Key Binds → Movement**. Shift is not flagged as a conflict.
 
-### FR-11 — Config file
-
-- The server reads `config/superhappyghast.json` when a world starts and on `/reload`, and tells each client. In single player it is the player's own file. If there is none, the mod writes one listing every option with its default.
-
-| Option | Default | Effect |
-| --- | --- | --- |
-| `flee.allowShooting` | `false` | Lets the pilot charge and fire while fleeing. The charge bar shows in place of the stamina bar during a shot and its cooldown. |
-| `flee.staminaDrainMultiplier` | `1.0` | Multiplies the stamina fleeing uses, from 0 to 100. At 0 fleeing costs nothing: even an exhausted ghast can flee, and its stamina refills meanwhile. |
-
-- Options left out keep their defaults. If the file has a mistake, all the defaults apply, the log says what is wrong, and the file is left unchanged.
-- A shot fired while fleeing carries the ghast's speed, so a boosting ghast doesn't run into it.
-
-See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover [flee mode](../research/ghast-flee-design-2026-12-15.md), the [deck](../research/ghast-deck-design-2026-12-15.md), the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).
+See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), the [deck](../research/ghast-deck-design-2026-12-15.md), the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

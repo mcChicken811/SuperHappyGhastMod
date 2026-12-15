@@ -7,7 +7,7 @@
     "CameraMixin",
     "ClientPacketListenerMixin",
     "HappyGhastDescendMixin",
-    "HappyGhastFleeMixin",
+    "HappyGhastFlightMixin",
     "HappyGhastRendererMixin",
     "KeyboardInputMixin",
     "LivingEntityRendererMixin",

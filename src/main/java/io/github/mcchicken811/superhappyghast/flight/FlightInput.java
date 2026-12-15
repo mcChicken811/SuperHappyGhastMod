@@ -1,7 +1,7 @@
-package io.github.mcchicken811.superhappyghast.flee;
+package io.github.mcchicken811.superhappyghast.flight;
 
 /**
- * The pilot's flee controls for one tick.
+ * The pilot's fly controls for one tick.
  *
  * @param pitch nose down, -1 to 1
  * @param yaw nose right, -1 to 1
@@ -9,7 +9,7 @@ package io.github.mcchicken811.superhappyghast.flee;
  * @param throttle 1 to speed up forward, -1 to fly backward, 0 to cruise
  * @param boost whether the speed boost is held
  */
-public record FleeInput(double pitch, double yaw, double roll, int throttle, boolean boost) {
+public record FlightInput(double pitch, double yaw, double roll, int throttle, boolean boost) {
     /** Cruising straight ahead. */
-    public static final FleeInput CRUISE = new FleeInput(0.0, 0.0, 0.0, 0, false);
+    public static final FlightInput CRUISE = new FlightInput(0.0, 0.0, 0.0, 0, false);
 }

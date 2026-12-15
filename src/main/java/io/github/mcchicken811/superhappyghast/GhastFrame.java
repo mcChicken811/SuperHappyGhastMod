@@ -1,7 +1,7 @@
 package io.github.mcchicken811.superhappyghast;
 
-import io.github.mcchicken811.superhappyghast.flee.FleeAttitude;
-import io.github.mcchicken811.superhappyghast.flee.GhastFlee;
+import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
+import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.phys.Vec3;
@@ -14,22 +14,23 @@ import org.joml.Vector3d;
  *
  * <p>The frame turns with the ghast's body, as it is drawn, including the transformation turn, so things attached
  * to the body stay where the player sees them. While anyone rides, vanilla keeps the body at the ghast's yaw, where
- * the seats are. An empty ghast's body lags its yaw. A fleeing ghast also pitches and rolls about its body's centre.
+ * the seats are. An empty ghast's body lags its yaw. A ghast in fly mode also pitches and rolls about its body's
+ * centre.
  */
 public final class GhastFrame {
     private GhastFrame() {}
 
     /**
-     * Returns the rotation from the ghast's frame to the world: its body yaw, or its whole attitude while it flees and
+     * Returns the rotation from the ghast's frame to the world: its body yaw, or its whole attitude while it flies and
      * levels out afterwards, plus any transformation turn.
      *
      * @param ghast the ghast
      * @return the rotation, about the body's centre
      */
     public static Quaterniond rotation(HappyGhast ghast) {
-        FleeAttitude attitude = GhastFlee.attitude(ghast);
+        FlightAttitude attitude = GhastFlight.attitude(ghast);
         Quaterniond rotation = attitude.active() ? new Quaterniond(attitude.rotation())
-                : FleeAttitude.upright(ghast.yBodyRot);
+                : FlightAttitude.upright(ghast.yBodyRot);
         return rotation.rotateY(Math.toRadians(-GhastFeeding.spinDegrees(ghast, 0.0F)));
     }
 

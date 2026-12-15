@@ -1,7 +1,7 @@
 package io.github.mcchicken811.superhappyghast;
 
-import io.github.mcchicken811.superhappyghast.flee.FleeAttitude;
-import io.github.mcchicken811.superhappyghast.flee.GhastFlee;
+import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
+import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -63,10 +63,8 @@ final class GhastFireballs {
         if (ghast == null || !(rider.level() instanceof ServerLevel level)) {
             return;
         }
-        // A ghast holding its shields up can't shoot, as a player can't attack while blocking. A fleeing one can
-        // only if the config allows it.
-        boolean fleeing = GhastFlee.isFleeing(ghast);
-        if (GhastShields.guard(ghast).raised() || (fleeing && !GhastFlee.serverRules().allowShooting())) {
+        // A ghast holding its shields up can't shoot, as a player can't attack while blocking.
+        if (GhastShields.guard(ghast).raised()) {
             return;
         }
         if (LAST_SHOT_TICK.getOrDefault(ghast, -1) == ghast.tickCount) {
@@ -84,7 +82,7 @@ final class GhastFireballs {
         // The constructor starts at the ghast's feet. Move the current and previous positions to the mouth.
         fireball.snapTo(mouth.x, mouth.y - fireball.getBbHeight() / 2.0, mouth.z,
                 fireball.getYRot(), fireball.getXRot());
-        if (fleeing) {
+        if (GhastFlight.inFlyMode(ghast)) {
             // Fireballs start slowly, so a boosting ghast would fly into its own shot. Carry its speed along the aim.
             double carried = Math.max(0.0, ghast.getKnownMovement().dot(direction));
             fireball.setDeltaMovement(fireball.getDeltaMovement().add(direction.scale(carried)));
@@ -121,9 +119,9 @@ final class GhastFireballs {
         return hit.getType() == HitResult.Type.BLOCK ? hit.getLocation() : null;
     }
 
-    /** Where the pilot sees from: above their seat along the body's up direction, which a fleeing ghast tilts. */
+    /** Where the pilot sees from: above their seat along the body's up direction, which a ghast in fly mode tilts. */
     static Vec3 pilotEye(HappyGhast ghast, Player rider) {
-        FleeAttitude attitude = GhastFlee.attitude(ghast);
+        FlightAttitude attitude = GhastFlight.attitude(ghast);
         if (!attitude.active()) {
             return rider.getEyePosition();
         }

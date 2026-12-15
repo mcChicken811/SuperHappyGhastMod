@@ -1,7 +1,7 @@
 package io.github.mcchicken811.superhappyghast.client;
 
-import io.github.mcchicken811.superhappyghast.flee.FleeAttitude;
-import io.github.mcchicken811.superhappyghast.flee.GhastFlee;
+import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
+import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
@@ -13,12 +13,12 @@ import org.joml.Vector3d;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The fleeing pilot's view. It is fixed to the ghast like a cockpit, so it pitches and rolls with it, and eases in and
+ * The pilot's view in fly mode. It is fixed to the ghast like a cockpit, so it pitches and rolls with it, and eases in and
  * out of that view by a quaternion turn rather than cutting.
  *
  * <p>Rotations here are the camera's: from view space (x right, y up, looking along -z) to the world.
  */
-public final class FleeCamera {
+public final class FlightCamera {
     // Ticks to ease into the cockpit view. Easing out lasts as long as the ghast takes to level out.
     private static final int ENTER_TICKS = 8;
 
@@ -28,7 +28,7 @@ public final class FleeCamera {
     private static int duration;
     private static @Nullable Quaterniondc changingFrom;
 
-    private FleeCamera() {}
+    private FlightCamera() {}
 
     /**
      * Returns the view rotation to use instead of the player's own.
@@ -39,7 +39,7 @@ public final class FleeCamera {
      */
     public static @Nullable Quaterniond rotation(Entity entity, float partialTick) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (entity != player || player == null || (!FleeControls.isFleeing() && age >= duration)) {
+        if (entity != player || player == null || (!FlightControls.inFlyMode() && age >= duration)) {
             return null;
         }
         return view(player, partialTick);
@@ -55,14 +55,15 @@ public final class FleeCamera {
      */
     public static Vec3 eyeShift(Entity entity, double eyeHeight, float partialTick) {
         if (entity == Minecraft.getInstance().player && entity instanceof LocalPlayer player
-                && GhastFlee.fleeMount(player) instanceof HappyGhast ghast && GhastFlee.attitude(ghast).active()) {
-            Vector3d up = GhastFlee.attitude(ghast).rotation(partialTick).transform(new Vector3d(0.0, 1.0, 0.0));
+                && GhastFlight.pilotedMount(player) instanceof HappyGhast ghast
+                && GhastFlight.attitude(ghast).active()) {
+            Vector3d up = GhastFlight.attitude(ghast).rotation(partialTick).transform(new Vector3d(0.0, 1.0, 0.0));
             return new Vec3(up.x, up.y - 1.0, up.z).scale(eyeHeight);
         }
         return Vec3.ZERO;
     }
 
-    /** Remembers the current view, just before flee mode turns on or off. */
+    /** Remembers the current view, just before fly mode turns on or off. */
     static void beginChange(Minecraft client) {
         LocalPlayer player = client.player;
         changingFrom = player != null ? view(player, 1.0F) : null;
@@ -75,7 +76,7 @@ public final class FleeCamera {
         if (from != null && player != null) {
             base(player, 0.0F).conjugate().mul(from, OFFSET);
             age = 0;
-            duration = FleeControls.isFleeing() ? ENTER_TICKS : FleeAttitude.RECOVERY_TICKS;
+            duration = FlightControls.inFlyMode() ? ENTER_TICKS : FlightAttitude.RECOVERY_TICKS;
         } else if (age < duration) {
             age++;
         }
@@ -85,17 +86,17 @@ public final class FleeCamera {
     private static Quaterniond view(LocalPlayer player, float partialTick) {
         Quaterniond view = base(player, partialTick);
         if (age < duration) {
-            double left = FleeAttitude.ease((age + partialTick) / duration);
+            double left = FlightAttitude.ease((age + partialTick) / duration);
             view.mul(OFFSET.slerp(new Quaterniond(), left, new Quaterniond()));
         }
         return view;
     }
 
-    // The view without easing: along the fleeing ghast's face, or the player's own look.
+    // The view without easing: along the ghast's face in fly mode, or the player's own look.
     private static Quaterniond base(LocalPlayer player, float partialTick) {
-        if (FleeControls.isFleeing() && player.getVehicle() instanceof HappyGhast ghast
-                && GhastFlee.attitude(ghast).active()) {
-            return GhastFlee.attitude(ghast).rotation(partialTick).rotateY(Math.PI);
+        if (FlightControls.inFlyMode() && player.getVehicle() instanceof HappyGhast ghast
+                && GhastFlight.attitude(ghast).active()) {
+            return GhastFlight.attitude(ghast).rotation(partialTick).rotateY(Math.PI);
         }
         // As vanilla's Camera.setRotation.
         return new Quaterniond().rotationYXZ(Math.PI - Math.toRadians(player.getViewYRot(partialTick)),

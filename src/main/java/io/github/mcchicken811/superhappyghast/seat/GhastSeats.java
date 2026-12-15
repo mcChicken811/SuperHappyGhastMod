@@ -3,8 +3,8 @@ package io.github.mcchicken811.superhappyghast.seat;
 import io.github.mcchicken811.superhappyghast.GhastFrame;
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
 import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
-import io.github.mcchicken811.superhappyghast.flee.FleeAttitude;
-import io.github.mcchicken811.superhappyghast.flee.GhastFlee;
+import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
+import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -191,7 +191,7 @@ public final class GhastSeats {
         if (seat < 0) {
             return null;
         }
-        FleeAttitude attitude = GhastFlee.attitude(ghast);
+        FlightAttitude attitude = GhastFlight.attitude(ghast);
         if (!attitude.active()) {
             return dimensions.attachments().getClamped(EntityAttachment.PASSENGER, seat, ghast.getYRot());
         }

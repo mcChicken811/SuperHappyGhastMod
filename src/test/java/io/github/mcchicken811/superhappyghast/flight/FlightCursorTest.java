@@ -1,15 +1,15 @@
-package io.github.mcchicken811.superhappyghast.flee;
+package io.github.mcchicken811.superhappyghast.flight;
 
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class FleeCursorTest {
+class FlightCursorTest {
     @Test
     void staysWhereItIsDraggedWithinItsLimit() {
-        FleeCursor cursor = new FleeCursor();
-        cursor.drag(FleeCursor.REACH_DEGREES / 2.0, 0.0);
+        FlightCursor cursor = new FlightCursor();
+        cursor.drag(FlightCursor.REACH_DEGREES / 2.0, 0.0);
         assertEquals(0.5, cursor.x(), 1.0E-9);
         assertTrue(cursor.yawInput() > 0.3 && cursor.yawInput() < 0.5);
         cursor.drag(1_000.0, 1_000.0);
@@ -22,8 +22,8 @@ class FleeCursorTest {
 
     @Test
     void smallOffsetsFlyStraight() {
-        FleeCursor cursor = new FleeCursor();
-        cursor.drag(FleeCursor.REACH_DEGREES * FleeCursor.DEAD_ZONE * 0.9, 0.0);
+        FlightCursor cursor = new FlightCursor();
+        cursor.drag(FlightCursor.REACH_DEGREES * FlightCursor.DEAD_ZONE * 0.9, 0.0);
         assertEquals(0.0, cursor.yawInput());
     }
 }

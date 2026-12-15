@@ -7,7 +7,7 @@ import io.github.mcchicken811.superhappyghast.client.GhastDeckClient;
 import io.github.mcchicken811.superhappyghast.client.GhastFormTextures;
 import io.github.mcchicken811.superhappyghast.client.GhastShieldsClient;
 import io.github.mcchicken811.superhappyghast.client.HappyGhastShootingFace;
-import io.github.mcchicken811.superhappyghast.flee.GhastFlee;
+import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
 import io.github.mcchicken811.superhappyghast.form.GhastForm;
@@ -53,7 +53,7 @@ abstract class HappyGhastRendererMixin {
             + "Lnet/minecraft/world/phys/AABB;", at = @At("RETURN"), cancellable = true)
     private void superhappyghast$keepTiltedCornersVisible(HappyGhast ghast, float partialTicks,
             CallbackInfoReturnable<AABB> cir) {
-        if (GhastFlee.attitude(ghast).active()) {
+        if (GhastFlight.attitude(ghast).active()) {
             cir.setReturnValue(cir.getReturnValue().inflate(ghast.getBbWidth() / 2.0));
         }
     }

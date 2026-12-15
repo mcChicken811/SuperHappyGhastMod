@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 03:44:29 UTC
+**Last modified** 2026-12-15 04:15:20 UTC
 
 # Development journal
 
@@ -9,9 +9,36 @@
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
 
+## 2026-12-15 04:05:26 UTC — Hover and fly modes replace flee mode
+
+- **Request.** After playing with flee mode, the owner found it too much fun to keep for fleeing. They asked for:
+  - two modes toggled by the same key, X: hover with the normal controls, and fly with the flee controls;
+  - stamina drained only by boosting;
+  - fireballs and shields allowed in fly mode;
+  - the config removed, to keep the change simple.
+
+  Rewrote [FR-10](requirement/functional-requirement.md#fr-10--hover-and-fly-modes), removed FR-11, noted in FR-6 and the rider controls report that descending is for hover mode, and rewrote and renamed the [design report](research/ghast-flight-modes-design-2026-12-15.md).
+- **Changes.**
+  - The `flee` package and its classes are now `flight`, because the old name no longer fits. The attachments, payload and key names changed too. No released version used the old ones, but a development world's ghasts start again with full stamina.
+  - Removed the `config` package, `FleeRules` and its sync. The mod ignores an existing `config/superhappyghast.json`, which can be deleted.
+  - Running out of stamina ends the boost, not fly mode.
+- **My choices.**
+  - Z now leaves from fly mode. Flee mode blocked it, but fly mode can stay on indefinitely.
+  - Items and the inventory stay blocked in fly mode, because the mouse steers.
+  - Opening a screen keeps fly mode on and flies straight.
+  - Every ride starts in hover mode.
+- **Checks.**
+  - The full offline build passed with 50 server game tests, JUnit, NullAway and DocLint.
+  - All eight client game tests passed. The flight test now toggles with real key presses, shoots at full boost, raises shields, opens chat, runs out of stamina and leaves from fly mode.
+- **Open.**
+  - Multiplayer is untested.
+  - The server trusts the client's report of boosting, as it trusts the pilot's movement.
+  - Speeds and stamina need a play test.
+  - A running hotswap client needs a restart for the new keys and mixins.
+
 ## 2026-12-15 03:44:29 UTC — Config file for flee mode
 
-- **Request.** The owner asked for a config file with an option to allow shooting while fleeing, off by default, and a multiplier for the stamina drain, where 0 makes fleeing free. Added [FR-11](requirement/functional-requirement.md#fr-11--config-file) and updated the [flee design report](research/ghast-flee-design-2026-12-15.md).
+- **Request.** The owner asked for a config file with an option to allow shooting while fleeing, off by default, and a multiplier for the stamina drain, where 0 makes fleeing free. Added FR-11 (since removed) and updated the [flee design report](research/ghast-flight-modes-design-2026-12-15.md).
 - **Design.**
   - `config/superhappyghast.json`, read by the server at each world start and on `/reload`, and synced to clients in `FleeRulesPayload`.
   - A missing file is written with every option. A file with a mistake is left alone and all the defaults apply, with an error in the log.
@@ -36,7 +63,7 @@ flaky tests, workarounds, or open issues relevant to the next contributor.
   - a ghast nobody can stand on, and a pilot who can do nothing else;
   - a stamina bar in place of the charge bar, drained faster by harder flying, refilling slowly and kept between uses.
 
-  Added [FR-10](requirement/functional-requirement.md#fr-10--flee-mode) and the [design report](research/ghast-flee-design-2026-12-15.md), which lists every choice I made where the request gave no number or rule. No Man's Sky's PC controls roll with A and D.
+  Added [FR-10](requirement/functional-requirement.md#fr-10--hover-and-fly-modes) and the [design report](research/ghast-flight-modes-design-2026-12-15.md), which lists every choice I made where the request gave no number or rule. No Man's Sky's PC controls roll with A and D.
 - **Design.**
   - A new `flee` package. The pilot's client flies the ghast from a body-frame quaternion. The server owns the stamina and syncs the attitude.
   - `GhastFrame` now carries the full attitude about the body's centre. The mouth and shield coverage moved onto it, so they, the deck and the seats all tilt together.

@@ -4,9 +4,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.mcchicken811.superhappyghast.armor.GhastArmor;
 import io.github.mcchicken811.superhappyghast.armor.GhastInventoryOpener;
-import io.github.mcchicken811.superhappyghast.flee.FleeAttitude;
-import io.github.mcchicken811.superhappyghast.flee.FleeingGhast;
-import io.github.mcchicken811.superhappyghast.flee.GhastFlee;
+import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
+import io.github.mcchicken811.superhappyghast.flight.FlyingGhast;
+import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import io.github.mcchicken811.superhappyghast.form.FavouriteRiderTemptGoal;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
 import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
@@ -38,43 +38,43 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Adds favourite-rider following, the per-tick form update, armour, mounted shields, chosen seats, deck fixture drops,
- * flee mode and the equipment screen to Happy Ghasts.
+ * fly mode and the equipment screen to Happy Ghasts.
  *
  * <p>Implementing {@link HasCustomInventoryScreen} makes vanilla's inventory key open the ghast's screen for its
  * riders, as it does for horses.
  */
 @Mixin(HappyGhast.class)
-abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScreen, FleeingGhast {
+abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScreen, FlyingGhast {
     // Created on first use, because vanilla's constructor can ask before field initializers run.
     @Unique
-    private @Nullable FleeAttitude superhappyghast$fleeAttitude;
+    private @Nullable FlightAttitude superhappyghast$flightAttitude;
 
     private HappyGhastMixin(EntityType<? extends Animal> type, Level level) {
         super(type, level);
     }
 
     @Override
-    public FleeAttitude superhappyghast$fleeAttitude() {
-        FleeAttitude attitude = superhappyghast$fleeAttitude;
+    public FlightAttitude superhappyghast$flightAttitude() {
+        FlightAttitude attitude = superhappyghast$flightAttitude;
         if (attitude == null) {
-            attitude = new FleeAttitude();
-            superhappyghast$fleeAttitude = attitude;
+            attitude = new FlightAttitude();
+            superhappyghast$flightAttitude = attitude;
         }
         return attitude;
     }
 
-    // Nobody can stand on a fleeing ghast.
+    // Nobody can stand on a ghast in fly mode.
     @Inject(method = "canBeCollidedWith", at = @At("HEAD"), cancellable = true)
-    private void superhappyghast$passThroughWhileFleeing(@Nullable Entity other, CallbackInfoReturnable<Boolean> cir) {
-        if (GhastFlee.isFleeing((HappyGhast) (Object) this)) {
+    private void superhappyghast$passThroughWhileFlying(@Nullable Entity other, CallbackInfoReturnable<Boolean> cir) {
+        if (GhastFlight.inFlyMode((HappyGhast) (Object) this)) {
             cir.setReturnValue(false);
         }
     }
 
-    // Vanilla holds a ghast still, without a pilot, while a player is above it. A fleeing ghast doesn't wait.
+    // Vanilla holds a ghast still, without a pilot, while a player is above it. A ghast in fly mode doesn't wait.
     @Inject(method = {"isOnStillTimeout", "scanPlayerAboveGhast"}, at = @At("HEAD"), cancellable = true)
-    private void superhappyghast$neverStillWhileFleeing(CallbackInfoReturnable<Boolean> cir) {
-        if (GhastFlee.isFleeing((HappyGhast) (Object) this)) {
+    private void superhappyghast$neverStillWhileFlying(CallbackInfoReturnable<Boolean> cir) {
+        if (GhastFlight.inFlyMode((HappyGhast) (Object) this)) {
             cir.setReturnValue(false);
         }
     }
@@ -85,12 +85,12 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
         goalSelector.addGoal(4, new FavouriteRiderTemptGoal((HappyGhast) (Object) this));
     }
 
-    // At every return, because vanilla's tick returns early on the client, which also tracks the flee attitude.
+    // At every return, because vanilla's tick returns early on the client, which also tracks the flight attitude.
     @Inject(method = "tick", at = @At("RETURN"))
     private void superhappyghast$tickForm(CallbackInfo ci) {
         GhastFeeding.tick((HappyGhast) (Object) this);
         GhastShields.tick((HappyGhast) (Object) this);
-        GhastFlee.tick((HappyGhast) (Object) this);
+        GhastFlight.tick((HappyGhast) (Object) this);
     }
 
     // Raised shields bounce projectiles back, as a breeze does.
@@ -151,7 +151,7 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
 
     @Override
     public void openCustomInventoryScreen(Player player) {
-        if (!level().isClientSide() && !isBaby() && hasPassenger(player) && !GhastFlee.isFleeingPilot(player)
+        if (!level().isClientSide() && !isBaby() && hasPassenger(player) && !GhastFlight.isFlyModePilot(player)
                 && player instanceof GhastInventoryOpener opener) {
             opener.superhappyghast$openHappyGhastInventory((HappyGhast) (Object) this);
         }

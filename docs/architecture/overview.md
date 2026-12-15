@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 03:44:29 UTC
+**Last modified** 2026-12-15 04:05:26 UTC
 
 # Fabric startup and fireballs
 
@@ -16,13 +16,12 @@ sequenceDiagram
     Loader->>Shared: onInitialize()
     Shared->>Shared: Register the fireball entity types and ghast attachments, including shields
     Shared->>Shared: Register item, block and entity use callbacks for feeding
-    Shared->>Net: Register shoot_fireball, leave_ghast, raise_shields and flee (to server), ghast_shot and flee_rules (to clients) payloads
-    Note over Shared: Each server start and /reload reads config/superhappyghast.json
+    Shared->>Net: Register shoot_fireball, leave_ghast, raise_shields and fly (to server) and ghast_shot (to clients) payloads
     opt Game client only
         Loader->>Client: onInitializeClient()
         Client->>Client: Register projectile renderers
-        Client->>Keys: Register Shoot, Descend, Leave, Raise Shields, Flee and Boost keys and tick listeners
-        Client->>Client: Replace the HUD info bar with the charge or stamina bar, and the crosshair while fleeing
+        Client->>Keys: Register Shoot, Descend, Leave, Raise Shields, Switch Mode and Boost keys and tick listeners
+        Client->>Client: Replace the HUD info bar with the charge or stamina bar, and the crosshair in fly mode
         Client->>Net: Register the ghast_shot receiver
         Client->>Client: Register the shooting-face texture when the client starts
     end
@@ -30,7 +29,7 @@ sequenceDiagram
 
 Both environments apply the [shared mixin config](../../src/main/resources/superhappyghast.mixins.json):
 
-- `HappyGhastMixin` adds the favourite-rider goal, the per-tick form and shield updates, armour wear and drops, shield drops and deflection, chosen seats with front-seat steering, refusing riders when no seat is open, deck fixture drops, each ghast's flee attitude, and the equipment screen.
+- `HappyGhastMixin` adds the favourite-rider goal, the per-tick form and shield updates, armour wear and drops, shield drops and deflection, chosen seats with front-seat steering, refusing riders when no seat is open, deck fixture drops, each ghast's flight attitude, and the equipment screen.
 - `AbstractArrowAccessor` reads an arrow's base damage for shield wear.
 - `ServerPlayerMixin` opens that screen.
 
@@ -41,9 +40,9 @@ Only the game client applies the [client mixin config](../../src/client/resource
 - `KeyboardInputMixin` withholds sneak from the server while riding a Happy Ghast.
 - `HappyGhastDescendMixin` lowers the pilot's ghast while the descend key is held.
 - `LocalPlayerMixin` lets the crosshair aim at deck fixtures above the ghast's hitbox.
-- `HappyGhastFleeMixin` flies the ghast while this client's player flees.
+- `HappyGhastFlightMixin` flies the ghast this client's player pilots in fly mode.
 - `CameraMixin` and `LivingEntityRendererMixin` tilt the pilot's view, the ghast and its riders.
-- `MinecraftMixin` and `MouseHandlerMixin` block other actions while fleeing and send the mouse to the flee cursor.
+- `MinecraftMixin` and `MouseHandlerMixin` block item use in fly mode and send the mouse to the flight cursor.
 
 ## Firing a shot
 
@@ -68,7 +67,7 @@ The charge reuses vanilla's horse jump design without pretending the ghast is a 
 | No harness | 0.879 blocks up, 2.0 forward |
 | Harness (the model shrinks the body to 93.75%) | 0.949 blocks up, 1.875 forward |
 
-`GhastFrame.rotation` is the body's yaw, or its whole attitude while it [flees](#flee-mode) and levels out, plus any transformation turn. Anything fixed to the body should use `GhastFrame`, so it follows every turn.
+`GhastFrame.rotation` is the body's yaw, or its whole attitude in [fly mode](#hover-and-fly-modes) and while levelling out, plus any transformation turn. Anything fixed to the body should use `GhastFrame`, so it follows every turn.
 
 ### Shooting face
 
@@ -140,18 +139,12 @@ The `deck` package and its [design report](../research/ghast-deck-design-2026-12
 - `GhastSeats.isOpen` treats a seat with a fixture as taken, and `canAddPassenger` refuses riders when no seat is open.
 - `GhastDeckClient` draws each fixture's item from a render layer, and `LocalPlayerMixin` adds fixture boxes to the crosshair.
 
-## Flee mode
+## Hover and fly modes
 
-The `flee` package and its [design report](../research/ghast-flee-design-2026-12-15.md) cover the feature.
+The `flight` package and its [design report](../research/ghast-flight-modes-design-2026-12-15.md) cover the feature. Hover mode is vanilla's movement plus the [rider controls](#rider-controls). Everything below is fly mode.
 
-- Each side keeps a `FleeAttitude` per ghast, advanced at the end of its tick. It is a quaternion from the body frame to the world while the ghast flees and levels out, and inactive otherwise. `GhastFrame`, the seats, `client.FleeTilt` and `client.FleeCamera` all read it.
-- The pilot's client flies the ghast. `client.FleeControls` steps `FleeFlight` from `HappyGhast.tickRidden` and moves it in `travel`. Vanilla's vehicle packet carries the position, and `FleePayload` carries the attitude and controls each tick.
-- `GhastFlee` checks the pilot, drains the saved `STAMINA` attachment and syncs the `ATTITUDE` attachment. Removing `ATTITUDE` ends flee mode, and each side then levels out on its own.
+- Each side keeps a `FlightAttitude` per ghast, advanced at the end of its tick. It is a quaternion from the body frame to the world in fly mode and while levelling out, and inactive otherwise. `GhastFrame`, the seats, `client.FlightTilt` and `client.FlightCamera` all read it.
+- The pilot's client flies the ghast. `client.FlightControls` steps `FlightModel` from `HappyGhast.tickRidden` and moves it in `travel`. Vanilla's vehicle packet carries the position, and `FlyPayload` carries the attitude and boost each tick.
+- `GhastFlight` checks the pilot, drains the saved `STAMINA` attachment during a boost and syncs the `ATTITUDE` attachment. Removing `ATTITUDE` ends fly mode, and each side then levels out on its own.
 - The pilot's client follows its own flight instead of the synced attitude, so it sees no delay.
-- `GhastFlee` registers its interaction callbacks before the deck and feeding, so a fleeing pilot's clicks never reach them.
-
-## Config file
-
-The `config` package reads `config/superhappyghast.json` into `ModConfig`. The options are game rules, so only the server's file counts. `GhastFlee` loads it at each server start and `/reload`, and sends its `FleeRules` to every client with `FleeRulesPayload`. Client code that predicts a rule must use the copy in `client.FleeControls`, not `GhastFlee.serverRules()`.
-
-To add an option, describe it with `ConfigOption.of` in a record for its feature and add that record to `ModConfig`. Keep `ModConfig` out of those records, because its codec is built from theirs.
+- `GhastFlight` registers its interaction callbacks before the deck and feeding, so clicks from a pilot in fly mode never reach them.

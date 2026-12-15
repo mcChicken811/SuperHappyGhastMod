@@ -1,4 +1,4 @@
-package io.github.mcchicken811.superhappyghast.flee;
+package io.github.mcchicken811.superhappyghast.flight;
 
 import org.joml.Quaterniond;
 import org.joml.Quaterniondc;
@@ -6,30 +6,30 @@ import org.joml.Vector3d;
 import org.jspecify.annotations.Nullable;
 
 /**
- * How a Happy Ghast's body is turned during and just after flee mode.
+ * How a Happy Ghast's body is turned during and just after fly mode.
  *
- * <p>Normally it is inactive and the body turns only by its yaw. While fleeing it follows the pilot's attitude. When
- * fleeing ends it keeps the tilt relative to the yaw, and eases that tilt back to level along the shortest arc over
+ * <p>Normally it is inactive and the body turns only by its yaw. In fly mode it follows the pilot's attitude. When
+ * flying ends it keeps the tilt relative to the yaw, and eases that tilt back to level along the shortest arc over
  * {@value #RECOVERY_TICKS} ticks, while the ghast already steers normally.
  *
  * <p>Each side keeps its own copy per ghast and calls {@link #tick} once per game tick. Attitudes are quaternions from
  * the body frame (x left, y up, z forward) to the world. The class has no game dependencies.
  */
-public final class FleeAttitude {
-    /** Ticks to return to level after fleeing. */
+public final class FlightAttitude {
+    /** Ticks to return to level after flying. */
     public static final int RECOVERY_TICKS = 20;
 
     private final Quaterniond previous = new Quaterniond();
     private final Quaterniond current = new Quaterniond();
     private final Quaterniond releasedTilt = new Quaterniond();
     private boolean active;
-    private boolean fleeing;
+    private boolean flying;
     private int recoveryTicks;
     private boolean pilotedHere;
     private @Nullable Quaterniondc pilotAttitude;
 
     /** Creates an inactive attitude. */
-    public FleeAttitude() {}
+    public FlightAttitude() {}
 
     /**
      * Returns the rotation of an upright body.
@@ -82,7 +82,7 @@ public final class FleeAttitude {
      * Makes this side follow its own pilot instead of the synced attitude, so the pilot sees no network delay.
      *
      * @param here whether this client's player pilots the ghast
-     * @param attitude the pilot's flee attitude, or null when not fleeing
+     * @param attitude the pilot's flight attitude, or null when not flying
      */
     public void pilot(boolean here, @Nullable Quaterniondc attitude) {
         pilotedHere = here;
@@ -90,20 +90,20 @@ public final class FleeAttitude {
     }
 
     /**
-     * Returns whether this client's player is fleeing on this ghast, before the server has confirmed it.
+     * Returns whether this client's player is flying on this ghast, before the server has confirmed it.
      *
-     * @return true while the local pilot flees
+     * @return true while the local pilot flies
      */
-    public boolean pilotFlees() {
+    public boolean pilotFlies() {
         return pilotAttitude != null;
     }
 
     /**
      * Advances by one tick, after the ghast has turned.
      *
-     * @param synced the attitude the server gives, or null when the ghast isn't fleeing
+     * @param synced the attitude the server gives, or null when the ghast isn't flying
      * @param bodyYaw the body's yaw in degrees
-     * @param follow the share of the way to move toward the fleeing attitude, below 1 to smooth network updates
+     * @param follow the share of the way to move toward the flying attitude, below 1 to smooth network updates
      */
     public void tick(@Nullable Quaterniondc synced, double bodyYaw, double follow) {
         previous.set(current);
@@ -114,12 +114,12 @@ public final class FleeAttitude {
                 current.set(previous);
             }
             active = true;
-            fleeing = true;
+            flying = true;
             current.slerp(target, pilotedHere ? 1.0 : follow).normalize();
             return;
         }
-        if (fleeing) {
-            fleeing = false;
+        if (flying) {
+            flying = false;
             recoveryTicks = 0;
             upright(bodyYaw).conjugate().mul(current, releasedTilt);
         }
@@ -136,7 +136,7 @@ public final class FleeAttitude {
     }
 
     /**
-     * Returns whether the body is tilted by fleeing or still levelling out. When false, only its yaw turns it.
+     * Returns whether the body is tilted by flying or still levelling out. When false, only its yaw turns it.
      *
      * @return true while the attitude applies
      */
@@ -145,12 +145,12 @@ public final class FleeAttitude {
     }
 
     /**
-     * Returns whether the ghast is fleeing, not levelling out.
+     * Returns whether the ghast is flying, not levelling out.
      *
-     * @return true while fleeing
+     * @return true in fly mode
      */
-    public boolean fleeing() {
-        return active && fleeing;
+    public boolean flying() {
+        return active && flying;
     }
 
     /**

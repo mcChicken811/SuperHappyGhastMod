@@ -41,7 +41,7 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
 
     /**
      * Registers the projectile renderers, the rebindable shoot action with its charge bar, the descend, leave and
-     * shield keys, flee mode with its cursor and stamina bar, the ghast's faces and form textures, and its armour,
+     * shield keys, fly mode with its cursor and stamina bar, the ghast's faces and form textures, and its armour,
      * shields and deck fixtures.
      */
     @Override
@@ -75,12 +75,12 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
             }
         });
         RiderControls.register();
-        FleeControls.register();
-        FleeCrosshair.register();
+        FlightControls.register();
+        FlightCrosshair.register();
         ChargeBarHud.register(() -> {
-            // Stamina takes the shot charge's place while fleeing, except during a shot the rules allow.
+            // Stamina takes the shot charge's place in fly mode, except during a shot.
             ChargeIndicator charge = pilotCharge(Minecraft.getInstance());
-            ChargeIndicator stamina = FleeControls.staminaShown(Minecraft.getInstance());
+            ChargeIndicator stamina = FlightControls.staminaShown();
             return stamina == null || (charge != null && charge.active()) ? charge : stamina;
         });
         HappyGhastShootingFace.register();
@@ -93,10 +93,8 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
 
     private static boolean canFire(Minecraft client) {
         var player = client.player;
-        // A ghast holding its shields up can't shoot, as a player can't attack while blocking. A fleeing one can
-        // only if the server allows it.
+        // A ghast holding its shields up can't shoot, as a player can't attack while blocking.
         return player != null && ShootFireballPayload.frontSeatMount(player) != null
-                && ClientPlayNetworking.canSend(ShootFireballPayload.TYPE) && !RiderControls.holdsShields(client)
-                && !FleeControls.blocksShooting();
+                && ClientPlayNetworking.canSend(ShootFireballPayload.TYPE) && !RiderControls.holdsShields(client);
     }
 }

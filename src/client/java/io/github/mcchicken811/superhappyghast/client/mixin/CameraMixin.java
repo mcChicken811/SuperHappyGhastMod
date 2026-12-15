@@ -1,6 +1,6 @@
 package io.github.mcchicken811.superhappyghast.client.mixin;
 
-import io.github.mcchicken811.superhappyghast.client.FleeCamera;
+import io.github.mcchicken811.superhappyghast.client.FlightCamera;
 import net.minecraft.client.Camera;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Fixes a fleeing pilot's view to the ghast, including the roll vanilla's camera has no setting for. */
+/** Fixes the pilot's view to the ghast in fly mode, including the roll vanilla's camera has no setting for. */
 @Mixin(Camera.class)
 // Vanilla initializes the shadowed fields.
 @SuppressWarnings("NullAway.Init")
@@ -64,16 +64,16 @@ abstract class CameraMixin {
         if (followed == null) {
             return;
         }
-        setPosition(position.add(FleeCamera.eyeShift(followed, Mth.lerp(partialTicks, eyeHeightOld, eyeHeight),
+        setPosition(position.add(FlightCamera.eyeShift(followed, Mth.lerp(partialTicks, eyeHeightOld, eyeHeight),
                 partialTicks)));
-        superhappyghast$turn(FleeCamera.rotation(followed, partialTicks));
+        superhappyghast$turn(FlightCamera.rotation(followed, partialTicks));
     }
 
     // The front view turns round to face the player, by yaw and pitch alone. Keep the roll.
     @Inject(method = "alignWithEntity", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/Camera;setRotation(FF)V", ordinal = 2, shift = At.Shift.AFTER))
     private void superhappyghast$frontView(float partialTicks, CallbackInfo ci) {
-        Quaterniond view = entity != null ? FleeCamera.rotation(entity, partialTicks) : null;
+        Quaterniond view = entity != null ? FlightCamera.rotation(entity, partialTicks) : null;
         superhappyghast$turn(view != null ? view.rotateY(Math.PI) : null);
     }
 

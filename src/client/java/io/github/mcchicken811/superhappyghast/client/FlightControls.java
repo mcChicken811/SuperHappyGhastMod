@@ -1,0 +1,336 @@
+package io.github.mcchicken811.superhappyghast.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.mcchicken811.superhappyghast.charge.ChargeIndicator;
+import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
+import io.github.mcchicken811.superhappyghast.flight.FlightCursor;
+import io.github.mcchicken811.superhappyghast.flight.FlightModel;
+import io.github.mcchicken811.superhappyghast.flight.FlightInput;
+import io.github.mcchicken811.superhappyghast.flight.FlyPayload;
+import io.github.mcchicken811.superhappyghast.flight.FlightStamina;
+import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingContext;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.happyghast.HappyGhast;
+import org.joml.Quaterniond;
+import org.joml.Quaternionf;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Fly mode for this client's player. The mode key switches the piloted ghast between hovering, with vanilla's controls,
+ * and fly mode, which flies it like a spaceship: the mouse drags a cursor the ghast turns toward, forward and back set
+ * the speed, left and right roll, and a held key boosts while the stamina lasts.
+ *
+ * <p>This client flies the ghast itself, as vanilla does for any ridden mount, and tells the server the attitude each
+ * tick. The server owns the stamina. The client works out the same drain ahead of it, so the bar doesn't lag.
+ */
+public final class FlightControls {
+    /**
+     * Active with the riding keys but separate from them, so the controls screen doesn't flag the boost for sharing
+     * Shift with the descend key. Descending does nothing in fly mode, and boosting nothing while hovering.
+     */
+    public static final KeyMappingContext BOOSTING = new KeyMappingContext() {
+        @Override
+        public boolean isActive(Minecraft client) {
+            return RiderControls.RIDING_HAPPY_GHAST.isActive(client);
+        }
+
+        @Override
+        public boolean conflicts(KeyMappingContext other) {
+            return other == this;
+        }
+    };
+
+    // Vanilla's flying speed for a Happy Ghast. A ghast with another speed flies faster or slower to match.
+    private static final double NORMAL_FLYING_SPEED = 0.05;
+    // Vanilla turns the view this many degrees per unit of scaled mouse movement.
+    private static final double DEGREES_PER_MOUSE_UNIT = 0.15;
+    // Ticks without the server confirming fly mode before going back to hovering. Short gaps are normal after
+    // switching twice quickly, or when the connection stalls.
+    private static final int CONFIRM_TICKS = 60;
+    // Ticks after a boost before trusting the server's stamina over this client's, so late updates have arrived.
+    private static final int SETTLE_TICKS = 20;
+
+    private static final KeyMapping TOGGLE = new KeyMapping("key.superhappyghast.toggle_fly_mode",
+            InputConstants.KEY_X, KeyMapping.Category.MOVEMENT);
+    private static final KeyMapping BOOST = new KeyMapping("key.superhappyghast.fly_boost",
+            InputConstants.KEY_LSHIFT, KeyMapping.Category.MOVEMENT);
+
+    private static final FlightCursor CURSOR = new FlightCursor();
+
+    // Client thread only.
+    private static @Nullable Flight flight;
+    // The ghast this client last piloted, whose attitude follows the local flight rather than the server.
+    private static @Nullable HappyGhast piloted;
+
+    private FlightControls() {}
+
+    /** Registers the mode and boost keys and switches modes. */
+    static void register() {
+        KeyMappingHelper.registerKeyMapping(TOGGLE, RiderControls.RIDING_HAPPY_GHAST);
+        KeyMappingHelper.registerKeyMapping(BOOST, BOOSTING);
+        // Before the ghast ticks, so a change of mode applies to the whole tick.
+        ClientTickEvents.START_CLIENT_TICK.register(client -> {
+            if (!client.isPaused()) {
+                update(client);
+            }
+        });
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (!client.isPaused()) {
+                FlightCamera.endTick(client);
+            }
+        });
+    }
+
+    /**
+     * Returns whether this client's player flies a ghast in fly mode.
+     *
+     * @return true while fly mode is on
+     */
+    public static boolean inFlyMode() {
+        return flight != null;
+    }
+
+    /**
+     * Returns whether this client flies a ghast in fly mode.
+     *
+     * @param ghast the ghast
+     * @return true for the ghast in fly mode this client's player pilots
+     */
+    public static boolean flies(HappyGhast ghast) {
+        return flight != null && flight.ghast == ghast;
+    }
+
+    /**
+     * Returns the cursor to draw.
+     *
+     * @return the flight cursor, or null while hovering
+     */
+    static @Nullable FlightCursor cursor() {
+        return flight != null ? CURSOR : null;
+    }
+
+    /**
+     * Returns the stamina to show in place of the shot charge.
+     *
+     * @return the stamina, or null while hovering
+     */
+    static @Nullable ChargeIndicator staminaShown() {
+        Flight current = flight;
+        return current == null ? null
+                : new Stamina((float) current.stamina.at(current.ghast.level().getGameTime()));
+    }
+
+    /**
+     * Drags the cursor with the mouse instead of turning the player's view.
+     *
+     * @param x vanilla's scaled movement right
+     * @param y vanilla's scaled movement down
+     * @return whether the cursor took the movement
+     */
+    public static boolean dragCursor(double x, double y) {
+        if (flight == null) {
+            return false;
+        }
+        CURSOR.drag(x * DEGREES_PER_MOUSE_UNIT, y * DEGREES_PER_MOUSE_UNIT);
+        return true;
+    }
+
+    /**
+     * Drops queued presses of the keys a pilot in fly mode can't use, so they don't act once the ghast hovers.
+     *
+     * @param options the game options
+     */
+    public static void dropBlockedPresses(Options options) {
+        for (KeyMapping slot : options.keyHotbarSlots) {
+            drain(slot);
+        }
+        drain(options.keyInventory);
+        drain(options.keyQuickActions);
+        drain(options.keySwapOffhand);
+        drain(options.keyDrop);
+        drain(options.keyAttack);
+        drain(options.keyUse);
+        drain(options.keyPickItem);
+    }
+
+    /**
+     * Turns the ghast for one tick, in place of vanilla's steering, and faces the pilot the same way.
+     *
+     * @param ghast the ghast in fly mode
+     */
+    public static void steer(HappyGhast ghast) {
+        Flight current = flight;
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (current == null || player == null) {
+            return;
+        }
+        FlightInput input = readInput(Minecraft.getInstance(), current);
+        current.model.turn(input);
+        current.input = input;
+        var attitude = current.model.attitude();
+        GhastFlight.attitude(ghast).pilot(true, new Quaterniond(attitude));
+
+        float yaw = (float) FlightAttitude.heading(attitude);
+        float pitch = (float) FlightAttitude.pitch(attitude);
+        ghast.setYRot(ghast.getYRot() + Mth.wrapDegrees(yaw - ghast.getYRot()));
+        ghast.setXRot(pitch * 0.5F);
+        ghast.yBodyRot = ghast.getYRot();
+        ghast.yHeadRot = ghast.getYRot();
+        player.setYRot(player.getYRot() + Mth.wrapDegrees(yaw - player.getYRot()));
+        player.setXRot(pitch);
+        send(current);
+    }
+
+    /**
+     * Moves the ghast for one tick, in place of vanilla's flying.
+     *
+     * @param ghast the ghast in fly mode
+     */
+    public static void move(HappyGhast ghast) {
+        Flight current = flight;
+        if (current != null) {
+            double scale = ghast.getAttributeValue(Attributes.FLYING_SPEED) / NORMAL_FLYING_SPEED;
+            ghast.setDeltaMovement(current.model.velocity(ghast.getDeltaMovement(), current.input, scale));
+            ghast.move(MoverType.SELF, ghast.getDeltaMovement());
+        }
+    }
+
+    private static void update(Minecraft client) {
+        LocalPlayer player = client.player;
+        HappyGhast ghast = player != null && supported() ? GhastFlight.pilotedMount(player) : null;
+        if (piloted != null && piloted != ghast) {
+            GhastFlight.attitude(piloted).pilot(false, null);
+        }
+        piloted = ghast;
+        boolean pressed = false;
+        while (TOGGLE.consumeClick()) {
+            pressed = true;
+        }
+
+        Flight current = flight;
+        if (current != null) {
+            boolean confirmed = current.ghast.getAttached(GhastFlight.ATTITUDE) != null;
+            current.unconfirmedTicks = confirmed ? 0 : current.unconfirmedTicks + 1;
+            if (pressed || ghast != current.ghast || current.unconfirmedTicks > CONFIRM_TICKS) {
+                FlightCamera.beginChange(client);
+                flight = null;
+                if (player != null && supported()) {
+                    ClientPlayNetworking.send(FlyPayload.HOVER);
+                }
+            }
+        } else if (pressed && ghast != null && player != null) {
+            FlightCamera.beginChange(client);
+            start(client, player, ghast);
+        }
+        if (ghast != null) {
+            Flight now = flight;
+            GhastFlight.attitude(ghast).pilot(true, now != null ? new Quaterniond(now.model.attitude()) : null);
+        }
+    }
+
+    private static void start(Minecraft client, LocalPlayer player, HappyGhast ghast) {
+        FlightAttitude attitude = GhastFlight.attitude(ghast);
+        Flight started = new Flight(ghast, new FlightModel(attitude.active() ? attitude.rotation()
+                : FlightAttitude.upright(ghast.yBodyRot)));
+        CURSOR.centre();
+        flight = started;
+        player.stopUsingItem();
+        if (client.gameMode != null) {
+            client.gameMode.stopDestroyBlock();
+        }
+        // Tell the server before the ghast's first fly mode movement.
+        send(started);
+    }
+
+    private static void send(Flight current) {
+        ClientPlayNetworking.send(new FlyPayload(true, new Quaternionf(current.model.attitude()),
+                current.input.boost()));
+    }
+
+    private static FlightInput readInput(Minecraft client, Flight current) {
+        boolean boost = current.boosts(BOOST.isDown());
+        if (client.gui.screen() != null) {
+            // The mouse is busy with the screen, so fly straight on. The cursor keeps its place.
+            return FlightInput.CRUISE;
+        }
+        Options options = client.options;
+        return new FlightInput(CURSOR.pitchInput(), CURSOR.yawInput(), axis(options.keyRight, options.keyLeft),
+                axis(options.keyUp, options.keyDown), boost);
+    }
+
+    private static int axis(KeyMapping positive, KeyMapping negative) {
+        return (positive.isDown() ? 1 : 0) - (negative.isDown() ? 1 : 0);
+    }
+
+    private static boolean supported() {
+        return ClientPlayNetworking.canSend(FlyPayload.TYPE);
+    }
+
+    private static void drain(KeyMapping key) {
+        while (key.consumeClick()) {
+            // Dropped.
+        }
+    }
+
+    /** One stretch of fly mode, from switching to it until hovering again. */
+    private static final class Flight {
+        final HappyGhast ghast;
+        final FlightModel model;
+        FlightStamina stamina;
+        FlightInput input = FlightInput.CRUISE;
+        int unconfirmedTicks;
+        private long boostedAt;
+        // Set when the stamina runs out, until the key is let go and some stamina is back.
+        private boolean exhausted;
+
+        Flight(HappyGhast ghast, FlightModel model) {
+            this.ghast = ghast;
+            this.model = model;
+            long now = ghast.level().getGameTime();
+            stamina = new FlightStamina(GhastFlight.stamina(ghast), now);
+            boostedAt = now - SETTLE_TICKS;
+            exhausted = stamina.level() < FlightStamina.MIN_TO_RECOVER;
+        }
+
+        /** Uses a tick's stamina if the ghast can boost, and returns whether it does. */
+        boolean boosts(boolean held) {
+            long now = ghast.level().getGameTime();
+            if (exhausted && !held && stamina.at(now) >= FlightStamina.MIN_TO_RECOVER) {
+                exhausted = false;
+            }
+            if (held && !exhausted) {
+                stamina = stamina.boosted(now);
+                boostedAt = now;
+                exhausted = stamina.level() <= 0.0;
+                return true;
+            }
+            if (now - boostedAt > SETTLE_TICKS) {
+                stamina = ghast.getAttachedOrElse(GhastFlight.STAMINA, FlightStamina.FULL);
+            }
+            return false;
+        }
+    }
+
+    private record Stamina(float charge) implements ChargeIndicator {
+        @Override
+        public boolean coolingDown() {
+            return false;
+        }
+
+        // Always worth showing, even empty or beside waypoints.
+        @Override
+        public boolean active() {
+            return true;
+        }
+    }
+}

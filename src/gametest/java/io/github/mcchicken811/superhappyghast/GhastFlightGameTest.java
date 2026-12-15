@@ -1,0 +1,226 @@
+package io.github.mcchicken811.superhappyghast;
+
+import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
+import io.github.mcchicken811.superhappyghast.flight.FlyPayload;
+import io.github.mcchicken811.superhappyghast.flight.FlightStamina;
+import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
+import io.github.mcchicken811.superhappyghast.shield.GhastShields;
+import io.github.mcchicken811.superhappyghast.shield.ShieldGuard;
+import io.github.mcchicken811.superhappyghast.shield.ShieldSide;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.happyghast.HappyGhast;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileDeflection;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniond;
+import org.joml.Quaternionf;
+
+public class GhastFlightGameTest {
+    // Facing south and rolled a quarter turn right, so the ghast's right side (west) points down and its top west.
+    private static final Quaterniond ROLLED = FlightAttitude.upright(0.0).rotateZ(Math.PI / 2.0);
+
+    private static HappyGhast ghast(GameTestHelper test) {
+        HappyGhast ghast = test.spawnWithNoFreeWill(EntityTypes.HAPPY_GHAST, 3, 2, 3);
+        ghast.setYRot(0.0F);
+        ghast.yBodyRot = 0.0F;
+        ghast.setItemSlot(EquipmentSlot.BODY, new ItemStack(Items.HARNESS.white()));
+        return ghast;
+    }
+
+    private static Player rider(GameTestHelper test, HappyGhast ghast) {
+        Player player = MockPlayers.survival(test);
+        player.setYRot(0.0F);
+        player.setXRot(0.0F);
+        test.assertTrue(player.startRiding(ghast, true, false), "Player could not mount");
+        return player;
+    }
+
+    private static FlyPayload fly(Quaterniond attitude, boolean boost) {
+        return new FlyPayload(true, new Quaternionf(attitude), boost);
+    }
+
+    @GameTest
+    public void flyModeTurnsTheWholeBodyAboutItsCentre(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = rider(test, ghast);
+        Vec3 levelMouth = HappyGhastMouth.worldPosition(ghast);
+        GhastFlight.request(pilot, fly(ROLLED, false));
+        GhastFlight.tick(ghast);
+        test.assertTrue(GhastFlight.attitude(ghast).flying(), "The ghast should be in fly mode");
+
+        // The seat was 2 blocks above the centre. The body's up direction now points west.
+        Vec3 centre = ghast.position().add(0.0, 2.0, 0.0);
+        ghast.positionRider(pilot);
+        Vec3 seat = pilot.position().subtract(centre);
+        test.assertTrue(seat.x < -1.0 && Math.abs(seat.y) < 0.1 && seat.z > 1.0, "The seat didn't roll: " + seat);
+        Vec3 mouth = HappyGhastMouth.worldPosition(ghast);
+        double below = centre.y - levelMouth.y;
+        test.assertTrue(mouth.distanceTo(new Vec3(centre.x + below, centre.y, levelMouth.z)) < 0.01,
+                "The mouth didn't roll with the body: " + mouth.subtract(centre));
+        Vec3 point = new Vec3(1.2, 3.4, -0.7);
+        test.assertTrue(GhastFrame.toLocal(ghast, GhastFrame.toWorld(ghast, point)).distanceTo(point) < 1.0E-6,
+                "The frame should convert both ways");
+        test.succeed();
+    }
+
+    @GameTest(maxTicks = 100)
+    public void hoveringAgainLevelsOut(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = rider(test, ghast);
+        GhastFlight.request(pilot, fly(ROLLED, false));
+        test.runAfterDelay(5, () -> {
+            GhastFlight.request(pilot, FlyPayload.HOVER);
+            test.assertFalse(GhastFlight.inFlyMode(ghast), "The ghast should hover again");
+        });
+        test.runAfterDelay(10, () -> test.assertTrue(GhastFlight.attitude(ghast).active()
+                && !GhastFlight.attitude(ghast).flying(), "The ghast should be levelling out"));
+        test.runAfterDelay(8 + FlightAttitude.RECOVERY_TICKS, () -> {
+            test.assertFalse(GhastFlight.attitude(ghast).active(), "The ghast should be level again");
+            test.succeed();
+        });
+    }
+
+    @GameTest
+    public void onlyThePilotOfAHarnessedGhastCanSwitchToFlyMode(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = rider(test, ghast);
+        Player passenger = rider(test, ghast);
+        GhastFlight.request(passenger, fly(ROLLED, false));
+        test.assertFalse(GhastFlight.inFlyMode(ghast), "A passenger switched modes");
+        ghast.setItemSlot(EquipmentSlot.BODY, ItemStack.EMPTY);
+        GhastFlight.request(pilot, fly(ROLLED, false));
+        test.assertFalse(GhastFlight.inFlyMode(ghast), "A ghast without a harness entered fly mode");
+        ghast.setItemSlot(EquipmentSlot.BODY, new ItemStack(Items.HARNESS.white()));
+        GhastFlight.request(pilot, new FlyPayload(true, new Quaternionf(0, 0, 0, Float.NaN), false));
+        test.assertFalse(GhastFlight.inFlyMode(ghast), "A broken attitude was accepted");
+        GhastFlight.request(pilot, fly(ROLLED, false));
+        test.assertTrue(GhastFlight.inFlyMode(ghast), "The pilot should be able to switch to fly mode");
+        GhastFlight.request(passenger, FlyPayload.HOVER);
+        test.assertTrue(GhastFlight.inFlyMode(ghast), "A passenger ended fly mode");
+        test.succeed();
+    }
+
+    @GameTest
+    public void onlyBoostingUsesStamina(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = rider(test, ghast);
+        long now = test.getLevel().getGameTime();
+        ghast.setAttached(GhastFlight.STAMINA, new FlightStamina(0.5, now));
+        GhastFlight.request(pilot, fly(FlightAttitude.upright(0.0), false));
+        GhastFlight.tick(ghast);
+        // A hard turn is free too.
+        GhastFlight.request(pilot, fly(ROLLED, false));
+        GhastFlight.tick(ghast);
+        test.assertTrue(GhastFlight.stamina(ghast) == 0.5, "Flying without boosting used stamina");
+        GhastFlight.request(pilot, fly(ROLLED, true));
+        GhastFlight.tick(ghast);
+        test.assertTrue(Math.abs(GhastFlight.stamina(ghast) - (0.5 - 1.0 / FlightStamina.BOOST_TICKS)) < 1.0E-9,
+                "A tick of boosting should cost a tick of stamina, left " + GhastFlight.stamina(ghast));
+        // Running out ends the boost, not fly mode.
+        ghast.setAttached(GhastFlight.STAMINA, new FlightStamina(0.0, now));
+        GhastFlight.tick(ghast);
+        test.assertTrue(GhastFlight.inFlyMode(ghast), "An exhausted ghast should stay in fly mode");
+        test.succeed();
+    }
+
+    @GameTest
+    public void flyModeLeavesShootingAndShieldsButNotItems(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = rider(test, ghast);
+        Player passenger = rider(test, ghast);
+        GhastShields.setShield(ghast, ShieldSide.LEFT.slot(1), new ItemStack(Items.SHIELD));
+        GhastShields.request(pilot, true);
+        GhastFlight.request(pilot, fly(ROLLED, false));
+        GhastFlight.tick(ghast);
+        test.assertTrue(GhastShields.guard(ghast).raised(), "Switching modes should keep the shields up");
+        GhastFireballs.fire(pilot, 0.0F, 4.0);
+        test.assertEntityNotPresent(SuperHappyGhastEntities.CHARGED_FIREBALL);
+
+        // The pilot's known movement is the ghast's: half a block a tick the way it faces.
+        GhastShields.request(pilot, false);
+        pilot.setDeltaMovement(0.0, 0.0, 0.5);
+        GhastFireballs.fire(pilot, 0.0F, 4.0);
+        var fireballs = test.getEntities(SuperHappyGhastEntities.CHARGED_FIREBALL);
+        test.assertTrue(fireballs.size() == 1, "Expected one fireball, found " + fireballs.size());
+        double speed = fireballs.getFirst().getDeltaMovement().z;
+        test.assertTrue(speed > 0.55, "The shot should carry the ghast's speed, was " + speed);
+        // The aim starts at the pilot's tilted eyes. On this roll, up is west.
+        ghast.positionRider(pilot);
+        Vec3 eye = GhastFireballs.pilotEye(ghast, pilot).subtract(pilot.position());
+        test.assertTrue(eye.x < -1.0 && Math.abs(eye.y) < 0.01, "The aim should start at the tilted eyes: " + eye);
+
+        GhastShields.request(pilot, true);
+        test.assertTrue(GhastShields.guard(ghast).raised(), "The pilot should be able to raise shields in fly mode");
+        test.assertTrue(UseItemCallback.EVENT.invoker().interact(pilot, test.getLevel(), InteractionHand.MAIN_HAND)
+                == InteractionResult.FAIL, "The pilot could use an item");
+        test.assertTrue(UseItemCallback.EVENT.invoker().interact(passenger, test.getLevel(), InteractionHand.MAIN_HAND)
+                == InteractionResult.PASS, "Passengers should keep their hands free");
+        test.succeed();
+    }
+
+    @GameTest
+    public void shieldsCoverTheirSideOfATiltedGhast(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = rider(test, ghast);
+        int leftMiddle = ShieldSide.LEFT.slot(1);
+        GhastShields.setShield(ghast, leftMiddle, new ItemStack(Items.SHIELD));
+        // Rolled right, the ghast's left side faces straight up, where a level ghast has no cover.
+        Vec3 centre = ghast.position().add(0.0, GhastFrame.centreHeight(ghast), 0.0);
+        Arrow falling = new Arrow(test.getLevel(), centre.x, centre.y + 3.0, centre.z, new ItemStack(Items.ARROW), null);
+        falling.setDeltaMovement(0.0, -1.5, 0.0);
+        test.assertTrue(GhastShields.slotFor(ghast, falling) < 0, "Nothing covers a level ghast's top");
+        GhastFlight.request(pilot, fly(ROLLED, false));
+        GhastFlight.tick(ghast);
+        test.assertTrue(GhastShields.slotFor(ghast, falling) == leftMiddle, "The left shield should now cover above");
+        GhastShields.request(pilot, true);
+        test.runAfterDelay(ShieldGuard.RAISE_TICKS + 1, () -> {
+            test.assertTrue(GhastShields.deflection(ghast, falling) == ProjectileDeflection.REVERSE,
+                    "The raised shield should deflect the falling arrow");
+            test.assertTrue(GhastShields.mounts(ghast).get(leftMiddle).getDamageValue() > 0, "The shield should wear");
+            test.succeed();
+        });
+    }
+
+    @GameTest
+    public void nobodyStandsOnAFlyingGhast(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = rider(test, ghast);
+        // Vanilla makes the ghast solid, and pilotless, while a player stands on it.
+        Player standing = MockPlayers.survival(test);
+        pilot.stopRiding();
+        test.assertTrue(ghast.isOnStillTimeout() && ghast.canBeCollidedWith(standing),
+                "Just after a rider leaves, the ghast should be solid");
+        test.assertTrue(pilot.startRiding(ghast, true, false), "Pilot could not mount again");
+        GhastFlight.request(pilot, fly(FlightAttitude.upright(0.0), false));
+        test.assertFalse(ghast.canBeCollidedWith(standing), "A ghast in fly mode should not be solid");
+        test.assertTrue(ghast.getControllingPassenger() == pilot, "A ghast in fly mode should keep its pilot");
+        test.succeed();
+    }
+
+    @GameTest(maxTicks = 60)
+    public void hoversAgainWhenThePilotLeavesOrGoesQuiet(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = rider(test, ghast);
+        GhastFlight.request(pilot, fly(FlightAttitude.upright(0.0), false));
+        pilot.stopRiding();
+        GhastFlight.tick(ghast);
+        test.assertFalse(GhastFlight.inFlyMode(ghast), "A ghast without a pilot should hover");
+        test.assertTrue(pilot.startRiding(ghast, true, false), "Pilot could not mount again");
+        GhastFlight.request(pilot, fly(FlightAttitude.upright(0.0), false));
+        test.runAfterDelay(GhastFlight.SILENCE_TICKS - 5, () ->
+                test.assertTrue(GhastFlight.inFlyMode(ghast), "Fly mode ended too early"));
+        test.runAfterDelay(GhastFlight.SILENCE_TICKS + 4, () -> {
+            test.assertFalse(GhastFlight.inFlyMode(ghast), "Fly mode should end when the client goes quiet");
+            test.succeed();
+        });
+    }
+}

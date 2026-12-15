@@ -45,7 +45,7 @@ public final class HappyGhastMouth {
      * Builds the transform from the ghast's body frame to world coordinates.
      *
      * <p>The body turns about its centre by {@link GhastFrame#rotation}: its yaw, or its whole attitude while it
-     * flees, plus any transformation turn. It scales with the entity.
+     * flies, plus any transformation turn. It scales with the entity.
      *
      * @param ghast the ghast whose pose to read
      * @return a transform taking body-frame points in blocks to world positions

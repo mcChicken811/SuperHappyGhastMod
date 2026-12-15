@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 03:44:29 UTC
+**Last modified** 2026-12-15 04:05:26 UTC
 
 # SuperHappyGhastMod
 
@@ -8,29 +8,14 @@ Ride in the front seat of a Happy Ghast, hold **V** to charge and release to fir
 
 Hold **Space** to rise and **Left Shift** to sink. Press **Z** to leave the ghast from any seat, since Shift no longer dismounts. Rebind **Descend Happy Ghast** and **Leave Happy Ghast** under **Controls → Key Binds → Movement**. Without the mod on the server, vanilla controls apply.
 
-Hold **X** to flee. The ghast flies like a spaceship until you let go or its stamina runs out:
+Press **X** to switch between **hover mode**, with the controls above, and **fly mode**, which flies the ghast like a spaceship:
 
-- Drag the circle away from the centre with the mouse, and the ghast keeps turning toward it.
-- **W** and **S** fly forward and backward, **A** and **D** roll, and **Left Shift** boosts.
-- The blue bar is the ghast's stamina. Boosting and hard turns drain it faster, and it refills slowly afterwards.
+- Drag the circle away from the centre with the mouse, and the ghast keeps turning toward it. It can loop and roll all the way over.
+- **W** and **S** fly forward and backward, and **A** and **D** roll.
+- **Left Shift** boosts. The blue bar is the ghast's stamina: only boosting uses it, it lasts about 6 seconds, and it refills in a minute.
+- You can still shoot with **V** and raise shields with **B**. Shots go where the ghast faces. You can't use items or open the inventory, because the mouse is steering.
 
-You can't shoot, raise shields or use items while fleeing, and anyone standing on the ghast falls through. Let go of **X** and it levels out. Rebind **Flee on Happy Ghast** and **Boost While Fleeing** under **Movement**.
-
-## Options
-
-Opening a world creates `config/superhappyghast.json` in your game folder. On a multiplayer server, the server's file applies to everyone. Edit it, then reopen the world or run `/reload`.
-
-```json
-{
-  "flee": {
-    "allowShooting": false,
-    "staminaDrainMultiplier": 1.0
-  }
-}
-```
-
-- **`allowShooting`**: set to `true` to charge and fire with **V** while fleeing. Shots go where the ghast faces.
-- **`staminaDrainMultiplier`**: how fast fleeing uses stamina, from 0 to 100. `0.5` is half as fast, `2` twice as fast, and `0` makes fleeing free.
+Press **X** again and the ghast levels out. Nobody can stand on a ghast in fly mode, so anyone on top falls through. Rebind **Switch Hover/Fly Mode** and **Boost in Fly Mode** under **Movement**.
 
 ## More about your ghast
 

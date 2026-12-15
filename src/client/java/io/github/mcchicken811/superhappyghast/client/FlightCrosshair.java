@@ -1,6 +1,6 @@
 package io.github.mcchicken811.superhappyghast.client;
 
-import io.github.mcchicken811.superhappyghast.flee.FleeCursor;
+import io.github.mcchicken811.superhappyghast.flight.FlightCursor;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -8,10 +8,10 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * Draws the flee cursor in place of the crosshair: a circle the mouse drags, joined to the screen's centre by a thin
+ * Draws the flight cursor in place of the crosshair: a circle the mouse drags, joined to the screen's centre by a thin
  * line. It shows in every camera view, because it is how the pilot steers.
  */
-final class FleeCrosshair implements HudElement {
+final class FlightCrosshair implements HudElement {
     private static final double CIRCLE_RADIUS = 6.0;
     private static final int CIRCLE_SEGMENTS = 24;
     // The cursor's limit, as a share of the screen's height.
@@ -23,12 +23,12 @@ final class FleeCrosshair implements HudElement {
 
     private final HudElement vanilla;
 
-    private FleeCrosshair(HudElement vanilla) {
+    private FlightCrosshair(HudElement vanilla) {
         this.vanilla = vanilla;
     }
 
     static void register() {
-        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, FleeCrosshair::new);
+        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, FlightCrosshair::new);
     }
 
     @Override
@@ -38,7 +38,7 @@ final class FleeCrosshair implements HudElement {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
-        FleeCursor cursor = FleeControls.cursor();
+        FlightCursor cursor = FlightControls.cursor();
         if (cursor == null) {
             vanilla.extractRenderState(graphics);
             return;
@@ -48,7 +48,7 @@ final class FleeCrosshair implements HudElement {
         draw(graphics, cursor, THICKNESS, COLOUR);
     }
 
-    private static void draw(GuiGraphicsExtractor graphics, FleeCursor cursor, float thickness, int colour) {
+    private static void draw(GuiGraphicsExtractor graphics, FlightCursor cursor, float thickness, int colour) {
         double centreX = graphics.guiWidth() / 2.0;
         double centreY = graphics.guiHeight() / 2.0;
         double x = centreX + cursor.x() * graphics.guiHeight() * REACH;

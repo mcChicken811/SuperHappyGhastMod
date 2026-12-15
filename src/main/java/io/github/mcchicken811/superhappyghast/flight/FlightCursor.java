@@ -1,10 +1,10 @@
-package io.github.mcchicken811.superhappyghast.flee;
+package io.github.mcchicken811.superhappyghast.flight;
 
 /**
- * The flee crosshair: a point the mouse drags away from the screen's centre. It stays where it is left, and the ghast
+ * The flight crosshair: a point the mouse drags away from the screen's centre. It stays where it is left, and the ghast
  * keeps turning toward it, faster the further out it sits.
  */
-public final class FleeCursor {
+public final class FlightCursor {
     /** Degrees a normal mouse movement would turn the view to drag the cursor from the centre to its limit. */
     public static final double REACH_DEGREES = 30.0;
 
@@ -15,7 +15,7 @@ public final class FleeCursor {
     private double y;
 
     /** Creates a centred cursor. */
-    public FleeCursor() {}
+    public FlightCursor() {}
 
     /**
      * Drags the cursor, keeping it inside its circular limit.
