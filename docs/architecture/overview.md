@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 02:06:52 UTC
+**Last modified** 2026-12-15 02:38:29 UTC
 
 # Fabric startup and fireballs
 
@@ -29,7 +29,7 @@ sequenceDiagram
 
 Both environments apply the [shared mixin config](../../src/main/resources/superhappyghast.mixins.json):
 
-- `HappyGhastMixin` adds the favourite-rider goal, the per-tick form and shield updates, armour wear and drops, shield drops and deflection, chosen seats with front-seat steering, and the equipment screen.
+- `HappyGhastMixin` adds the favourite-rider goal, the per-tick form and shield updates, armour wear and drops, shield drops and deflection, chosen seats with front-seat steering, refusing riders when no seat is open, deck fixture drops, and the equipment screen.
 - `AbstractArrowAccessor` reads an arrow's base damage for shield wear.
 - `ServerPlayerMixin` opens that screen.
 
@@ -39,6 +39,7 @@ Only the game client applies the [client mixin config](../../src/client/resource
 - `ClientPacketListenerMixin` opens the equipment screen from vanilla's mount screen packet and names the leave key in the boarding prompt.
 - `KeyboardInputMixin` withholds sneak from the server while riding a Happy Ghast.
 - `HappyGhastDescendMixin` lowers the pilot's ghast while the descend key is held.
+- `LocalPlayerMixin` lets the crosshair aim at deck fixtures above the ghast's hitbox.
 
 ## Firing a shot
 
@@ -118,3 +119,19 @@ The `seat` package and its [design report](../research/ghast-seats-design-2026-1
 - The `SEATS` attachment holds a `SeatMap` of rider UUID to seat, numbered as vanilla's passenger attachment points: front, right, back, left. It is synced to clients and not saved.
 - `HappyGhastMixin` takes over vanilla's private `doPlayerRide`. `GhastSeats.board` turns the player's look ray into a seat, and stays off if that seat is taken. Otherwise it boards through `startRiding`, and the `addPassenger` hook records the seat. `removePassenger` frees it.
 - `getPassengerAttachmentPoint` places each rider at their own seat. A wrapper in `getControllingPassenger` returns the front seat's rider instead of the first passenger, and `ShootFireballPayload.frontSeatMount` checks the seat.
+
+## Deck
+
+The `deck` package and its [design report](../research/ghast-deck-design-2026-12-15.md) cover the feature.
+
+- `DeckSpot` lists the seven spots on a harnessed top. `GhastFrame` converts between the world and the ghast's frame.
+- `DeckFixtureType` is the extension point for placeable things, registered in `DeckFixtureTypes`. Chests and ender chests are the built-in types.
+- The `DECK` attachment holds each spot's fixture, saved and synced. The `STORAGE` attachment holds stored items, saved and not synced.
+- `GhastDeck.interact` runs from Fabric's `UseEntityCallback` on both sides:
+  - sneaking with an accepted item places a fixture;
+  - sneaking with an empty hand removes one and drops its storage;
+  - a plain click on a fixture uses it.
+
+  Chest menus go through a `DeckContainer` that closes when the fixture goes.
+- `GhastSeats.isOpen` treats a seat with a fixture as taken, and `canAddPassenger` refuses riders when no seat is open.
+- `GhastDeckClient` draws each fixture's item from a render layer, and `LocalPlayerMixin` adds fixture boxes to the crosshair.

@@ -6,6 +6,7 @@ import io.github.mcchicken811.superhappyghast.armor.GhastArmor;
 import io.github.mcchicken811.superhappyghast.armor.GhastInventoryOpener;
 import io.github.mcchicken811.superhappyghast.form.FavouriteRiderTemptGoal;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
+import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
 import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
 import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
@@ -29,10 +30,11 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Adds favourite-rider following, the per-tick form update, armour, mounted shields, chosen seats and the equipment
- * screen to Happy Ghasts.
+ * Adds favourite-rider following, the per-tick form update, armour, mounted shields, chosen seats, deck fixture drops
+ * and the equipment screen to Happy Ghasts.
  *
  * <p>Implementing {@link HasCustomInventoryScreen} makes vanilla's inventory key open the ghast's screen for its
  * riders, as it does for horses.
@@ -61,11 +63,12 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
         return GhastShields.deflection((HappyGhast) (Object) this, projectile);
     }
 
-    // Mounted shields always drop, like the armour.
+    // Mounted shields and deck fixtures always drop, like the armour.
     @Override
     protected void dropEquipment(ServerLevel level) {
         super.dropEquipment(level);
         GhastShields.dropAll((HappyGhast) (Object) this, level);
+        GhastDeck.dropAll((HappyGhast) (Object) this, level);
     }
 
     // A clicking player sits in the seat on the side they clicked, or stays off if it is taken.
@@ -75,6 +78,14 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
             GhastSeats.board((HappyGhast) (Object) this, player);
         }
         ci.cancel();
+    }
+
+    // Nobody boards when every seat is taken or has a deck fixture on it. Forced riding, such as /ride, skips this.
+    @Inject(method = "canAddPassenger", at = @At("HEAD"), cancellable = true)
+    private void superhappyghast$needsOpenSeat(Entity passenger, CallbackInfoReturnable<Boolean> cir) {
+        if (!level().isClientSide() && GhastSeats.firstOpen((HappyGhast) (Object) this) < 0) {
+            cir.setReturnValue(false);
+        }
     }
 
     @Inject(method = "addPassenger", at = @At("TAIL"))

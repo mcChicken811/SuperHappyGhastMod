@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 02:06:52 UTC
+**Last modified** 2026-12-15 02:38:29 UTC
 
 # Functional requirements
 
@@ -80,4 +80,16 @@ and the observable result that confirms it works. Link any associated
 - Riders keep their seats until they get off. Only the front seat's rider steers, fires and raises shields. A ghast with an empty front seat has no pilot.
 - `/ride` and other ways aboard take the first free seat, front first.
 
-See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).
+### FR-9 — Chests on the deck
+
+- A player who sneaks and uses a chest, trapped chest or ender chest on a harnessed adult Happy Ghast places it on top. It goes on the deck spot nearest the aimed point, facing the player in quarter turns of the ghast, and uses one item.
+- The deck has eight spots, evenly spaced around the top's edge: the four corners and the middle of each edge. The front middle is the pilot's seat and takes nothing, which leaves seven. Aiming nearest the front middle, or at a taken spot, places nothing.
+- The left, back and right edge middles are also seats. A chest there keeps riders off that seat, and a rider there keeps chests off that spot.
+- Right-clicking a chest, from the ground, from on top or while riding, opens it:
+  - chests and trapped chests store 27 stacks, saved with the ghast; trapped chests give no redstone signal;
+  - ender chests open the player's own ender chest.
+- Sneaking and using an empty hand on a chest takes it back into the inventory and drops its contents.
+- Chests and their contents drop when the ghast dies.
+- Other things can be placed the same way by adding a deck fixture type ([design](../research/ghast-deck-design-2026-12-15.md#adding-a-placeable-thing)).
+
+See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [deck](../research/ghast-deck-design-2026-12-15.md), the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

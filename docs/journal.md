@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 02:15:21 UTC
+**Last modified** 2026-12-15 02:38:29 UTC
 
 # Development journal
 
@@ -8,6 +8,43 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 02:38:29 UTC — Chests on the deck
+
+- **Request.** The owner asked for sneak-placing chests, trapped chests and ender chests on top of a harnessed Happy Ghast, facing the player, with:
+  - seat blocking both ways;
+  - placing code general enough for other things later.
+
+  They first described 16 edge positions with three under the pilot (13 usable), then reduced it to 8 with one under the pilot (7 usable). In answer to questions, they chose real storage, and taking a chest back by sneak-using an empty hand, which drops its contents. Added [FR-9](requirement/functional-requirement.md#fr-9--chests-on-the-deck) and the [design report](research/ghast-deck-design-2026-12-15.md).
+- **Design.**
+  - A new `deck` package: `DeckSpot` (the seven spots), and `DeckFixtureType` as the extension point, with chest and ender chest types registered in `DeckFixtureTypes`.
+  - A saved, synced `DECK` attachment and a saved, unsynced `STORAGE` attachment.
+  - `GhastDeck.interact` runs on Fabric's `UseEntityCallback` on both sides, and menus go through a `DeckContainer` that closes when the fixture goes.
+  - `GhastFrame` now converts between the world and the ghast's frame.
+  - `GhastSeats.isOpen` counts fixtures, and `canAddPassenger` refuses riders when no seat is open.
+  - On the client, a render layer draws each fixture's item, and `LocalPlayerMixin` adds fixture boxes to the crosshair, because chests stand above the hitbox.
+- **My choices.**
+  - Full-block chests 1.5 blocks from the centre line.
+  - Nearest-spot aiming when sneaking.
+  - Quarter-turn facing.
+  - Only clicks on the chest itself open it.
+  - Drops on death.
+- **Bugs found.**
+  - Forced riding boarded a full ghast. Vanilla's forced riding skips `canAddPassenger`, and `/ride` forces, so that remains possible and is documented.
+  - The first client run aimed from 3.1 blocks, past survival reach. The test now stands closer.
+  - A debug log during that run showed the hit becoming a miss, and was removed.
+- **Checks.**
+  - The full offline build passed: 41 server game tests (6 new), JUnit with `DeckSpotTest`, NullAway and DocLint.
+  - All seven client game tests passed. The new one places three chest types with real sneak-clicks, opens a chest above the hitbox through the crosshair, and takes it back.
+  - Screenshots show the chests on the harness with latches toward the player, and the chest menu.
+  - `-PgameTests=deck` ran the deck client test alone in about 30 seconds.
+- **Open.**
+  - Multiplayer is untested.
+  - Lids don't animate.
+  - Riders can't place or remove.
+  - Chests can't be reached without a harness.
+  - `/ride` can overfill.
+  - No redstone or hoppers.
 
 ## 2026-12-15 02:15:21 UTC — Run selected game test sections
 

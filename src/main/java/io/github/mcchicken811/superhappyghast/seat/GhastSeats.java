@@ -1,6 +1,7 @@
 package io.github.mcchicken811.superhappyghast.seat;
 
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
+import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -78,8 +79,34 @@ public final class GhastSeats {
     }
 
     /**
-     * Seats a player who clicked a harnessed ghast in the seat on the side they clicked. A taken seat leaves them
-     * standing.
+     * Returns whether a rider could sit in a seat now.
+     *
+     * @param ghast the ghast
+     * @param seat the seat
+     * @return true if nobody sits there and no deck fixture stands on it
+     */
+    public static boolean isOpen(HappyGhast ghast, int seat) {
+        return seats(ghast).isFree(seat) && !GhastDeck.blocksSeat(ghast, seat);
+    }
+
+    /**
+     * Returns the first open seat, front first.
+     *
+     * @param ghast the ghast
+     * @return the seat, or -1 when every seat is taken or blocked
+     */
+    public static int firstOpen(HappyGhast ghast) {
+        for (int seat = 0; seat < SeatChoice.SEATS; seat++) {
+            if (isOpen(ghast, seat)) {
+                return seat;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Seats a player who clicked a harnessed ghast in the seat on the side they clicked. A taken seat, or one a deck
+     * fixture stands on, leaves them standing.
      *
      * @param ghast the ghast, on the server
      * @param player the clicking player
@@ -87,7 +114,7 @@ public final class GhastSeats {
      */
     public static boolean board(HappyGhast ghast, Player player) {
         int seat = clickedSeat(ghast, player);
-        if (!seats(ghast).isFree(seat)) {
+        if (!isOpen(ghast, seat)) {
             return false;
         }
         CHOSEN.put(player, seat);
@@ -120,7 +147,7 @@ public final class GhastSeats {
     }
 
     /**
-     * Gives a new rider a seat: the one they clicked, or else the first free seat, front first.
+     * Gives a new rider a seat: the one they clicked, or else the first open seat, front first.
      *
      * @param ghast the ghast
      * @param rider the rider who just boarded
@@ -131,7 +158,7 @@ public final class GhastSeats {
         }
         SeatMap seats = seats(ghast);
         Integer chosen = rider instanceof Player player ? CHOSEN.remove(player) : null;
-        int seat = chosen != null && seats.isFree(chosen) ? chosen : seats.firstFree();
+        int seat = chosen != null && isOpen(ghast, chosen) ? chosen : firstOpen(ghast);
         if (seat >= 0) {
             ghast.setAttached(SEATS, seats.with(rider.getUUID(), seat));
         }

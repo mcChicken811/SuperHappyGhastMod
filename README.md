@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 02:06:52 UTC
+**Last modified** 2026-12-15 02:38:29 UTC
 
 # SuperHappyGhastMod
 
@@ -16,6 +16,8 @@ Hold **Space** to rise and **Left Shift** to sink. Press **Z** to leave the ghas
 - Otherwise, the fireball travels in the direction you face. Entities and water do not block the aim.
 
 Fireballs can cause explosion and fire damage, including to nearby riders.
+
+Sneak and use a chest, trapped chest or ender chest on a harnessed Happy Ghast to place it on top, on one of seven spots around the edge, facing you. Right-click it to open it, or sneak-use an empty hand to take it back. A chest on a side seat keeps riders off that seat.
 
 Right-click the side of a harnessed Happy Ghast where you want to sit: front, back, left or right. Only the front seat steers and shoots, and riders keep their seats until they get off.
 

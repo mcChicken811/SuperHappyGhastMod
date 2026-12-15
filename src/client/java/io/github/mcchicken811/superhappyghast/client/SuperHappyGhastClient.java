@@ -41,7 +41,7 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
 
     /**
      * Registers the projectile renderers, the rebindable shoot action with its charge bar, the descend, leave and
-     * shield keys, the ghast's faces and form textures, and its armour and shields.
+     * shield keys, the ghast's faces and form textures, and its armour, shields and deck fixtures.
      */
     @Override
     public void onInitializeClient() {
@@ -79,6 +79,7 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
         GhastFormTextures.register();
         GhastArmorClient.register();
         GhastShieldsClient.register();
+        GhastDeckClient.register();
         SuperHappyGhast.LOGGER.info("Super Happy Ghast client initialized");
     }
 

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 02:15:21 UTC
+**Last modified** 2026-12-15 02:38:29 UTC
 
 # Codebase setup
 
@@ -97,6 +97,7 @@ The full client suite takes about two minutes, because each test class builds it
 | `rider-controls` | `GhastRiderControlsGameTest` | `GhastRiderControlsClientGameTest` |
 | `shields` | `GhastShieldsGameTest` | `GhastShieldsClientGameTest` |
 | `seats` | `GhastSeatsGameTest` | `GhastSeatsClientGameTest` |
+| `deck` | `GhastDeckGameTest` | `GhastDeckClientGameTest` |
 
 To pick one class, use its whole name, such as `-PgameTests=GhastShieldsClientGameTest`. New test classes join a section automatically when their name contains its word. Name them `Ghast<Feature>GameTest` and `Ghast<Feature>ClientGameTest`, and register them in [the test mod's fabric.mod.json](../src/gametest/resources/fabric.mod.json) as usual.
 
@@ -221,10 +222,30 @@ The [shields client test](../src/gametest/java/io/github/mcchicken811/superhappy
 
 The [seats client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastSeatsClientGameTest.java) covers steps 1 and 2 with real clicks. The [seats server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastSeatsGameTest.java) cover every side, taken seats, steering from the front only, and vanilla's click path.
 
+## Verify the deck
+
+1. Hold a chest, stand in front of a harnessed Happy Ghast and sneak-use it on the left part of its face. A chest appears on the top's front-left corner with its latch toward you, and one chest leaves your hand.
+2. Try the front middle. Nothing happens, because that's the pilot's seat. Place a trapped chest on the front-right and an ender chest on a side.
+3. Right-click a chest. A chest menu opens. Put something in, close it, and open it again: it's still there. The ender chest shows your own ender chest.
+4. Put a chest on the left middle and right-click the ghast's left side: you don't board. Sit in the back seat, and ask a second player to sneak-place a chest behind you: it's refused.
+5. Sneak and right-click a chest with an empty hand. It comes back to your inventory and its contents drop.
+
+The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckClientGameTest.java) covers steps 1, 3 and 5 with real key presses and screenshots. The [deck server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckGameTest.java) cover every rule above and drops on death.
+
+### Known deck problems
+
+- **Multiplayer is untested.**
+- **Lids stay closed.** Chest lids don't open while a player looks inside.
+- **Riders can't place or remove.** On a modded server riders can't sneak, so they can only open chests.
+- **Harness needed.** If the harness comes off, chests stay and still draw, but nobody can use or remove them until it is back.
+- **Forced riding.** `/ride` can still seat a rider when every seat is taken or blocked.
+- **No redstone or hoppers.** Trapped chests give no signal, and hoppers can't reach deck chests.
+
 ## Project layout
 
 - [Shared Java](../src/main/java/) contains `SuperHappyGhast`, the initializer for both environments, plus the payloads (including the leave request), firing logic, mouth transform and charged fireball. Its `charge` package holds the reusable charge meter. [Client Java](../src/client/java/) contains `SuperHappyGhastClient`, the charge bar, the fireball renderer, the shooting face, the descend and leave keys in `RiderControls`, and the client mixins. Each package is `@NullMarked`, so types are non-null unless annotated `@Nullable`. Keep client-only imports in that source set.
 - [superhappyghast.mixins.json](../src/main/resources/superhappyghast.mixins.json) lists the shared mixins. [superhappyghast.client.mixins.json](../src/client/resources/superhappyghast.client.mixins.json) lists the client mixins, which `fabric.mod.json` loads on the client only.
+- The shared `deck` package holds deck fixtures: `DeckSpot`, the `DeckFixtureType` extension point with the chest types, and `GhastDeck` for placing, opening and removing. `GhastDeckClient` draws them and adds them to the crosshair.
 - The shared `seat` package holds chosen seats: `SeatChoice` picks the clicked side, and `GhastSeats` stores each rider's seat and boards players.
 - The shared `shield` package holds the mounted shields, raising, coverage and deflection, with the `happy_ghast_shields` item tag. `GhastShieldsClient` draws them.
 - The shared `armor` package holds the armour items, materials and the equipment menu. Original item icons live in [client textures](../src/client/resources/assets/superhappyghast/textures/item/). Equipment assets, recipes and the `happy_ghast_armor` tag sit under each source set's resources.
