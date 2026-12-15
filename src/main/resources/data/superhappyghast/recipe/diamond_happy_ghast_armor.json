@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "H": "#minecraft:harnesses",
+    "M": "minecraft:diamond"
+  },
+  "pattern": [
+    "MMM",
+    "MHM",
+    "MMM"
+  ],
+  "result": {
+    "id": "superhappyghast:diamond_happy_ghast_armor"
+  }
+}

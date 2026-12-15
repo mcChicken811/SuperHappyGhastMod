@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-14 23:43:12 UTC
+**Last modified** 2026-12-15 00:22:26 UTC
 
 # SuperHappyGhastMod
 
@@ -28,3 +28,5 @@ Install the mod and Fabric API on the client and server for Minecraft Java Editi
 Each build checks Javadoc and writes the shared and client API reference to `build/docs/javadoc/index.html`. Generated output stays local. View the [startup sequence](docs/architecture/overview.md) or [generate class diagrams from Java](docs/research/umldoclet-2026-12-14.md).
 
 Start with the [agent guide](docs/introduction.md) for the project status, open decisions and documentation index.
+
+Dress your Happy Ghast in armour made from leather, copper, chainmail, iron, gold, diamond or netherite: 8 of the material around a harness, or iron chains for chainmail, with netherite upgraded from diamond at a smithing table. Press **E** while riding to open its equipment screen, as on a horse. Armour protects like horse armour, wears down like player armour, and leather can be dyed.

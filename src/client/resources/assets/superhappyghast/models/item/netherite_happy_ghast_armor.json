@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "superhappyghast:item/netherite_happy_ghast_armor"
+  }
+}

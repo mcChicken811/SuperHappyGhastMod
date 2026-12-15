@@ -1,5 +1,6 @@
 package io.github.mcchicken811.superhappyghast;
 
+import io.github.mcchicken811.superhappyghast.armor.GhastArmor;
 import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
 import net.fabricmc.api.ModInitializer;
@@ -17,10 +18,11 @@ public final class SuperHappyGhast implements ModInitializer {
     /** Creates the shared entry point for Fabric Loader. */
     public SuperHappyGhast() {}
 
-    /** Registers the mod's projectiles, ghast data, networking and feeding. */
+    /** Registers the mod's projectiles, armour, ghast data, networking and feeding. */
     @Override
     public void onInitialize() {
         SuperHappyGhastEntities.register();
+        GhastArmor.register();
         GhastAttachments.register();
         ShootFireballPayload.register();
         HappyGhastShotPayload.register();

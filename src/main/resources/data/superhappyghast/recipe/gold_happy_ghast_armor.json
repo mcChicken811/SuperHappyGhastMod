@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "H": "#minecraft:harnesses",
+    "M": "minecraft:gold_ingot"
+  },
+  "pattern": [
+    "MMM",
+    "MHM",
+    "MMM"
+  ],
+  "result": {
+    "id": "superhappyghast:gold_happy_ghast_armor"
+  }
+}

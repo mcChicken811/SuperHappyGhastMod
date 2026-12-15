@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-14 23:57:27 UTC
+**Last modified** 2026-12-15 00:22:26 UTC
 
 # Development journal
 
@@ -8,6 +8,36 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 00:22:26 UTC — Happy Ghast armour and equipment screen
+
+- **Request.** The owner asked for Happy Ghast armour in every current armour material, a horse-style equipment screen opened with the inventory key while riding, and damage worked out as for horses and players.
+  - In answer to questions, they chose the seven player materials, horse armour protection values, player-style wear, and crafting from 8 material around a harness, with netherite upgraded from diamond.
+  - Added [FR-5](requirement/functional-requirement.md#fr-5--armour-and-equipment-screen) and the [design report](research/ghast-armor-design-2026-12-15.md).
+- **Design.**
+  - The body slot holds the harness, so armour lives in the chest slot. Items bind the material's horse armour stats to that slot, so vanilla's `CombatRules` and `doHurtEquipment` apply unchanged.
+  - The screen reuses `HasCustomInventoryScreen`, vanilla's mount screen packet and `AbstractMountInventoryMenu`, through small `ServerPlayer` and `ClientPacketListener` mixins.
+  - Worn armour uses vanilla's `SimpleEquipmentLayer` on the `happy_ghast_body` layer, just inside the harness. Leather dyes through vanilla's tint path.
+- **Assets.**
+  - Original item icons from a generator script.
+  - Worn textures painted at run time from each material's vanilla armour colours. A palette fix gave light materials visible outlines.
+  - The portrait was scaled down after a screenshot showed only the face.
+- **My choices.**
+  - Iron chains for the chainmail recipe, since iron ingots would collide with iron armour.
+  - The `happy_ghast_armor` slot tag.
+  - Chestplate durability.
+  - Any rider can open the screen.
+  - Dyeable leather.
+- **Bug found.** The first test run showed vanilla chestplates fitting the armour slot, because they suit any entity's chest slot. The slot now requires the `superhappyghast:happy_ghast_armor` tag.
+  - The same run had two test mistakes. Equipment stats apply on the next tick. One test ghast overlapped the arena wall, so suffocation plus vanilla's damage cooldown hid a point of damage.
+- **Checks.**
+  - The full build passed with 22 server game tests, JUnit, NullAway and DocLint.
+  - The client tests passed: the E key opened the screen, and real shift-clicks equipped and swapped armour.
+  - Screenshots confirmed the screen, the diamond, dyed leather and netherite looks, and the harness staying on top.
+- **Open.**
+  - Multiplayer is not tested.
+  - Commands can still put any item in the chest slot.
+  - Enchanting, dispensers and right-click equipping are not included.
 
 ## 2026-12-14 23:57:27 UTC — Soul fireballs burn with soul fire and leave it on impact
 

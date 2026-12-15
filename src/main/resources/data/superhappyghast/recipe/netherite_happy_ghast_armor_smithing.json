@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "#minecraft:netherite_tool_materials",
+  "base": "superhappyghast:diamond_happy_ghast_armor",
+  "result": {
+    "id": "superhappyghast:netherite_happy_ghast_armor"
+  },
+  "template": "minecraft:netherite_upgrade_smithing_template"
+}

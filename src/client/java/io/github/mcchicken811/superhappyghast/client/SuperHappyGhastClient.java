@@ -76,6 +76,7 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
         ChargeBarHud.register(() -> pilotCharge(Minecraft.getInstance()));
         HappyGhastShootingFace.register();
         GhastFormTextures.register();
+        GhastArmorClient.register();
         SuperHappyGhast.LOGGER.info("Super Happy Ghast client initialized");
     }
 

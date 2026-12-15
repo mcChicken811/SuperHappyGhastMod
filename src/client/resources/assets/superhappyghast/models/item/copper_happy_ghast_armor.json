@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "superhappyghast:item/copper_happy_ghast_armor"
+  }
+}

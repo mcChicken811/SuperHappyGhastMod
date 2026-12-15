@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-14 23:57:27 UTC
+**Last modified** 2026-12-15 00:22:26 UTC
 
 # Fabric startup and fireballs
 
@@ -27,7 +27,15 @@ sequenceDiagram
     end
 ```
 
-Both environments apply the [shared mixin config](../../src/main/resources/superhappyghast.mixins.json). It adds the favourite-rider goal and a per-tick form update to `HappyGhast`. Only the game client applies the [client mixin config](../../src/client/resources/superhappyghast.client.mixins.json). Its one mixin sets `HappyGhastRenderer`'s texture and adds the transformation turn.
+Both environments apply the [shared mixin config](../../src/main/resources/superhappyghast.mixins.json):
+
+- `HappyGhastMixin` adds the favourite-rider goal, the per-tick form update, armour wear and drops, and the equipment screen.
+- `ServerPlayerMixin` opens that screen.
+
+Only the game client applies the [client mixin config](../../src/client/resources/superhappyghast.client.mixins.json):
+
+- `HappyGhastRendererMixin` sets the texture, the worn armour and the transformation turn.
+- `ClientPacketListenerMixin` opens the equipment screen from vanilla's mount screen packet.
 
 ## Firing a shot
 
@@ -71,3 +79,12 @@ The `form` package holds the feature, and the [design report](../research/ghast-
 - `GhastFeeding` handles right-clicks through Fabric's use callbacks. `HappyGhastMixin` calls its `tick` each server tick, which records riders and runs the transformation.
 - The transformation turn feeds both the renderer's body yaw and `HappyGhastMouth.bodyToWorld`, so shots follow the turning mouth.
 - On the client, `GhastFormTextures` builds the bone and dragon textures, idle and shooting, with `GhastSkinPainter`, plus the soul fireball texture. `BillboardProjectileRenderer` draws the soul and dragon fireballs at their size. For the soul fireball it replaces vanilla's orange burning overlay with the same flame quads drawn from soul fire sprites.
+
+## Armour
+
+The `armor` package and its [design report](../research/ghast-armor-design-2026-12-15.md) cover the feature.
+
+- `GhastArmor` registers one item per `GhastArmorMaterial`, with horse armour stats bound to the chest slot, since the body slot holds the harness.
+- `HappyGhastMixin` implements `HasCustomInventoryScreen`, so the inventory key opens the screen while riding. It also wears the chest slot down in `hurtArmor`.
+- The screen reuses vanilla's mount screen packet and `AbstractMountInventoryMenu`. `HappyGhastInventoryScreen` draws the horse layout with a smaller portrait.
+- `GhastArmorClient` draws worn armour with vanilla's `SimpleEquipmentLayer` on the `happy_ghast_body` layer. Its textures are painted at run time by `GhastArmorPainter`.

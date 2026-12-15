@@ -1,6 +1,8 @@
 package io.github.mcchicken811.superhappyghast.client.mixin;
 
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
+import io.github.mcchicken811.superhappyghast.armor.GhastArmor;
+import io.github.mcchicken811.superhappyghast.client.GhastArmorClient;
 import io.github.mcchicken811.superhappyghast.client.GhastFormTextures;
 import io.github.mcchicken811.superhappyghast.client.HappyGhastShootingFace;
 import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
@@ -32,6 +34,7 @@ abstract class HappyGhastRendererMixin {
         // Render states can be reused, so write every value every frame.
         state.setData(HappyGhastShootingFace.SHOOTING, HappyGhastShootingFace.isShooting(ghast));
         state.setData(FORM, GhastAttachments.form(ghast).form());
+        state.setData(GhastArmorClient.ARMOR, ghast.getItemBySlot(GhastArmor.SLOT).copy());
         // The transformation turns the body once. The server adds the same turn when it places the mouth.
         state.bodyRot += GhastFeeding.spinDegrees(ghast, partialTicks);
     }

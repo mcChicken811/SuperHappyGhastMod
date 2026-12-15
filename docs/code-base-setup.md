@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-14 23:43:12 UTC
+**Last modified** 2026-12-15 00:22:26 UTC
 
 # Codebase setup
 
@@ -128,10 +128,20 @@ To change the key, find **Shoot Happy Ghast Fireball** under **Controls → Key 
 
 The [forms client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFormsClientGameTest.java) covers steps 1 to 3 and saves screenshots of feeding, the turn, the smoke and each form shooting. The [forms server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFormsGameTest.java) cover the rules, the projectiles and the choice of whom to follow.
 
+## Verify armour
+
+1. Craft armour from 8 of a material around a harness, then ride a Happy Ghast and press the inventory key (**E**). The ghast's screen should open with its harness and an empty armour slot.
+2. Shift-click the armour from your inventory. It should appear on the ghast under the harness, and vanilla chestplates and horse armour should not fit.
+3. Let something hurt the ghast. It should take less damage than without armour, and the armour's durability should drop. Kill the ghast in a test world to see the armour drop.
+4. Dye leather Happy Ghast armour at a crafting table and check that the worn colour changes.
+
+The [armour client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastArmorClientGameTest.java) covers steps 1, 2 and 4 with real key presses and shift-clicks, and saves screenshots. The [armour server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastArmorGameTest.java) cover the stats, damage, wear, drops, slot rules and recipes.
+
 ## Project layout
 
 - [Shared Java](../src/main/java/) contains `SuperHappyGhast`, the initializer for both environments, plus the payloads, firing logic, mouth transform and charged fireball. Its `charge` package holds the reusable charge meter. [Client Java](../src/client/java/) contains `SuperHappyGhastClient`, the charge bar, the fireball renderer, the shooting face and the renderer mixin. Each package is `@NullMarked`, so types are non-null unless annotated `@Nullable`. Keep client-only imports in that source set.
 - [superhappyghast.mixins.json](../src/main/resources/superhappyghast.mixins.json) lists the shared mixins. [superhappyghast.client.mixins.json](../src/client/resources/superhappyghast.client.mixins.json) lists the client mixins, which `fabric.mod.json` loads on the client only.
+- The shared `armor` package holds the armour items, materials and the equipment menu. Original item icons live in [client textures](../src/client/resources/assets/superhappyghast/textures/item/). Equipment assets, recipes and the `happy_ghast_armor` tag sit under each source set's resources.
 - The shared `form` package holds feeding, forms, ride history and the following goal. The [food tag](../src/main/resources/data/superhappyghast/tags/item/happy_ghast_food.json) lists what Happy Ghasts eat. Data packs can extend it.
 - [fabric.mod.json](../src/main/resources/fabric.mod.json) declares the mod ID `superhappyghast`, entry points and dependencies. Gradle fills in versions during resource processing.
 - [Client resources](../src/client/resources/) hold assets such as the English translation file.

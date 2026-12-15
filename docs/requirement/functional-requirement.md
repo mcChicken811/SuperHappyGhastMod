@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-14 23:57:27 UTC
+**Last modified** 2026-12-15 00:22:26 UTC
 
 # Functional requirements
 
@@ -44,4 +44,11 @@ and the observable result that confirms it works. Link any associated
 - An unridden, unleashed adult Happy Ghast floats toward a nearby player holding its food, up to 16 blocks away, and stops about 7 blocks short.
 - Among food holders it prefers the player who rode it longest in the last 20 minutes of game time, in any seat. Otherwise it picks the nearest. This also works while it wears a harness.
 
-See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).
+### FR-5 — Armour and equipment screen
+
+- Happy Ghast armour comes in leather, copper, chainmail, iron, gold, diamond and netherite. It is crafted from 8 of the material around any harness, with iron chains for chainmail. Netherite upgrades diamond at a smithing table. Leather can be dyed.
+- A rider who presses the inventory key opens the ghast's equipment screen, laid out like a horse's: a harness slot, an armour slot and a portrait of the ghast. The armour slot only accepts Happy Ghast armour.
+- Worn armour shows on the ghast under its harness and gives the material's horse armour protection, toughness and knockback resistance. Damage is reduced by vanilla's armour formula.
+- Armour loses durability when the ghast is hurt, like player armour. It can be repaired with its material and always drops when the ghast dies.
+
+See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

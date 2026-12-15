@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "H": "#minecraft:harnesses",
+    "M": "minecraft:copper_ingot"
+  },
+  "pattern": [
+    "MMM",
+    "MHM",
+    "MMM"
+  ],
+  "result": {
+    "id": "superhappyghast:copper_happy_ghast_armor"
+  }
+}
