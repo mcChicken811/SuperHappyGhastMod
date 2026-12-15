@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:tnt",
+    "minecraft:hopper",
+    "minecraft:spawner",
+    "minecraft:trial_spawner",
+    "minecraft:vault",
+    "minecraft:beehive",
+    "minecraft:bee_nest",
+    "minecraft:conduit",
+    "minecraft:creaking_heart",
+    "minecraft:lodestone",
+    "minecraft:sculk_catalyst",
+    "minecraft:sculk_sensor",
+    "minecraft:calibrated_sculk_sensor",
+    "minecraft:sculk_shrieker"
+  ]
+}

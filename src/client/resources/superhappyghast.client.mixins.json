@@ -5,12 +5,15 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "CameraMixin",
+    "ClientLevelMixin",
     "ClientPacketListenerMixin",
     "EntityRendererMixin",
     "HappyGhastDescendMixin",
     "HappyGhastFlightMixin",
     "HappyGhastRendererMixin",
     "KeyboardInputMixin",
+    "LevelEventHandlerMixin",
+    "LevelRendererMixin",
     "LivingEntityRendererMixin",
     "LocalPlayerMixin",
     "MouseHandlerMixin"

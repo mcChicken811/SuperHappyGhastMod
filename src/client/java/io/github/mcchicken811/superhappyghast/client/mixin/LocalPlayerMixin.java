@@ -9,10 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * Lets the crosshair aim at fixtures on a Happy Ghast's deck. They stand above the ghast's hitbox, so vanilla's
- * crosshair would look straight through them. A hit on a fixture counts as a hit on the ghast at that point.
- */
+/** Lets the crosshair aim at the blocks on a Happy Ghast's deck, as at blocks in the world. */
 @Mixin(LocalPlayer.class)
 abstract class LocalPlayerMixin {
     @Inject(method = "raycastHitResult", at = @At("RETURN"), cancellable = true)

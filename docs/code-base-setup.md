@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 07:48:49 UTC
+**Last modified** 2026-12-15 08:32:36 UTC
 
 # Codebase setup
 
@@ -230,21 +230,23 @@ The [seats client test](../src/gametest/java/io/github/mcchicken811/superhappygh
 ## Verify the deck
 
 1. Hold a chest, stand in front of a harnessed Happy Ghast and sneak-use it on the left part of its face. A chest appears on the top's front-left corner with its latch toward you, and one chest leaves your hand.
-2. Try the front middle. Nothing happens, because that's the pilot's seat. Place a trapped chest on the front-right and an ender chest on a side.
-3. Right-click a chest. A chest menu opens. Put something in, close it, and open it again: it's still there. The ender chest shows your own ender chest.
-4. Put a chest on the left middle and right-click the ghast's left side: you don't board. Sit in the back seat, and ask a second player to sneak-place a chest behind you: it's refused.
-5. Sneak and right-click a chest with an empty hand. It comes back to your inventory and its contents drop.
+2. Try the front middle. Nothing happens, because that's the pilot's seat. Place a furnace on the front-right and a crafting table on a side. Try obsidian and a bed: a message says why they are refused.
+3. Right-click each block. Its screen opens. Start smelting, fly around, and look again: the furnace kept going.
+4. Put a block on the left middle and right-click the ghast's left side: you don't board. Sit in the back seat, and ask a second player to sneak-place a block behind you: it's refused.
+5. Hold attack on a block to mine it. Sneak and right-click another with an empty hand: it comes back to your inventory and its contents drop.
+6. At night, place a lantern or glowstone. The whole ghast lights up.
+7. Place a sign and write on it. Put a disc in a jukebox and fly: the music comes along.
 
-The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckClientGameTest.java) covers steps 1, 3 and 5 with real key presses and screenshots. The [deck server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckGameTest.java) cover every rule above and drops on death.
+The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckClientGameTest.java) covers these with real key presses and screenshots, except step 4 and the refusal messages. The [deck server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckGameTest.java) cover the rules, and place every block item in the game.
 
 ### Known deck problems
 
 - **Multiplayer is untested.**
-- **Lids stay closed.** Chest lids don't open while a player looks inside.
-- **Riders can't place or remove.** On a modded server riders can't sneak, so they can only open chests.
-- **Harness needed.** If the harness comes off, chests stay and still draw, but nobody can use or remove them until it is back.
+- **Blocks don't see each other.** Bookshelves, redstone and double chests have no effect.
+- **Riders can't place or take back.** On a modded server riders can't sneak, so they can only use and mine blocks.
 - **Forced riding.** `/ride` can still seat a rider when every seat is taken or blocked.
-- **No redstone or hoppers.** Trapped chests give no signal, and hoppers can't reach deck chests.
+
+The [design report](research/ghast-deck-blocks-design-2026-12-15.md#limits) lists the rest.
 
 ## Verify hover and fly modes
 
@@ -278,7 +280,7 @@ If a boost seems to be missing, look for `Can't keep up!` in `run/logs/latest.lo
 - [superhappyghast.mixins.json](../src/main/resources/superhappyghast.mixins.json) lists the shared mixins. [superhappyghast.client.mixins.json](../src/client/resources/superhappyghast.client.mixins.json) lists the client mixins, which `fabric.mod.json` loads on the client only.
 - The shared `rocket` package holds rocket boosts. `GhastRocketsClient` pushes the ghast, draws the rockets and sprays the sparks.
 - The shared `flight` package holds fly mode: the flight model, cursor, stamina, each ghast's attitude and the server's side. `FlightControls`, `FlightCamera`, `FlightCrosshair` and `FlightTilt` are its client half.
-- The shared `deck` package holds deck fixtures: `DeckSpot`, the `DeckFixtureType` extension point with the chest types, and `GhastDeck` for placing, opening and removing. `GhastDeckClient` draws them and adds them to the crosshair.
+- The shared `deck` package holds the working blocks on the ghast: `DeckSpot`, the positions block code sees in `DeckCell`, each `DeckBlock`, and `GhastDeck` for placing and taking back. `GhastDeckClient` draws them. The rules are block tags under `data/superhappyghast/tags/block/`.
 - The shared `seat` package holds chosen seats: `SeatChoice` picks the clicked side, and `GhastSeats` stores each rider's seat and boards players.
 - The shared `shield` package holds the mounted shields, raising, coverage and deflection, with the `happy_ghast_shields` item tag. `GhastShieldsClient` draws them.
 - The shared `armor` package holds the armour items, materials and the equipment menu. Original item icons live in [client textures](../src/client/resources/assets/superhappyghast/textures/item/). Equipment assets, recipes and the `happy_ghast_armor` tag sit under each source set's resources.

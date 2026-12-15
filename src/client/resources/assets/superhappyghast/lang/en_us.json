@@ -3,6 +3,8 @@
   "container.superhappyghast.shield.front": "Front shield",
   "container.superhappyghast.shield.left": "Left shield",
   "container.superhappyghast.shield.right": "Right shield",
+  "deck.superhappyghast.does_not_fit": "%s doesn't fit on a Happy Ghast",
+  "deck.superhappyghast.too_heavy": "%s is too heavy for a Happy Ghast",
   "entity.superhappyghast.charged_dragon_fireball": "Charged Dragon Fireball",
   "entity.superhappyghast.charged_fireball": "Charged Fireball",
   "entity.superhappyghast.soul_fireball": "Soul Fireball",

@@ -1,6 +1,7 @@
 package io.github.mcchicken811.superhappyghast.deck;
 
 import com.mojang.serialization.Codec;
+import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -19,11 +20,10 @@ public record Deck(Map<DeckSpot, DeckFixture> fixtures) {
     /** Nothing placed. */
     public static final Deck EMPTY = new Deck(Map.of());
 
-    private static final Codec<DeckSpot> SPOT_CODEC = Codec.STRING.xmap(DeckSpot::valueOf, DeckSpot::name);
-
-    /** Saved with the ghast. */
-    public static final Codec<Deck> CODEC =
-            Codec.unboundedMap(SPOT_CODEC, DeckFixture.CODEC).xmap(Deck::new, Deck::fixtures);
+    /** Saved with the ghast. A block that no longer exists, such as a removed mod's, is left out. */
+    public static final Codec<Deck> CODEC = Codec.unboundedMap(DeckSpot.CODEC, DeckFixture.CODEC)
+            .promotePartial(error -> SuperHappyGhast.LOGGER.warn("Skipping a Happy Ghast's deck block: {}", error))
+            .xmap(Deck::new, Deck::fixtures);
 
     /** Synced to every client that sees the ghast. */
     public static final StreamCodec<RegistryFriendlyByteBuf, Deck> STREAM_CODEC =

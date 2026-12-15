@@ -6,38 +6,46 @@ import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
-import net.minecraft.core.Holder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.Containers;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.sounds.BlockSoundSet;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniond;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.Map;
 
 /**
- * Fixtures standing on a harnessed Happy Ghast's top, such as chests.
+ * Working blocks on a harnessed Happy Ghast's top, such as chests, furnaces and crafting tables.
  *
- * <p>Sneak-using an accepted item on a harnessed adult ghast places it on the {@link DeckSpot} nearest the aimed
- * point, facing the player. Sneak-using an empty hand on a fixture takes it back and drops its storage. Right-clicking
- * a fixture without sneaking uses it, for example opening a chest. A fixture on a seat's spot blocks that seat, and a
- * rider blocks the spot under them.
- *
- * <p>The interaction runs on both sides: the client predicts the result from the synced deck so the click swings and
- * reaches the server, and only the server changes anything.
+ * <p>Sneak-using a block item on a harnessed adult ghast places it on the {@link DeckSpot} nearest the aimed point,
+ * facing the player, if {@link DeckRules} allows it. Sneak-using an empty hand on a deck block takes it back and drops
+ * its contents. Everything else a player does to a deck block, such as opening, using an item on it or breaking it, is
+ * vanilla's own code running on the block's {@link DeckCell}. A block on a seat's spot blocks that seat, and a rider
+ * blocks the spot under them.
  */
 public final class GhastDeck {
     /** What stands on each spot, saved and synced to every client that sees the ghast. */
@@ -47,25 +55,24 @@ public final class GhastDeck {
                     .persistent(Deck.CODEC)
                     .syncWith(Deck.STREAM_CODEC, AttachmentSyncPredicate.all()));
 
-    /** Each fixture's stored items, saved but never synced. */
-    public static final AttachmentType<DeckStorage> STORAGE = AttachmentRegistry.create(
+    /** What the deck's block entities hold, saved but never synced. */
+    static final AttachmentType<DeckData> DATA = AttachmentRegistry.create(
+            Identifier.fromNamespaceAndPath(SuperHappyGhast.MOD_ID, "deck_data"),
+            builder -> builder.initializer(DeckData::new).persistent(DeckData.CODEC));
+
+    /** Chest contents from before the deck carried working blocks, only read. */
+    static final AttachmentType<DeckStorage> STORAGE = AttachmentRegistry.create(
             Identifier.fromNamespaceAndPath(SuperHappyGhast.MOD_ID, "deck_storage"),
             builder -> builder.initializer(() -> DeckStorage.EMPTY).persistent(DeckStorage.CODEC));
 
-    /** Half a fixture's width: a full block, like a placed chest's outline. */
-    public static final double HALF_WIDTH = 0.5;
-
-    /** A fixture's height, a chest's 14 pixels. */
-    public static final double HEIGHT = 0.875;
-
     private GhastDeck() {}
 
-    /** Registers the attachments and the deck interaction. */
+    /** Registers the attachments and the deck interactions. */
     public static void register() {
-        DeckFixtureTypes.bootstrap();
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
-                entity instanceof HappyGhast ghast && hit != null ? interact(player, hand, ghast, hit.getLocation())
+                entity instanceof HappyGhast ghast && hit != null ? place(player, hand, ghast, hit.getLocation())
                         : InteractionResult.PASS);
+        UseBlockCallback.EVENT.register((player, level, hand, hit) -> use(player, level, hand, hit.getBlockPos()));
     }
 
     /**
@@ -79,21 +86,11 @@ public final class GhastDeck {
     }
 
     /**
-     * Returns a ghast's stored fixture items.
-     *
-     * @param ghast the ghast
-     * @return its storage
-     */
-    public static DeckStorage storage(HappyGhast ghast) {
-        return ghast.getAttachedOrElse(STORAGE, DeckStorage.EMPTY);
-    }
-
-    /**
-     * Returns whether a fixture stands on a seat's spot, which keeps riders off it.
+     * Returns whether a block stands on a seat's spot, which keeps riders off it.
      *
      * @param ghast the ghast
      * @param seat a seat
-     * @return true if the seat's spot holds a fixture
+     * @return true if the seat's spot holds a block
      */
     public static boolean blocksSeat(HappyGhast ghast, int seat) {
         DeckSpot spot = DeckSpot.onSeat(seat);
@@ -101,45 +98,53 @@ public final class GhastDeck {
     }
 
     /**
-     * Handles a player using an item or empty hand on a ghast.
+     * Runs the deck's blocks for a tick, on either side.
+     *
+     * @param ghast the ghast
+     */
+    public static void tick(HappyGhast ghast) {
+        if (ghast.isAlive()) {
+            DeckBlocks.of(ghast).tick();
+        }
+    }
+
+    /**
+     * Places a block when a sneaking player uses its item on a ghast. Both sides run this: the client predicts it, so
+     * the click swings, sounds and reaches the server.
      *
      * @param player the player
      * @param hand the hand used
      * @param ghast the ghast
-     * @param aimed the world point the player clicked, on the ghast or on a fixture
-     * @return {@link InteractionResult#SUCCESS} if the deck handled it, {@link InteractionResult#FAIL} if it refused,
-     *     or {@link InteractionResult#PASS} to leave the click to other handlers, such as boarding
+     * @param aimed the world point the player clicked on the ghast
+     * @return {@link InteractionResult#SUCCESS} if it was placed, {@link InteractionResult#FAIL} if it was refused, or
+     *     {@link InteractionResult#PASS} to leave the click to other handlers, such as boarding
      */
-    public static InteractionResult interact(Player player, InteractionHand hand, HappyGhast ghast, Vec3 aimed) {
-        if (ghast.isBaby() || ghast.getItemBySlot(EquipmentSlot.BODY).isEmpty()) {
+    public static InteractionResult place(Player player, InteractionHand hand, HappyGhast ghast, Vec3 aimed) {
+        ItemStack held = player.getItemInHand(hand);
+        if (!player.isSecondaryUseActive() || !(held.getItem() instanceof BlockItem item) || ghast.isBaby()
+                || ghast.getItemBySlot(EquipmentSlot.BODY).isEmpty() || player.isSpectator()) {
             return InteractionResult.PASS;
         }
         Vec3 local = GhastFrame.toLocal(ghast, aimed);
-        DeckSpot clicked = fixtureAt(ghast, local);
-        ItemStack held = player.getItemInHand(hand);
-        if (player.isSecondaryUseActive()) {
-            DeckFixtureType type = DeckFixtureTypes.forItem(held);
-            DeckSpot spot = clicked != null ? clicked : DeckSpot.nearest(local.x, local.z);
-            if (type != null) {
-                return place(player, hand, ghast, spot, type, local);
+        DeckSpot spot = DeckSpot.nearest(local.x, local.z);
+        // Aiming at the pilot's seat at the front middle places nothing.
+        if (spot == null || !canPlace(ghast, spot) || !player.mayBuild()) {
+            return InteractionResult.FAIL;
+        }
+        BlockState state = item.getBlock().defaultBlockState();
+        if (!DeckRules.fits(spot, state)) {
+            if (player instanceof ServerPlayer serverPlayer) {
+                serverPlayer.sendOverlayMessage(Component.translatable(DeckRules.isTooHeavy(state)
+                        ? "deck.superhappyghast.too_heavy" : "deck.superhappyghast.does_not_fit", held.getHoverName()));
             }
-            if (held.isEmpty() && hand == InteractionHand.MAIN_HAND && spot != null && deck(ghast).get(spot) != null) {
-                return remove(player, ghast, spot);
-            }
-            return InteractionResult.PASS;
+            return InteractionResult.FAIL;
         }
-        DeckFixture fixture = clicked != null ? deck(ghast).get(clicked) : null;
-        if (clicked == null || fixture == null || hand != InteractionHand.MAIN_HAND) {
-            return InteractionResult.PASS;
-        }
-        if (player instanceof ServerPlayer serverPlayer) {
-            fixture.type().use(serverPlayer, ghast, clicked, fixture);
-        }
-        return InteractionResult.SUCCESS;
+        return item.place(new DeckPlaceContext(player, hand, held, new DeckCell(ghast, spot),
+                state.hasProperty(BlockStateProperties.ATTACH_FACE)));
     }
 
     /**
-     * Returns whether a fixture could go on a spot now.
+     * Returns whether a block could go on a spot now.
      *
      * @param ghast the ghast
      * @param spot the spot
@@ -150,71 +155,92 @@ public final class GhastDeck {
                 && (spot.seat() < 0 || GhastSeats.riderIn(ghast, spot.seat()) == null);
     }
 
-    private static InteractionResult place(Player player, InteractionHand hand, HappyGhast ghast,
-            @Nullable DeckSpot spot, DeckFixtureType type, Vec3 aimedLocal) {
-        // Aiming at the pilot's seat at the front middle places nothing.
-        if (spot == null || !canPlace(ghast, spot)) {
-            return InteractionResult.FAIL;
+    // Takes a block back for a sneaking player's empty hand, and keeps blocks that are only for show from being used.
+    private static InteractionResult use(Player player, Level level, InteractionHand hand, BlockPos pos) {
+        DeckCell cell = DeckCell.at(level, pos);
+        DeckBlock block = cell != null ? cell.block() : null;
+        if (block == null || player.isSpectator()) {
+            return InteractionResult.PASS;
         }
-        if (ghast.level() instanceof ServerLevel level) {
-            ItemStack held = player.getItemInHand(hand);
-            DeckFixture fixture = new DeckFixture(type, held.copyWithCount(1), facingToward(ghast, spot, player));
-            ghast.setAttached(DECK, deck(ghast).with(spot, fixture));
-            held.consume(1, player);
-            BlockSoundSet sounds = type.sounds(fixture.item(), level);
-            sounds.placeSound().ifPresent(sound -> playAt(level, ghast, spot, sound, sounds));
+        if (hand == InteractionHand.MAIN_HAND && player.isSecondaryUseActive() && player.getMainHandItem().isEmpty()
+                && player.mayBuild()) {
+            takeBack(player, block);
+            return InteractionResult.SUCCESS;
         }
-        return InteractionResult.SUCCESS;
-    }
-
-    private static InteractionResult remove(Player player, HappyGhast ghast, DeckSpot spot) {
-        if (ghast.level() instanceof ServerLevel level) {
-            DeckFixture fixture = deck(ghast).get(spot);
-            if (fixture != null) {
-                dropStorage(ghast, level, spot, fixture);
-                ghast.setAttached(DECK, deck(ghast).with(spot, null));
-                ItemStack returned = fixture.item().copy();
-                if (!player.getInventory().add(returned)) {
-                    player.spawnAtLocation(level, returned);
-                }
-                BlockSoundSet sounds = fixture.type().sounds(fixture.item(), level);
-                sounds.breakSound().ifPresent(sound -> playAt(level, ghast, spot, sound, sounds));
-            }
-        }
-        return InteractionResult.SUCCESS;
-    }
-
-    // As vanilla plays a placed block's sounds: halfway to full volume, slightly low.
-    private static void playAt(ServerLevel level, HappyGhast ghast, DeckSpot spot, Holder<SoundEvent> sound,
-            BlockSoundSet sounds) {
-        Vec3 at = spotPosition(ghast, spot);
-        level.playSound(null, at.x, at.y, at.z, sound, ghast.getSoundSource(), (sounds.volume() + 1.0F) / 2.0F,
-                sounds.pitch() * 0.8F);
+        return block.state().is(DeckRules.INERT) ? InteractionResult.FAIL : InteractionResult.PASS;
     }
 
     /**
-     * Drops every fixture and its storage, as a dying horse drops its chest.
+     * Gives a deck block back to a player and drops its contents.
+     *
+     * @param player the player
+     * @param block the block. Nothing happens on the client.
+     */
+    public static void takeBack(Player player, DeckBlock block) {
+        if (!(block.ghast().level() instanceof ServerLevel level)) {
+            return;
+        }
+        BlockSoundSet sounds = block.state().getSounds(level);
+        Vec3 at = block.cell().centre();
+        for (ItemStack stack : remove(block, level, player)) {
+            if (!player.getInventory().add(stack)) {
+                player.spawnAtLocation(level, stack);
+            }
+        }
+        // As vanilla plays a placed block's sounds: halfway to full volume, slightly low.
+        sounds.breakSound().ifPresent(sound -> level.playSound(null, at.x, at.y, at.z, sound,
+                block.ghast().getSoundSource(), (sounds.volume() + 1.0F) / 2.0F, sounds.pitch() * 0.8F));
+    }
+
+    // Removes a block, drops its contents and returns the block itself.
+    private static List<ItemStack> remove(DeckBlock block, ServerLevel level, @Nullable Player player) {
+        List<ItemStack> items = itemsOf(block, level, player);
+        level.setBlock(block.anchor(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        return items;
+    }
+
+    // What a Silk Touch pickaxe would get, which keeps a shulker box's contents or a pile's count. Blocks that don't
+    // drop themselves even then, such as spawners, still come back, except what is left of a cake.
+    private static List<ItemStack> itemsOf(DeckBlock block, ServerLevel level, @Nullable Player player) {
+        BlockState state = block.state();
+        ItemStack silkTouch = new ItemStack(Items.NETHERITE_PICKAXE);
+        silkTouch.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                .getOrThrow(Enchantments.SILK_TOUCH), 1);
+        List<ItemStack> drops = Block.getDrops(state, level, block.anchor(), block.entity(), player, silkTouch)
+                .stream().filter(stack -> !stack.isEmpty()).toList();
+        Item own = state.getBlock().asItem();
+        boolean eaten = state.getValueOrElse(BlockStateProperties.BITES, 0) > 0;
+        if (own == Items.AIR || eaten || drops.stream().anyMatch(stack -> stack.is(own))) {
+            return drops;
+        }
+        return List.of(block.item().is(own) ? block.item().copyWithCount(1) : new ItemStack(own));
+    }
+
+    /**
+     * Drops every block and its contents, as a dying horse drops its chest.
      *
      * @param ghast the dying ghast
      * @param level its level
      */
     public static void dropAll(HappyGhast ghast, ServerLevel level) {
-        for (Map.Entry<DeckSpot, DeckFixture> entry : deck(ghast).fixtures().entrySet()) {
-            dropStorage(ghast, level, entry.getKey(), entry.getValue());
-            ghast.spawnAtLocation(level, entry.getValue().item().copy());
-        }
-        ghast.setAttached(DECK, Deck.EMPTY);
-    }
-
-    private static void dropStorage(HappyGhast ghast, ServerLevel level, DeckSpot spot, DeckFixture fixture) {
-        List<ItemStack> items = storage(ghast).get(spot, fixture.type().storageSize());
-        Vec3 at = spotPosition(ghast, spot);
-        for (ItemStack stack : items) {
-            if (!stack.isEmpty()) {
-                Containers.dropItemStack(level, at.x, at.y, at.z, stack);
+        for (DeckBlock block : List.copyOf(DeckBlocks.of(ghast).all())) {
+            for (ItemStack stack : remove(block, level, null)) {
+                ghast.spawnAtLocation(level, stack);
             }
         }
-        ghast.setAttached(STORAGE, storage(ghast).with(spot, List.of()));
+    }
+
+    // Puts the contents of a chest saved by an earlier version into its block entity.
+    static void moveOldStorage(DeckCell cell, Container container) {
+        DeckStorage storage = cell.ghast().getAttached(STORAGE);
+        if (storage == null || !storage.slots().containsKey(cell.spot())) {
+            return;
+        }
+        List<ItemStack> items = storage.get(cell.spot(), container.getContainerSize());
+        for (int slot = 0; slot < items.size(); slot++) {
+            container.setItem(slot, items.get(slot).copy());
+        }
+        cell.ghast().setAttached(STORAGE, storage.with(cell.spot(), List.of()));
     }
 
     /**
@@ -222,61 +248,40 @@ public final class GhastDeck {
      *
      * @param ghast the ghast
      * @param spot the spot
-     * @return the centre of a fixture standing there
+     * @return the centre of a full block standing there
      */
     public static Vec3 spotPosition(HappyGhast ghast, DeckSpot spot) {
-        return GhastFrame.toWorld(ghast, new Vec3(spot.left(), DeckSpot.TOP + HEIGHT / 2.0, spot.forward()));
+        return new DeckCell(ghast, spot).centre();
     }
 
     /**
-     * Returns a fixture's box in the ghast's frame.
-     *
-     * @param spot the fixture's spot
-     * @return the box, from the top up by {@link #HEIGHT}
-     */
-    public static AABB localBox(DeckSpot spot) {
-        return new AABB(spot.left() - HALF_WIDTH, DeckSpot.TOP, spot.forward() - HALF_WIDTH,
-                spot.left() + HALF_WIDTH, DeckSpot.TOP + HEIGHT, spot.forward() + HALF_WIDTH);
-    }
-
-    /**
-     * Returns the nearest fixture a ray passes through, for aiming at fixtures above the ghast's hitbox.
+     * Returns the nearest deck block a ray passes through, as block code sees it.
      *
      * @param ghast the ghast
      * @param from the ray's start in the world
      * @param to the ray's end in the world
-     * @return where the ray first meets a fixture, in the world, or null if it misses every fixture
+     * @param position the ghast's position, as drawn
+     * @param rotation the ghast's rotation, as drawn
+     * @return a hit on the block's anchor, or null if the ray misses every block
      */
-    public static @Nullable Vec3 clipFixtures(HappyGhast ghast, Vec3 from, Vec3 to) {
-        Vec3 localFrom = GhastFrame.toLocal(ghast, from);
-        Vec3 localTo = GhastFrame.toLocal(ghast, to);
-        Vec3 best = null;
-        for (DeckSpot spot : deck(ghast).fixtures().keySet()) {
-            Vec3 hit = localBox(spot).clip(localFrom, localTo).orElse(null);
-            if (hit != null && (best == null || hit.distanceToSqr(localFrom) < best.distanceToSqr(localFrom))) {
+    public static @Nullable BlockHitResult clip(HappyGhast ghast, Vec3 from, Vec3 to, Vec3 position,
+            Quaterniond rotation) {
+        Vec3 localFrom = GhastFrame.toLocal(ghast, from, position, rotation);
+        Vec3 localTo = GhastFrame.toLocal(ghast, to, position, rotation);
+        BlockHitResult best = null;
+        double nearest = Double.MAX_VALUE;
+        for (DeckBlock block : DeckBlocks.of(ghast).all()) {
+            BlockPos anchor = block.anchor();
+            Vec3 corner = Vec3.atLowerCornerOf(anchor);
+            Vec3 start = block.spot().toBlock(localFrom).add(corner);
+            // Deck plants stand in the middle of their spot, not shifted at random.
+            BlockHitResult hit = block.state().getShape(ghast.level(), anchor)
+                    .move(block.state().getOffset(anchor).scale(-1.0)).clip(start, block.spot().toBlock(localTo).add(corner), anchor);
+            if (hit != null && hit.getLocation().distanceToSqr(start) < nearest) {
+                nearest = hit.getLocation().distanceToSqr(start);
                 best = hit;
             }
         }
-        return best == null ? null : GhastFrame.toWorld(ghast, best);
-    }
-
-    private static @Nullable DeckSpot fixtureAt(HappyGhast ghast, Vec3 local) {
-        for (DeckSpot spot : deck(ghast).fixtures().keySet()) {
-            if (localBox(spot).inflate(0.01).contains(local)) {
-                return spot;
-            }
-        }
-        return null;
-    }
-
-    // Faces the fixture's front toward the player, in quarter turns of the ghast's frame.
-    private static int facingToward(HappyGhast ghast, DeckSpot spot, Player player) {
-        Vec3 local = GhastFrame.toLocal(ghast, player.position());
-        double toLeft = local.x - spot.left();
-        double toForward = local.z - spot.forward();
-        if (Math.abs(toForward) >= Math.abs(toLeft)) {
-            return toForward >= 0.0 ? 0 : 2;
-        }
-        return toLeft >= 0.0 ? 1 : 3;
+        return best;
     }
 }

@@ -5,10 +5,19 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "AbstractArrowAccessor",
+    "EnchantingTableBlockEntityMixin",
     "EntityMixin",
     "HappyGhastMixin",
     "LeashableMixin",
-    "ServerPlayerMixin"
+    "LevelMixin",
+    "PlayerListMixin",
+    "PlayerMixin",
+    "ServerGamePacketListenerImplMixin",
+    "ServerLevelMixin",
+    "ServerPlayerGameModeMixin",
+    "ServerPlayerMixin",
+    "SignBlockEntityMixin",
+    "WorldBorderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

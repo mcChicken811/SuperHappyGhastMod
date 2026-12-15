@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The items stored in each deck spot's fixture, such as a chest's contents. Saved with the ghast, never synced:
- * players see contents through the menu.
+ * The contents of deck chests saved before the deck carried working blocks. They move into the chests' own block
+ * entities when the ghast loads, and then this stays empty.
  *
  * @param slots the stored items for each spot whose fixture has storage
  */
@@ -19,10 +19,8 @@ public record DeckStorage(Map<DeckSpot, List<ItemStack>> slots) {
     /** Nothing stored. */
     public static final DeckStorage EMPTY = new DeckStorage(Map.of());
 
-    private static final Codec<DeckSpot> SPOT_CODEC = Codec.STRING.xmap(DeckSpot::valueOf, DeckSpot::name);
-
     /** Saved with the ghast. */
-    public static final Codec<DeckStorage> CODEC = Codec.unboundedMap(SPOT_CODEC,
+    public static final Codec<DeckStorage> CODEC = Codec.unboundedMap(DeckSpot.CODEC,
             ItemStack.OPTIONAL_CODEC.listOf()).xmap(DeckStorage::new, DeckStorage::slots);
 
     /** Copies the map and lists so the value never changes. */

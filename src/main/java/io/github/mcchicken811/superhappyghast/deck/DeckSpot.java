@@ -1,6 +1,8 @@
 package io.github.mcchicken811.superhappyghast.deck;
 
+import com.mojang.serialization.Codec;
 import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -25,6 +27,9 @@ public enum DeckSpot {
     RIGHT(-1, 0, SeatChoice.RIGHT),
     /** The front-right corner. */
     FRONT_RIGHT(-1, 1, -1);
+
+    /** Saves a spot by its name. */
+    public static final Codec<DeckSpot> CODEC = Codec.STRING.xmap(DeckSpot::valueOf, DeckSpot::name);
 
     /** Height of the harnessed top above the ghast's feet, where riders sit and fixtures stand. */
     public static final double TOP = 4.0;
@@ -67,6 +72,27 @@ public enum DeckSpot {
      */
     public int seat() {
         return seat;
+    }
+
+    /**
+     * Converts a point in this spot's block into the ghast's frame. The block's east is the ghast's left and its south
+     * is out of the ghast's face.
+     *
+     * @param inBlock a point from the block's lowest corner, 0 to 1 within the block
+     * @return the point as left, up and forward from the ghast's feet
+     */
+    public Vec3 fromBlock(Vec3 inBlock) {
+        return inBlock.add(left - 0.5, TOP, forward - 0.5);
+    }
+
+    /**
+     * Converts a point in the ghast's frame into this spot's block.
+     *
+     * @param local the point as left, up and forward from the ghast's feet
+     * @return the point from the block's lowest corner
+     */
+    public Vec3 toBlock(Vec3 local) {
+        return local.subtract(left - 0.5, TOP, forward - 0.5);
     }
 
     /**

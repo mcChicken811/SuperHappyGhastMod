@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 07:55:28 UTC
+**Last modified** 2026-12-15 08:36:04 UTC
 
 # Development journal
 
@@ -8,6 +8,27 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 08:36:04 UTC — Any block works on the deck
+
+- **Request.** The owner asked that the seven deck spots take any block except ones too heavy for a ghast, such as obsidian and bedrock, and that furnaces, crafting tables and the rest work as in the world. They asked for general code rather than block-by-block changes. In answer to questions they accepted:
+  - hardness 50 as the limit;
+  - anything that fits in one block space;
+  - blocks that act on the world around them only for show;
+  - lights that brighten the ghast, and added that this must show with shaders.
+
+  Rewrote [FR-9](requirement/functional-requirement.md#fr-9--blocks-on-the-deck) and wrote the [design report](research/ghast-deck-blocks-design-2026-12-15.md).
+- **Working overnight.** The owner was asleep during this and the next entries and couldn't answer questions. Their choices came from questions asked beforehand. The design reports mark mine.
+- **Design.** Each spot has a fixed block position above any world, where a few mixins make vanilla's own block code find the deck's block. The chest types and menus of the first version are gone. Chests and contents saved by it still load.
+- **My choices.** Deck blocks can be mined like blocks in the world, where attacking a chest used to hit the ghast. Clicking a plain block doesn't board. The design report lists the others.
+- **Bugs found by the tests.** A dead bush was lost when taken back, carved pumpkins crashed looking for a golem's body, and text went on the back of signs. All are fixed.
+- **Checks.**
+  - The full offline build passed with 69 server game tests (10 new, 7 rewritten), JUnit (1 new), NullAway and DocLint. One of them places, ticks, saves and takes back all 1,059 block items that fit.
+  - All twelve client game tests passed. The deck test now also uses a furnace, writes on a sign, follows a jukebox's music, mines a block and compares the ghast at night with and without lights.
+- **Open.**
+  - Multiplayer is untested.
+  - Lighting under shaders is checked later, with the compatibility work.
+  - A running hotswap client needs a restart for the new mixins.
 
 ## 2026-12-15 07:55:28 UTC — Rope limits accepted
 

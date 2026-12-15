@@ -24,7 +24,7 @@ public final class SuperHappyGhast implements ModInitializer {
     public SuperHappyGhast() {}
 
     /**
-     * Registers the mod's projectiles, armour, shields, seats, deck fixtures, fly mode, rocket boosts, ghast data,
+     * Registers the mod's projectiles, armour, shields, seats, deck blocks, fly mode, rocket boosts, ghast data,
      * networking and feeding.
      */
     @Override
@@ -39,8 +39,9 @@ public final class SuperHappyGhast implements ModInitializer {
         GhastRockets.register();
         GhastShields.register();
         GhastSeats.register();
-        GhastDeck.register();
+        // Feeding comes first, so a sneaking player can still feed blocks at the mouth.
         GhastFeeding.register();
+        GhastDeck.register();
         LOGGER.info("Super Happy Ghast initialized");
     }
 }

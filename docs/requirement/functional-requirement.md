@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 07:48:49 UTC
+**Last modified** 2026-12-15 08:32:36 UTC
 
 # Functional requirements
 
@@ -81,17 +81,23 @@ and the observable result that confirms it works. Link any associated
 - Riders keep their seats until they get off. Only the front seat's rider steers, fires and raises shields. A ghast with an empty front seat has no pilot.
 - `/ride` and other ways aboard take the first free seat, front first.
 
-### FR-9 — Chests on the deck
+### FR-9 — Blocks on the deck
 
-- A player who sneaks and uses a chest, trapped chest or ender chest on a harnessed adult Happy Ghast places it on top. It goes on the deck spot nearest the aimed point, facing the player in quarter turns of the ghast, and uses one item.
+- A player who sneaks and uses a block on a harnessed adult Happy Ghast places it on top. It goes on the deck spot nearest the aimed point, facing the player in quarter turns of the ghast, and uses one item.
 - The deck has eight spots, evenly spaced around the top's edge: the four corners and the middle of each edge. The front middle is the pilot's seat and takes nothing, which leaves seven. Aiming nearest the front middle, or at a taken spot, places nothing.
-- The left, back and right edge middles are also seats. A chest there keeps riders off that seat, and a rider there keeps chests off that spot.
-- Right-clicking a chest, from the ground, from on top or while riding, opens it:
-  - chests and trapped chests store 27 stacks, saved with the ghast; trapped chests give no redstone signal;
-  - ender chests open the player's own ender chest.
-- Sneaking and using an empty hand on a chest takes it back into the inventory and drops its contents.
-- Chests and their contents drop when the ghast dies.
-- Other things can be placed the same way by adding a deck fixture type ([design](../research/ghast-deck-design-2026-12-15.md#adding-a-placeable-thing)).
+- Any block that fits in one block space can be placed, unless it is too heavy. Blocks as hard as obsidian or harder, and unbreakable ones, are too heavy. Beds, doors and other larger blocks don't fit, and dragon eggs can't be placed. A message says why a block was refused.
+- The left, back and right edge middles are also seats. A block there keeps riders off that seat, and a rider there keeps blocks off that spot.
+- Deck blocks work as they do in the world, from the ground, from on top or while riding:
+  - menus such as crafting tables, anvils and chests open, and contents are saved with the ghast;
+  - furnaces, brewing stands and campfires keep working in flight;
+  - items work on them, such as an axe on a log or a bucket on a cauldron;
+  - signs can be written on, and a jukebox's music follows the ghast;
+  - attacking one breaks it, with the usual speed, cracks and drops.
+- Blocks that would act on the world around them are only for show and can't be used: TNT, hoppers, spawners, vaults, beehives and sculk blocks, among others. Redstone, crops and bookshelves have no effect on their neighbours.
+- Blocks that give off light brighten the ghast, its riders and the other deck blocks, with shaders too.
+- Sneaking and using an empty hand on a block takes it back into the inventory and drops its contents.
+- Blocks and their contents drop when the ghast dies.
+- Data packs can change which blocks are too heavy, allowed or only for show ([design](../research/ghast-deck-blocks-design-2026-12-15.md#how-it-works)).
 
 ### FR-10 — Hover and fly modes
 
@@ -104,7 +110,7 @@ and the observable result that confirms it works. Link any associated
   - The left and right keys roll it. It can turn all the way round in every axis.
   - Jump and **Descend in Fly Mode** (default **Left Ctrl**) move it along its own up and down directions. Upside down, descending climbs. The speed is fixed at 20% more than ascending in hover mode, about 2.2 blocks a second. The boost, rockets and forward speed don't change it. Holding both cancels out.
   - **Boost in Fly Mode** (default **Left Shift**) speeds it up while the stamina lasts.
-- The ghast, its riders, equipment and deck chests tilt together, and the pilot's view tilts with them. Switching to hover returns the ghast to level in one second by a smooth quaternion turn, with normal controls at once.
+- The ghast, its riders, equipment and deck blocks tilt together, and the pilot's view tilts with them. Switching to hover returns the ghast to level in one second by a smooth quaternion turn, with normal controls at once.
 - The four ropes of a boat or animal hanging from the ghast stay tied to its lower corners, however it is turned, and pull from its turned body.
 - Boosting is the only thing that uses stamina.
   - Full stamina lasts 6 seconds and refills in a minute whenever the ghast isn't boosting. Its level is saved with the ghast.
@@ -160,4 +166,4 @@ and the observable result that confirms it works. Link any associated
 - The boost starts as soon as the key is pressed and lasts its full time, even while the server lags.
 - The boost ends if the pilot leaves the front seat.
 
-See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), the [deck](../research/ghast-deck-design-2026-12-15.md), the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).
+See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), the [deck](../research/ghast-deck-design-2026-12-15.md) and its [working blocks](../research/ghast-deck-blocks-design-2026-12-15.md), the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

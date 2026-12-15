@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 07:34:40 UTC
+**Last modified** 2026-12-15 08:32:36 UTC
 
 # SuperHappyGhastMod
 
@@ -46,7 +46,12 @@ The mod keeps your own options in `config/superhappyghast.json` in your game fol
 
 Fireballs can cause explosion and fire damage, including to nearby riders.
 
-Sneak and use a chest, trapped chest or ender chest on a harnessed Happy Ghast to place it on top, on one of seven spots around the edge, facing you. Right-click it to open it, or sneak-use an empty hand to take it back. A chest on a side seat keeps riders off that seat.
+Sneak and use a block on a harnessed Happy Ghast to place it on top, on one of seven spots around the edge, facing you. It works as it does in the world, even in flight: chests store items, furnaces smelt, crafting tables craft, and a jukebox's music comes along. Lanterns, glowstone and other lights brighten the whole ghast.
+
+- Sneak-use an empty hand to take a block back, or mine it.
+- Obsidian, netherite blocks and anything harder are too heavy, and beds and doors don't fit.
+- TNT, hoppers and spawners are only for show.
+- A block on a side seat keeps riders off that seat.
 
 Right-click the side of a harnessed Happy Ghast where you want to sit: front, back, left or right. Only the front seat steers and shoots, and riders keep their seats until they get off.
 

@@ -9,6 +9,8 @@ import io.github.mcchicken811.superhappyghast.flight.FlyingGhast;
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import io.github.mcchicken811.superhappyghast.form.FavouriteRiderTemptGoal;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
+import io.github.mcchicken811.superhappyghast.deck.DeckBlocks;
+import io.github.mcchicken811.superhappyghast.deck.DeckCarrier;
 import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
 import io.github.mcchicken811.superhappyghast.rocket.GhastRockets;
 import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
@@ -38,17 +40,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Adds favourite-rider following, the per-tick form update, armour, mounted shields, chosen seats, deck fixture drops,
+ * Adds favourite-rider following, the per-tick form update, armour, mounted shields, chosen seats, deck blocks,
  * fly mode, rocket boosts and the equipment screen to Happy Ghasts.
  *
  * <p>Implementing {@link HasCustomInventoryScreen} makes vanilla's inventory key open the ghast's screen for its
  * riders, as it does for horses.
  */
 @Mixin(HappyGhast.class)
-abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScreen, FlyingGhast {
+abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScreen, FlyingGhast,
+        DeckCarrier {
     // Created on first use, because vanilla's constructor can ask before field initializers run.
     @Unique
     private @Nullable FlightAttitude superhappyghast$flightAttitude;
+
+    @Unique
+    private @Nullable DeckBlocks superhappyghast$deckBlocks;
 
     private HappyGhastMixin(EntityType<? extends Animal> type, Level level) {
         super(type, level);
@@ -62,6 +68,16 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
             superhappyghast$flightAttitude = attitude;
         }
         return attitude;
+    }
+
+    @Override
+    public DeckBlocks superhappyghast$deckBlocks() {
+        DeckBlocks blocks = superhappyghast$deckBlocks;
+        if (blocks == null) {
+            blocks = new DeckBlocks((HappyGhast) (Object) this);
+            superhappyghast$deckBlocks = blocks;
+        }
+        return blocks;
     }
 
     // Nobody can stand on a ghast in fly mode.
@@ -93,6 +109,7 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
         GhastShields.tick((HappyGhast) (Object) this);
         GhastFlight.tick((HappyGhast) (Object) this);
         GhastRockets.tick((HappyGhast) (Object) this);
+        GhastDeck.tick((HappyGhast) (Object) this);
     }
 
     // Raised shields bounce projectiles back, as a breeze does.
@@ -101,7 +118,7 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
         return GhastShields.deflection((HappyGhast) (Object) this, projectile);
     }
 
-    // Mounted shields and deck fixtures always drop, like the armour.
+    // Mounted shields and deck blocks always drop, like the armour.
     @Override
     protected void dropEquipment(ServerLevel level) {
         super.dropEquipment(level);
@@ -118,7 +135,7 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
         ci.cancel();
     }
 
-    // Nobody boards when every seat is taken or has a deck fixture on it. Forced riding, such as /ride, skips this.
+    // Nobody boards when every seat is taken or has a deck block on it. Forced riding, such as /ride, skips this.
     @Inject(method = "canAddPassenger", at = @At("HEAD"), cancellable = true)
     private void superhappyghast$needsOpenSeat(Entity passenger, CallbackInfoReturnable<Boolean> cir) {
         if (!level().isClientSide() && GhastSeats.firstOpen((HappyGhast) (Object) this) < 0) {

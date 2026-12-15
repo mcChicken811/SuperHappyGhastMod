@@ -68,9 +68,22 @@ public final class GhastFrame {
      * @return the position as left, up and forward from the ghast's feet
      */
     public static Vec3 toLocal(HappyGhast ghast, Vec3 world) {
+        return toLocal(ghast, world, ghast.position(), rotation(ghast));
+    }
+
+    /**
+     * Converts a world position into the ghast's frame as drawn between ticks.
+     *
+     * @param ghast the ghast
+     * @param world a world position
+     * @param position the ghast's position at that moment
+     * @param rotation the body's rotation at that moment
+     * @return the position as left, up and forward from the ghast's feet
+     */
+    public static Vec3 toLocal(HappyGhast ghast, Vec3 world, Vec3 position, Quaterniondc rotation) {
         double centre = centreHeight(ghast);
-        Vec3 offset = world.subtract(ghast.position());
-        Vector3d local = rotation(ghast).transformInverse(new Vector3d(offset.x, offset.y - centre, offset.z));
+        Vec3 offset = world.subtract(position);
+        Vector3d local = rotation.transformInverse(new Vector3d(offset.x, offset.y - centre, offset.z));
         return new Vec3(local.x, local.y + centre, local.z);
     }
 

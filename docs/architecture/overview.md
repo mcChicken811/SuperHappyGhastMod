@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 07:48:49 UTC
+**Last modified** 2026-12-15 08:32:36 UTC
 
 # Fabric startup and fireballs
 
@@ -29,11 +29,12 @@ sequenceDiagram
 
 Both environments apply the [shared mixin config](../../src/main/resources/superhappyghast.mixins.json):
 
-- `HappyGhastMixin` adds the favourite-rider goal, the per-tick form and shield updates, armour wear and drops, shield drops and deflection, chosen seats with front-seat steering, refusing riders when no seat is open, deck fixture drops, each ghast's flight attitude, and the equipment screen.
+- `HappyGhastMixin` adds the favourite-rider goal, the per-tick form and shield updates, armour wear and drops, shield drops and deflection, chosen seats with front-seat steering, refusing riders when no seat is open, deck blocks, each ghast's flight attitude, and the equipment screen.
 - `EntityMixin` puts the eyes of a tilted ghast's pilot above their seat along the ghast's up direction.
 - `LeashableMixin` pulls whatever hangs from a tilted ghast toward its turned body. Vanilla turns the rope points only by yaw.
 - `AbstractArrowAccessor` reads an arrow's base damage for shield wear.
 - `ServerPlayerMixin` opens that screen.
+- `LevelMixin`, `ServerLevelMixin`, `PlayerListMixin`, `PlayerMixin`, `ServerGamePacketListenerImplMixin`, `ServerPlayerGameModeMixin`, `WorldBorderMixin`, `SignBlockEntityMixin` and `EnchantingTableBlockEntityMixin` make blocks on the [deck](#deck) work.
 
 Only the game client applies the [client mixin config](../../src/client/resources/superhappyghast.client.mixins.json):
 
@@ -41,10 +42,10 @@ Only the game client applies the [client mixin config](../../src/client/resource
 - `ClientPacketListenerMixin` opens the equipment screen from vanilla's mount screen packet and names the leave key in the boarding prompt.
 - `KeyboardInputMixin` withholds sneak from the server while riding a Happy Ghast.
 - `HappyGhastDescendMixin` lowers the pilot's ghast while the descend key is held.
-- `LocalPlayerMixin` lets the crosshair aim at deck fixtures above the ghast's hitbox.
+- `LocalPlayerMixin`, `LevelRendererMixin`, `ClientLevelMixin` and `LevelEventHandlerMixin` aim at, outline and sound [deck blocks](#deck) on the ghast.
 - `HappyGhastFlightMixin` flies the ghast this client's player pilots in fly mode.
 - `CameraMixin` and `LivingEntityRendererMixin` tilt the pilot's view, the ghast and its riders. `CameraMixin` also records where the pilot's eyes are, for aiming in third person.
-- `EntityRendererMixin` draws the four ropes of a hanging boat or animal to the ghast's corners as drawn.
+- `EntityRendererMixin` draws the four ropes of a hanging boat or animal to the ghast's corners as drawn, and lights the ghast and its riders with deck blocks.
 - `MouseHandlerMixin` sends the mouse to the flight cursor in fly mode. It also moves the cursor toward its target every frame, and sends scrolling to the aiming circle.
 
 ## Firing a shot
@@ -128,19 +129,16 @@ The `seat` package and its [design report](../research/ghast-seats-design-2026-1
 
 ## Deck
 
-The `deck` package and its [design report](../research/ghast-deck-design-2026-12-15.md) cover the feature.
+The `deck` package has two design reports: the [spots and seats](../research/ghast-deck-design-2026-12-15.md), and the [working blocks](../research/ghast-deck-blocks-design-2026-12-15.md).
 
 - `DeckSpot` lists the seven spots on a harnessed top. `GhastFrame` converts between the world and the frame of the ghast's drawn body, including the transformation turn. Seat clicks use it too.
-- `DeckFixtureType` is the extension point for placeable things, registered in `DeckFixtureTypes`. Chests and ender chests are the built-in types.
-- The `DECK` attachment holds each spot's fixture, saved and synced. The `STORAGE` attachment holds stored items, saved and not synced.
-- `GhastDeck.interact` runs from Fabric's `UseEntityCallback` on both sides:
-  - sneaking with an accepted item places a fixture;
-  - sneaking with an empty hand removes one and drops its storage;
-  - a plain click on a fixture uses it.
-
-  Chest menus go through a `DeckContainer` that closes when the fixture goes.
-- `GhastSeats.isOpen` treats a seat with a fixture as taken, and `canAddPassenger` refuses riders when no seat is open.
-- `GhastDeckClient` draws each fixture's item from a render layer, and `LocalPlayerMixin` adds fixture boxes to the crosshair.
+- Every spot has a fixed block position above any world, its `DeckCell` anchor. Mixins on `Level` and a few other classes answer for anchors, so block code, menus and packets work there unchanged. **Never use an anchor as a place in the world:** convert it with `DeckCell.toWorld` or `centre`.
+- `DeckBlock` holds a working block with its block entity and ticks. `DeckBlocks.of` returns a ghast's blocks on this side. To change one, call `Level.setBlock` on its anchor.
+- `DeckRules` decides which blocks a ghast can carry, with four block tags.
+- The `DECK` attachment holds each spot's block, saved and synced. `DATA` holds block entities, saved and not synced.
+- `GhastDeck` places blocks through Fabric's `UseEntityCallback` and takes them back through `UseBlockCallback`. Any other click on a deck block is vanilla's.
+- `GhastSeats.isOpen` treats a seat with a block as taken, and `canAddPassenger` refuses riders when no seat is open.
+- `GhastDeckClient` draws the blocks, raises the light on the ghast and its riders, and lets the crosshair hit blocks.
 
 ## Hover and fly modes
 

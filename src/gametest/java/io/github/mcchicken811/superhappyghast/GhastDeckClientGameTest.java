@@ -1,8 +1,10 @@
 package io.github.mcchicken811.superhappyghast;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.mcchicken811.superhappyghast.deck.DeckBlock;
+import io.github.mcchicken811.superhappyghast.deck.DeckBlocks;
+import io.github.mcchicken811.superhappyghast.deck.DeckCell;
 import io.github.mcchicken811.superhappyghast.deck.DeckFixture;
-import io.github.mcchicken811.superhappyghast.deck.DeckFixtureTypes;
 import io.github.mcchicken811.superhappyghast.deck.DeckSpot;
 import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -10,17 +12,35 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import io.github.mcchicken811.superhappyghast.client.DeckMusic;
+import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
+import net.minecraft.client.gui.screens.inventory.SignEditScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.LidBlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class GhastDeckClientGameTest implements FabricClientGameTest {
     @Override
@@ -43,13 +63,13 @@ public class GhastDeckClientGameTest implements FabricClientGameTest {
             context.getInput().holdKey(InputConstants.KEY_LSHIFT);
             place(context, server, connection, 0, new Vec3(1.2, 1.5, 2.0));
             place(context, server, connection, 1, new Vec3(-1.2, 1.5, 2.0));
-            check(deckHas(server, DeckSpot.FRONT_LEFT, Items.CHEST, 0), "The chest should stand on the front-left");
-            check(deckHas(server, DeckSpot.FRONT_RIGHT, Items.TRAPPED_CHEST, 0),
+            check(deckHas(server, DeckSpot.FRONT_LEFT, Blocks.CHEST, Direction.SOUTH), "The chest should stand on the front-left");
+            check(deckHas(server, DeckSpot.FRONT_RIGHT, Blocks.TRAPPED_CHEST, Direction.SOUTH),
                     "The trapped chest should stand on the front-right");
             // From the ghast's left side, the ender chest goes on the left seat and faces left.
             standAt(context, server, new Vec3(4.0, 0.0, 0.0), 90.0F);
             place(context, server, connection, 2, new Vec3(2.0, 1.5, 0.0));
-            check(deckHas(server, DeckSpot.LEFT, Items.ENDER_CHEST, 1), "The ender chest should stand on the left");
+            check(deckHas(server, DeckSpot.LEFT, Blocks.ENDER_CHEST, Direction.EAST), "The ender chest should stand on the left");
             context.getInput().releaseKey(InputConstants.KEY_LSHIFT);
 
             // View the deck from above and in front.
@@ -65,6 +85,9 @@ public class GhastDeckClientGameTest implements FabricClientGameTest {
             context.waitFor(client -> client.player != null && client.player.containerMenu instanceof ChestMenu);
             context.waitTicks(5);
             context.takeScreenshot(TestScreenshotOptions.of("deck_chest_open"));
+            check(context.computeOnClient(client -> clientBlock(client, DeckSpot.FRONT_LEFT) instanceof DeckBlock chest
+                    && chest.entity() instanceof LidBlockEntity lid && lid.getOpenNess(1.0F) > 0.0F),
+                    "The chest's lid should open");
             context.getInput().pressKey(options -> options.keyInventory);
             context.waitFor(client -> client.gui.screen() == null);
 
@@ -78,7 +101,118 @@ public class GhastDeckClientGameTest implements FabricClientGameTest {
             check(server.computeOnServer(mc -> GhastDeck.deck(ghast(mc)).get(DeckSpot.FRONT_LEFT) == null
                     && connection.getServerPlayer().getInventory().countItem(Items.CHEST) == 1),
                     "Sneaking with an empty hand should take the chest back");
+
+            workingBlocks(context, server, connection);
+            lightAtNight(context, server);
         }
+    }
+
+    // Real clicks on a furnace, a sign and a plain block, from a platform level with the top.
+    private static void workingBlocks(ClientGameTestContext context, TestServerContext server,
+            TestServerConnection connection) {
+        put(server, DeckSpot.FRONT_LEFT, Blocks.FURNACE.defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
+        put(server, DeckSpot.FRONT_RIGHT, Blocks.OAK_SIGN.defaultBlockState()
+                .setValue(BlockStateProperties.ROTATION_16, 0));
+        server.runOnServer(mc -> {
+            if (DeckBlocks.of(ghast(mc)).get(DeckSpot.FRONT_LEFT) instanceof DeckBlock block
+                    && block.entity() instanceof Container furnace) {
+                furnace.setItem(0, new ItemStack(Items.RAW_GOLD, 3));
+                furnace.setItem(1, new ItemStack(Items.COAL));
+            }
+        });
+        context.waitFor(client -> clientBlock(client, DeckSpot.FRONT_LEFT) instanceof DeckBlock furnace
+                && furnace.state().getValue(BlockStateProperties.LIT));
+        aim(context, server, connection, new Vec3(1.5, DeckSpot.TOP + 0.5, 2.0));
+        context.waitTicks(2);
+        context.takeScreenshot(TestScreenshotOptions.of("deck_furnace_outlined"));
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitFor(client -> client.gui.screen() instanceof FurnaceScreen);
+        context.waitTicks(10);
+        context.takeScreenshot(TestScreenshotOptions.of("deck_furnace_open"));
+        context.getInput().pressKey(options -> options.keyInventory);
+        context.waitFor(client -> client.gui.screen() == null);
+
+        // Write on a sign. Its text reaches the server and comes back to be drawn.
+        aim(context, server, connection, new Vec3(-1.5, DeckSpot.TOP + 0.8, 1.5));
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitFor(client -> client.gui.screen() instanceof SignEditScreen);
+        context.getInput().typeChars("Ghast");
+        context.waitTicks(2);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitFor(client -> client.level != null
+                && clientBlock(client, DeckSpot.FRONT_RIGHT) instanceof DeckBlock block
+                && block.entity() instanceof SignBlockEntity sign
+                && sign.getUpdateTag(client.level.registryAccess()).getCompoundOrEmpty("front_text").toString()
+                .contains("Ghast"));
+        context.waitTicks(5);
+        context.takeScreenshot(TestScreenshotOptions.of("deck_sign"));
+
+        // A jukebox's music follows the ghast.
+        List<SoundInstance> music = new CopyOnWriteArrayList<>();
+        context.runOnClient(client -> client.getSoundManager().addListener((sound, event, range, loaded) -> {
+            if (sound instanceof DeckMusic) {
+                music.add(sound);
+            }
+        }));
+        put(server, DeckSpot.BACK, Blocks.JUKEBOX.defaultBlockState());
+        server.runOnServer(mc -> {
+            if (DeckBlocks.of(ghast(mc)).get(DeckSpot.BACK) instanceof DeckBlock block
+                    && block.entity() instanceof JukeboxBlockEntity jukebox) {
+                jukebox.setTheItem(new ItemStack(Items.MUSIC_DISC_CAT));
+            }
+        });
+        context.waitFor(client -> !music.isEmpty());
+        double height = music.getFirst().getY();
+        server.runOnServer(mc -> ghast(mc).setPos(ghast(mc).position().add(0.0, 2.0, 0.0)));
+        context.waitFor(client -> music.getFirst().getY() > height + 1.5);
+        server.runOnServer(mc -> ghast(mc).setPos(ghast(mc).position().add(0.0, -2.0, 0.0)));
+        context.waitFor(client -> music.getFirst().getY() < height + 0.1);
+        put(server, DeckSpot.BACK, Blocks.AIR.defaultBlockState());
+
+        // Break the sign with the attack key, as in the world.
+        context.getInput().holdKeyFor(options -> options.keyAttack, 60);
+        check(server.computeOnServer(mc -> GhastDeck.deck(ghast(mc)).get(DeckSpot.FRONT_RIGHT) == null),
+                "Holding attack should break the sign");
+        context.waitFor(client -> clientBlock(client, DeckSpot.FRONT_RIGHT) == null);
+
+        put(server, DeckSpot.FRONT_RIGHT, Blocks.OAK_PLANKS.defaultBlockState());
+        context.waitTicks(5);
+        aim(context, server, connection, new Vec3(-1.5, DeckSpot.TOP + 0.5, 2.0));
+        context.getInput().holdKey(options -> options.keyAttack);
+        context.waitTicks(30);
+        context.takeScreenshot(TestScreenshotOptions.of("deck_breaking"));
+        context.getInput().releaseKey(options -> options.keyAttack);
+
+        // A plain block is in the way of a click, like one in the world: the player doesn't board.
+        put(server, DeckSpot.FRONT_RIGHT, Blocks.DIAMOND_BLOCK.defaultBlockState());
+        context.waitTicks(5);
+        aim(context, server, connection, new Vec3(-1.5, DeckSpot.TOP + 0.5, 2.0));
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitTicks(5);
+        check(context.computeOnClient(client -> client.player != null && !client.player.isPassenger()),
+                "Clicking a plain block should not board");
+    }
+
+    // The same ghast in the dark, without and then with lights on its deck.
+    private static void lightAtNight(ClientGameTestContext context, TestServerContext server) {
+        for (DeckSpot spot : DeckSpot.values()) {
+            put(server, spot, Blocks.AIR.defaultBlockState());
+        }
+        server.runCommand("time set midnight");
+        standAt(context, server, new Vec3(0.0, 6.0, 8.5), 180.0F);
+        context.getInput().lookAt(180.0F, 25.0F);
+        context.waitTicks(20);
+        context.takeScreenshot(TestScreenshotOptions.of("deck_night_dark"));
+        put(server, DeckSpot.FRONT_LEFT, Blocks.LANTERN.defaultBlockState());
+        put(server, DeckSpot.FRONT_RIGHT, Blocks.GLOWSTONE.defaultBlockState());
+        put(server, DeckSpot.LEFT, Blocks.CAMPFIRE.defaultBlockState());
+        put(server, DeckSpot.BACK, Blocks.ENCHANTING_TABLE.defaultBlockState());
+        put(server, DeckSpot.BACK_LEFT, Blocks.OAK_STAIRS.defaultBlockState());
+        put(server, DeckSpot.BACK_RIGHT, Blocks.GRASS_BLOCK.defaultBlockState());
+        put(server, DeckSpot.RIGHT, Blocks.BREWING_STAND.defaultBlockState());
+        context.waitTicks(40);
+        context.takeScreenshot(TestScreenshotOptions.of("deck_night_lit"));
     }
 
     private static HappyGhast ghast(MinecraftServer server) {
@@ -125,14 +259,26 @@ public class GhastDeckClientGameTest implements FabricClientGameTest {
         context.waitTicks(10);
     }
 
-    private static boolean deckHas(TestServerContext server, DeckSpot spot, Item item,
-            int facing) {
+    private static boolean deckHas(TestServerContext server, DeckSpot spot, Block block, Direction facing) {
         return server.computeOnServer(mc -> {
             DeckFixture fixture = GhastDeck.deck(ghast(mc)).get(spot);
-            return fixture != null && fixture.item().is(item) && fixture.facing() == facing
-                    && (item == Items.ENDER_CHEST ? fixture.type() == DeckFixtureTypes.ENDER_CHEST
-                    : fixture.type() == DeckFixtureTypes.CHEST);
+            return fixture != null && fixture.state().is(block)
+                    && fixture.state().getValue(BlockStateProperties.HORIZONTAL_FACING) == facing;
         });
+    }
+
+    private static void put(TestServerContext server, DeckSpot spot, BlockState state) {
+        server.runOnServer(mc -> mc.overworld().setBlockAndUpdate(new DeckCell(ghast(mc), spot).anchor(), state));
+    }
+
+    private static @Nullable DeckBlock clientBlock(Minecraft client, DeckSpot spot) {
+        if (client.level != null) {
+            for (HappyGhast ghast : client.level.getEntities(EntityTypes.HAPPY_GHAST,
+                    new AABB(BlockPos.ZERO).inflate(1000.0), ghast -> true)) {
+                return DeckBlocks.of(ghast).get(spot);
+            }
+        }
+        return null;
     }
 
     private static void check(boolean condition, String message) {

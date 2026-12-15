@@ -27,7 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Draws an adult Happy Ghast in its form's texture, with the shooting face, the transformation turn, its armour,
- * its shields, deck fixtures and rockets.
+ * its shields, deck blocks and rockets.
  */
 @Mixin(HappyGhastRenderer.class)
 abstract class HappyGhastRendererMixin {
@@ -44,7 +44,7 @@ abstract class HappyGhastRendererMixin {
         state.setData(FORM, GhastAttachments.form(ghast).form());
         state.setData(GhastArmorClient.ARMOR, ghast.getItemBySlot(GhastArmor.SLOT).copy());
         GhastShieldsClient.extract(ghast, state, partialTicks);
-        GhastDeckClient.extract(ghast, state);
+        GhastDeckClient.extract(ghast, state, partialTicks);
         GhastRocketsClient.extract(ghast, state);
         // The transformation turns the body once. The server adds the same turn when it places the mouth.
         state.bodyRot += GhastFeeding.spinDegrees(ghast, partialTicks);
