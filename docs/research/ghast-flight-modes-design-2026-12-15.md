@@ -1,6 +1,6 @@
 **Created** 2026-12-15 03:32:46 UTC
 
-**Last modified** 2026-12-15 05:44:44 UTC
+**Last modified** 2026-12-15 06:05:20 UTC
 
 # Hover and fly modes: flying a Happy Ghast like a spaceship
 
@@ -39,7 +39,7 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 | Getting off | The ghast first goes back to hover mode, levels out and stops, so the pilot ends up standing on it instead of falling | Owner |
 | Passengers getting off | They leave at once and drop, even in fly mode. The flight doesn't stop for them. | Owner |
 | While waiting to get off | The ghast brakes from full boost in about the time it takes to level out. X calls it off, and after 3 seconds the pilot gets off regardless. | **My choice** |
-| Items and inventory | Still blocked in fly mode, because the mouse steers | **My choice**, carried over from flee mode |
+| Items and inventory | Allowed in fly mode, aimed through the cross. They were blocked until [rocket boosts](ghast-rocket-boost-design-2026-12-15.md) needed them. | Owner |
 | Open screens | Opening chat keeps fly mode on. The ghast stops turning and cruises until the screen closes. | **My choice** |
 | Starting mode | Every ride starts in hover mode | **My choice** |
 | Speeds | 3 blocks a second cruising, 10 forward, 5 backward, 24 boosted (12 backward). The boost alone flies forward. They scale with the ghast's flying speed attribute. | **My choice** |
@@ -90,7 +90,7 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 - **Circle size.** `AimCircle` changes the square root of the radius evenly with the scroll, which makes the radius grow in proportion to its square root. Scrolling back restores the size. Scrolling is read before vanilla rounds it, so trackpads are smooth, and sideways scrolling counts too, because macOS turns the wheel sideways while Shift is held.
 - **Shot speed.** In fly mode a shot also carries the ghast's speed, and more at an angle, so it keeps pace along the ghast's path. Fireballs start almost still and take about a second to outpace a boost, so without this the ghast could overtake its own shot and be hit from behind.
 - **Leaving.** The pilot's client moves the ghast, so it also does the waiting. `FlightControls` ends fly mode, slows the ghast by 18% a tick in place of vanilla's movement, and sends the leave request once the ghast is upright and slower than 0.02 blocks a tick. Vanilla then holds the empty ghast still while a player stands on it.
-- **Blocking.** The client drops presses of every blocked key, so they don't act after switching back. The server also refuses item use, attacks and the equipment screen from a pilot in fly mode.
+- **Items.** The pilot's look follows the cross, so items, reach and attacks aim there while the camera stays fixed to the ghast. The [rocket boost report](ghast-rocket-boost-design-2026-12-15.md) explains how.
 
 ## Verification
 
@@ -99,7 +99,7 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
   - the seat, mouth and frame on a rolled ghast, and levelling out;
   - who can switch modes, and broken requests;
   - stamina used only by boosting, and fly mode outlasting it;
-  - shooting, shields and blocked items, with the shot's carried speed and tilted aim;
+  - shooting, shields and using items, with the shot's carried speed and tilted aim;
   - shots to a locked aim with its offset, and locks the server refuses;
   - shots to a block under the cursor, straight ahead without one, and keeping pace at an angle;
   - a left shield deflecting an arrow from straight above on a ghast rolled right;
@@ -109,7 +109,7 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
   - X toggled both ways, and fly mode stayed on without holding it;
   - cruise, thrust and boost reached 0.14, 0.49 and 1.15 blocks a tick, and only the boost used stamina;
   - a shot fired at full boost stayed ahead of the ghast;
-  - B raised the shields, and E and Q did nothing;
+  - B raised the shields, Q dropped an item and E opened the equipment screen;
   - the cursor turned the ghast and D rolled it on both sides;
   - chat kept fly mode on and the ghast straight;
   - running out of stamina slowed the ghast to thrust speed, with Shift still held;

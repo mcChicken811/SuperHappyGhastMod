@@ -84,12 +84,12 @@ final class GhastFireballs {
         }
 
         // Mounted players send their rotation before this packet. Head animation can lag behind. In fly mode the
-        // rider looks the way the ghast faces, and the cursor aims elsewhere on their screen.
-        Vec3 look = rider.getLookAngle();
+        // rider looks at their cursor, but a shot with nothing to hit goes the way the ghast faces.
         boolean flyMode = GhastFlight.inFlyMode(ghast);
+        Vec3 look = flyMode ? GhastFlight.face(ghast) : rider.getLookAngle();
         Vec3 aimed = flyMode && cursorAim != null && usable(cursorAim) ? cursorAim.normalize() : look;
         Vec3 mouth = HappyGhastMouth.worldPosition(ghast);
-        Vec3 eye = GhastFlight.pilotEye(ghast, rider);
+        Vec3 eye = rider.getEyePosition();
         Vec3 target = flyMode && lock != null ? lockedPoint(level, ghast, lock, eye, look) : null;
         Vec3 direction = aim(mouth, look, target != null ? target : aimPoint(level, eye, aimed, aimRange));
         // Vanilla projectiles ignore their owner's passenger group until they clear it.

@@ -80,10 +80,23 @@ class FlightModelTest {
         FlightModel east = new FlightModel(FlightAttitude.upright(-90.0));
         Vec3 velocity = Vec3.ZERO;
         for (int i = 0; i < 200; i++) {
-            velocity = east.velocity(velocity, new FlightInput(0, 0, 0, 1, false), 2.0);
+            velocity = east.velocity(velocity, new FlightInput(0, 0, 0, 1, false), 2.0, 0.0);
         }
         assertEquals(2.0 * FlightModel.THRUST_SPEED, velocity.x, 1.0E-6);
         assertEquals(0.0, velocity.y, 1.0E-9);
         assertEquals(0.0, velocity.z, 1.0E-6);
+    }
+
+    @Test
+    void rocketsAddForwardSpeedButNoTurning() {
+        FlightModel flight = south();
+        Vec3 velocity = Vec3.ZERO;
+        for (int i = 0; i < 60; i++) {
+            velocity = flight.velocity(velocity, FlightInput.CRUISE, 1.0, 1.2);
+        }
+        assertEquals(FlightModel.CRUISE_SPEED + 1.2, velocity.z, 1.0E-6);
+        // Moving fast doesn't change how far a tick turns.
+        assertEquals(south().turn(new FlightInput(0, 1, 0, 1, false)),
+                flight.turn(new FlightInput(0, 1, 0, 1, false)));
     }
 }

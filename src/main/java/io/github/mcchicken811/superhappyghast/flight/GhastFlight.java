@@ -1,19 +1,16 @@
 package io.github.mcchicken811.superhappyghast.flight;
 
+import io.github.mcchicken811.superhappyghast.GhastFrame;
 import io.github.mcchicken811.superhappyghast.ShootFireballPayload;
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
+import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
+import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
-import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
-import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.fabricmc.fabric.api.event.player.UseEntityCallback;
-import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -31,8 +28,8 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
- * Fly mode on Happy Ghasts: who may use it, the stamina its boost costs, and what it rules out. A ghast not in fly
- * mode hovers, with vanilla's controls.
+ * Fly mode on Happy Ghasts: who may use it, and the stamina its boost costs. A ghast not in fly mode hovers, with
+ * vanilla's controls.
  *
  * <p>The pilot's client flies the ghast, as it moves any ridden mount, and reports the attitude each tick. The server
  * checks the pilot, drains the stamina, and syncs the attitude to every client that sees the ghast.
@@ -62,16 +59,10 @@ public final class GhastFlight {
     private GhastFlight() {}
 
     /**
-     * Registers the attachments, the pilot's request and the rules for a pilot in fly mode. Call it before other
-     * interaction handlers, so a pilot in fly mode can't use them.
+     * Registers the attachments, the pilot's request and protection from suffocating on a tilted ghast.
      */
     public static void register() {
         FlyPayload.register();
-        UseItemCallback.EVENT.register((player, level, hand) -> refuseWhileFlying(player));
-        UseBlockCallback.EVENT.register((player, level, hand, hit) -> refuseWhileFlying(player));
-        UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> refuseWhileFlying(player));
-        AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> refuseWhileFlying(player));
-        AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> refuseWhileFlying(player));
         // A tilted ghast swings its riders outside its hitbox, where its collisions can't keep them out of walls.
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
                 !(source.is(DamageTypes.IN_WALL) && entity.getVehicle() instanceof HappyGhast ghast
@@ -99,18 +90,6 @@ public final class GhastFlight {
     }
 
     /**
-     * Returns whether a player is piloting a ghast in fly mode. Their mouse steers, so they can't use items or the
-     * equipment screen. They can still shoot and raise the shields.
-     *
-     * @param player the player
-     * @return true for the front rider of a ghast in fly mode
-     */
-    public static boolean isFlyModePilot(Player player) {
-        HappyGhast ghast = ShootFireballPayload.frontSeatMount(player);
-        return ghast != null && inFlyMode(ghast);
-    }
-
-    /**
      * Returns a ghast's stamina now.
      *
      * @param ghast the ghast
@@ -132,19 +111,41 @@ public final class GhastFlight {
     }
 
     /**
-     * Returns where a pilot sees from: above their seat along the body's up direction, which fly mode tilts.
+     * Returns whether a player pilots a ghast that fly mode has tilted, or that is still levelling out.
      *
-     * @param ghast the ghast
-     * @param pilot its front rider
+     * @param player the player
+     * @return true for the front rider of a tilted ghast
+     */
+    public static boolean isTiltedPilot(Player player) {
+        return player.getVehicle() instanceof HappyGhast ghast && attitude(ghast).active()
+                && GhastSeats.seatOf(ghast, player) == SeatChoice.FRONT;
+    }
+
+    /**
+     * Returns where the pilot of a tilted ghast sees from: above their seat along the body's up direction.
+     *
+     * @param pilot a player for whom {@link #isTiltedPilot} holds
+     * @param partialTick the fraction of the current tick
      * @return their eyes in the world
      */
-    public static Vec3 pilotEye(HappyGhast ghast, Player pilot) {
-        FlightAttitude attitude = attitude(ghast);
-        if (!attitude.active()) {
-            return pilot.getEyePosition();
+    public static Vec3 tiltedEye(Player pilot, float partialTick) {
+        Vec3 feet = pilot.getPosition(partialTick);
+        if (!(pilot.getVehicle() instanceof HappyGhast ghast)) {
+            return feet.add(0.0, pilot.getEyeHeight(), 0.0);
         }
-        Vector3d up = attitude.rotation().transform(new Vector3d(0.0, pilot.getEyeHeight(), 0.0));
-        return pilot.position().add(up.x, up.y, up.z);
+        Vector3d up = attitude(ghast).rotation(partialTick).transform(new Vector3d(0.0, pilot.getEyeHeight(), 0.0));
+        return feet.add(up.x, up.y, up.z);
+    }
+
+    /**
+     * Returns the way a ghast faces, wherever its pilot looks.
+     *
+     * @param ghast the ghast
+     * @return a unit vector out of its face
+     */
+    public static Vec3 face(HappyGhast ghast) {
+        Vector3d face = GhastFrame.rotation(ghast).transform(new Vector3d(0.0, 0.0, 1.0));
+        return new Vec3(face.x, face.y, face.z);
     }
 
     /**
@@ -223,10 +224,6 @@ public final class GhastFlight {
         if (!piloted || now - session.heardAt > SILENCE_TICKS) {
             stop(ghast);
         }
-    }
-
-    private static InteractionResult refuseWhileFlying(Player player) {
-        return isFlyModePilot(player) ? InteractionResult.FAIL : InteractionResult.PASS;
     }
 
     private static final class Session {

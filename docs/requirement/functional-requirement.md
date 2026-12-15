@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 05:34:37 UTC
+**Last modified** 2026-12-15 06:34:17 UTC
 
 # Functional requirements
 
@@ -120,7 +120,8 @@ and the observable result that confirms it works. Link any associated
   - With no mob locked, a shot flies from the mouth to the first block under the cursor, up to 128 blocks away. With no block there, it goes the way the ghast faces, not toward the cursor. This holds in first person and from behind in third person.
   - Shots carry the ghast's speed, so a boosting ghast doesn't run into its own.
   - Shields cover the sides they are drawn on, however the ghast is turned.
-  - The pilot can't open the inventory, or use, drop or switch items. Passengers can.
+  - The pilot can also use items, attack, break blocks, drop items, switch them with the number keys and open the equipment screen. All of it aims from their eyes to the cross. Only their view is fixed to the ghast.
+  - Passengers look around and use items as usual.
 - Opening chat or another screen keeps fly mode on, flying slowly straight ahead.
 - Nobody can stand on a ghast in fly mode. It still collides with blocks.
 - When the pilot presses the leave key in fly mode, or while the ghast is still levelling out, it first goes back to hover mode, levels out and stops. Only then does the pilot get off, standing on top of it.
@@ -143,4 +144,14 @@ and the observable result that confirms it works. Link any associated
 - If the file or the option is missing, it is added with its default, and anything else in the file stays.
 - If the file has a mistake, the defaults apply, the log says what is wrong, and the file is left unchanged.
 
-See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), the [deck](../research/ghast-deck-design-2026-12-15.md), the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).
+### FR-12 — Rocket boost
+
+- A pilot who uses firework rockets with at least five in that hand boosts the ghast and spends five, in hover or fly mode. With fewer, nothing special happens. Passengers can't boost.
+- The boost lasts 1.5 seconds for rockets with one gunpowder, and half a second more for each extra one. Using rockets during a boost does nothing and takes none.
+- In hover mode the boost pushes along the ghast's movement, without its sideways part, so it stays parallel to the left and right faces. The movement keys steer it within that plane. With no such movement it pushes ahead.
+- In fly mode it adds speed straight ahead. Turning is no faster.
+- Four 3D rockets appear at the top and bottom of the ghast's left and right faces and point along the boost. They spray firework sparks behind them, and shrink away at the end.
+- The boost starts as soon as the key is pressed and lasts its full time, even while the server lags.
+- The boost ends if the pilot leaves the front seat.
+
+See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), the [deck](../research/ghast-deck-design-2026-12-15.md), the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

@@ -34,6 +34,9 @@ public final class FlightModel {
     /** How many times faster thrust and reverse are with the boost held. */
     public static final double BOOST = 2.4;
 
+    // As SPEED_RESPONSE, but with rockets burning, for a kick at the start.
+    private static final double ROCKET_RESPONSE = 0.25;
+
     // Share of the gap to the wanted turn rate and velocity closed each tick.
     private static final double TURN_RESPONSE = 0.25;
     private static final double SPEED_RESPONSE = 0.12;
@@ -98,10 +101,13 @@ public final class FlightModel {
      * @param current the current velocity
      * @param input the controls
      * @param scale multiplies the speed, for ghasts with a changed flying speed
+     * @param rockets forward speed added by burning rockets, or 0
      * @return the velocity for this tick
      */
-    public Vec3 velocity(Vec3 current, FlightInput input, double scale) {
-        Vector3d forward = attitude.transform(new Vector3d(0.0, 0.0, speed(input.throttle(), input.boost()) * scale));
-        return current.lerp(new Vec3(forward.x, forward.y, forward.z), SPEED_RESPONSE);
+    public Vec3 velocity(Vec3 current, FlightInput input, double scale, double rockets) {
+        Vector3d forward = attitude.transform(new Vector3d(0.0, 0.0,
+                speed(input.throttle(), input.boost()) * scale + rockets));
+        return current.lerp(new Vec3(forward.x, forward.y, forward.z),
+                rockets > 0.0 ? ROCKET_RESPONSE : SPEED_RESPONSE);
     }
 }

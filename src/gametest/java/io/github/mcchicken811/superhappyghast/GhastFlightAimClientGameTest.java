@@ -130,7 +130,7 @@ public class GhastFlightAimClientGameTest implements FabricClientGameTest {
     /** What the server's ray would hit: from the pilot's eyes along the aim. */
     private static @Nullable Vec3 clip(Minecraft client) {
         LocalPlayer player = player(client);
-        Vec3 eye = GhastFlight.pilotEye(ghast(client), player);
+        Vec3 eye = player.getEyePosition();
         HitResult hit = player.level().clip(new ClipContext(eye, eye.add(direction(client).scale(128.0)),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         return hit.getType() == HitResult.Type.BLOCK ? hit.getLocation() : null;

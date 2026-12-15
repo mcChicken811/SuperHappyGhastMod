@@ -5,6 +5,7 @@ import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
+import io.github.mcchicken811.superhappyghast.rocket.GhastRockets;
 import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
 import net.fabricmc.api.ModInitializer;
@@ -23,8 +24,8 @@ public final class SuperHappyGhast implements ModInitializer {
     public SuperHappyGhast() {}
 
     /**
-     * Registers the mod's projectiles, armour, shields, seats, deck fixtures, fly mode, ghast data, networking and
-     * feeding.
+     * Registers the mod's projectiles, armour, shields, seats, deck fixtures, fly mode, rocket boosts, ghast data,
+     * networking and feeding.
      */
     @Override
     public void onInitialize() {
@@ -34,8 +35,8 @@ public final class SuperHappyGhast implements ModInitializer {
         ShootFireballPayload.register();
         HappyGhastShotPayload.register();
         LeaveGhastPayload.register();
-        // Before the deck and feeding, so clicks from a pilot in fly mode never reach them.
         GhastFlight.register();
+        GhastRockets.register();
         GhastShields.register();
         GhastSeats.register();
         GhastDeck.register();

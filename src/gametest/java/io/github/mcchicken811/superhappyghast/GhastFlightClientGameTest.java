@@ -86,20 +86,23 @@ public class GhastFlightClientGameTest implements FabricClientGameTest {
             input.releaseKey(InputConstants.KEY_LSHIFT);
             input.releaseKey(InputConstants.KEY_W);
 
-            // B raises the shields. The inventory and drop keys do nothing, then or later.
+            // B raises the shields, and the drop and inventory keys work too.
             input.holdKey(InputConstants.KEY_B);
             context.waitTicks(ShieldGuard.RAISE_TICKS + 3);
             connection.waitForServerboundPackets();
             check(server.computeOnServer(mc -> GhastShields.guard(serverGhast(connection.getServerPlayer())).raised()),
                     "B should raise the shields in fly mode");
             input.releaseKey(InputConstants.KEY_B);
-            input.pressKey(options -> options.keyInventory);
             input.pressKey(options -> options.keyDrop);
-            context.waitTicks(10);
+            context.waitTicks(5);
             connection.waitForServerboundPackets();
-            check(context.computeOnClient(client -> client.gui.screen() == null), "The inventory opened in fly mode");
-            check(server.computeOnServer(mc -> connection.getServerPlayer().getInventory().countItem(Items.STONE)) == 8,
-                    "The pilot dropped an item in fly mode");
+            check(server.computeOnServer(mc -> connection.getServerPlayer().getInventory().countItem(Items.STONE)) == 7,
+                    "The pilot should be able to drop an item in fly mode");
+            input.pressKey(options -> options.keyInventory);
+            context.waitFor(client -> client.gui.screen() != null);
+            check(inFlyMode(context), "Opening the equipment screen ended fly mode");
+            input.pressKey(options -> options.keyInventory);
+            context.waitFor(client -> client.gui.screen() == null);
 
             // Dragging the mouse right turns right for as long as the cursor stays there, and D rolls right.
             double before = heading(context);

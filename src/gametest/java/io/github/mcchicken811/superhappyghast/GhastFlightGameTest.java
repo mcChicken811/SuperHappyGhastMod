@@ -138,7 +138,7 @@ public class GhastFlightGameTest {
     }
 
     @GameTest
-    public void flyModeLeavesShootingAndShieldsButNotItems(GameTestHelper test) {
+    public void flyModeAllowsShootingShieldsAndItems(GameTestHelper test) {
         HappyGhast ghast = ghast(test);
         Player pilot = rider(test, ghast);
         Player passenger = rider(test, ghast);
@@ -160,13 +160,13 @@ public class GhastFlightGameTest {
         test.assertTrue(speed > 0.55, "The shot should carry the ghast's speed, was " + speed);
         // The aim starts at the pilot's tilted eyes. On this roll, up is west.
         ghast.positionRider(pilot);
-        Vec3 eye = GhastFlight.pilotEye(ghast, pilot).subtract(pilot.position());
+        Vec3 eye = pilot.getEyePosition().subtract(pilot.position());
         test.assertTrue(eye.x < -1.0 && Math.abs(eye.y) < 0.01, "The aim should start at the tilted eyes: " + eye);
 
         GhastShields.request(pilot, true);
         test.assertTrue(GhastShields.guard(ghast).raised(), "The pilot should be able to raise shields in fly mode");
         test.assertTrue(UseItemCallback.EVENT.invoker().interact(pilot, test.getLevel(), InteractionHand.MAIN_HAND)
-                == InteractionResult.FAIL, "The pilot could use an item");
+                == InteractionResult.PASS, "The pilot should be able to use items");
         test.assertTrue(UseItemCallback.EVENT.invoker().interact(passenger, test.getLevel(), InteractionHand.MAIN_HAND)
                 == InteractionResult.PASS, "Passengers should keep their hands free");
         test.succeed();
@@ -180,7 +180,7 @@ public class GhastFlightGameTest {
         GhastFlight.tick(ghast);
         ghast.positionRider(pilot);
         test.setBlock(6, 3, 7, Blocks.STONE);
-        Vec3 eye = GhastFlight.pilotEye(ghast, pilot);
+        Vec3 eye = pilot.getEyePosition();
         Vec3 aim = test.absoluteVec(new Vec3(6.5, 3.5, 7.5)).subtract(eye).normalize();
         Vec3 hit = GhastFireballs.aimPoint(test.getLevel(), eye, aim, 8.0);
         if (hit == null) {

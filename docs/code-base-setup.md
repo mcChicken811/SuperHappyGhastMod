@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 05:34:37 UTC
+**Last modified** 2026-12-15 06:42:21 UTC
 
 # Codebase setup
 
@@ -98,6 +98,7 @@ The full client suite takes about two minutes, because each test class builds it
 | `shields` | `GhastShieldsGameTest` | `GhastShieldsClientGameTest` |
 | `seats` | `GhastSeatsGameTest` | `GhastSeatsClientGameTest` |
 | `deck` | `GhastDeckGameTest` | `GhastDeckClientGameTest` |
+| `rocket` | `GhastRocketsGameTest` | `GhastRocketsClientGameTest` |
 | `flight` | `GhastFlightGameTest` | `GhastFlightClientGameTest`, `GhastFlightAimClientGameTest`, `GhastFlightLockClientGameTest` |
 
 To pick one class, use its whole name, such as `-PgameTests=GhastShieldsClientGameTest`. New test classes join a section automatically when their name contains its word. Name them `Ghast<Feature>GameTest` and `Ghast<Feature>ClientGameTest`, and register them in [the test mod's fabric.mod.json](../src/gametest/resources/fabric.mod.json) as usual.
@@ -251,16 +252,29 @@ The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappygha
 3. Use **W** and **S** for speed, and **A** and **D** to roll. The stamina bar stays full.
 4. Hold **Left Shift**. The ghast speeds up and the stamina drains. When it runs out the ghast slows down but stays in fly mode. Let go, wait for a little to refill, and boost again.
 5. Charge and release **V** while boosting. The charge bar shows, and the shot flies ahead of you. Drag the circle over a block away from the screen's centre and fire, in first person and from behind (F5): the shot hits that block. With only sky under the circle, it goes straight ahead. A second ring shows whenever there is something to hit. Scroll to resize the circle. Get a zombie inside it: the cross stays in the centre. Set `autoAim` to `true` in `run/config/superhappyghast.json` and press **X** twice: now the cross jumps to it, wobbles, and steadies over 2 seconds. If the zombie walks, the cross runs ahead of it. Look away and back, and the wobble starts over. A cow is never locked. Hold **B** with shields mounted: they rise, and block arrows from the sides they are on even when you are rolled over.
-6. Try **E**, **Q** and clicking. Nothing happens, then or after you switch back. Open chat: the ghast flies straight on until you close it.
+6. Use items with the cursor off to one side: eggs and arrows fly to the cross, and blocks go where it points. **E**, **Q** and the number keys work too. Open chat: the ghast flies straight on until you close it.
 7. Press **X** while rolled over. The ghast and your view turn smoothly upright within a second, with the normal controls back. Switch to fly mode again, boost, roll over and press **Z**: the ghast levels out and stops, then you get off and stand on top of it. Press **X** before it stops and you fly on instead.
 8. With a second player, check that they see the ghast tilt smoothly, that they fall through if they stand on it in fly mode, and that a passenger stays in their seat. A passenger who presses **Z** in fly mode should drop off at once, while the flight carries on.
 
 The [flight client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightClientGameTest.java) covers steps 1 to 7 with real keys and mouse movement, except the full loop, arrows and clicking. The [aiming client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightAimClientGameTest.java) checks shots against the circle's place on screen. The [locking client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightLockClientGameTest.java) checks the auto-aim option, scrolling, the ring, locking onto a husk, the sway and aiming ahead. The [flight server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightGameTest.java) cover the rules, shields on a rolled ghast, and that the ghast isn't solid. Known problems are in the [design report](research/ghast-flight-modes-design-2026-12-15.md#limits).
 
+## Verify rocket boosts
+
+1. Pilot a harnessed Happy Ghast in hover mode with a stack of firework rockets. Fly ahead and right-click. Five rockets leave your hand, four appear on the ghast's sides pointing ahead, and it speeds up with sparks behind.
+2. Boost while holding **Space**, then while moving backward. The rockets point up, then back. Boost while moving only sideways: they point ahead.
+3. Right-click again during a boost, and with only four rockets. Nothing happens and none are taken.
+4. Boost in fly mode with the circle off to one side. The ghast speeds up but turns no faster, and the rockets stay pointing ahead as it rolls.
+5. With a second player, check that they see the rockets and sparks, and that they can't boost from another seat.
+
+The [rocket client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastRocketsClientGameTest.java) covers these steps with real key presses, except moving backward, repeated use and the second player, and checks that a thrown egg flies to the cross. It also holds the client's clock 40 ticks ahead of and behind the server's, as during lag, and checks that the boost and the rockets last as long as usual. The [rocket server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastRocketsGameTest.java) cover those except what the second player sees.
+
+If a boost seems to be missing, look for `Can't keep up!` in `run/logs/latest.log`. It means the server was lagging, which delays the launch sound and the rockets leaving your hand, but not the boost.
+
 ## Project layout
 
 - [Shared Java](../src/main/java/) contains `SuperHappyGhast`, the initializer for both environments, plus the payloads (including the leave request), firing logic, mouth transform and charged fireball. Its `charge` package holds the reusable charge meter. [Client Java](../src/client/java/) contains `SuperHappyGhastClient`, the charge bar, the fireball renderer, the shooting face, the descend and leave keys in `RiderControls`, and the client mixins. Each package is `@NullMarked`, so types are non-null unless annotated `@Nullable`. Keep client-only imports in that source set.
 - [superhappyghast.mixins.json](../src/main/resources/superhappyghast.mixins.json) lists the shared mixins. [superhappyghast.client.mixins.json](../src/client/resources/superhappyghast.client.mixins.json) lists the client mixins, which `fabric.mod.json` loads on the client only.
+- The shared `rocket` package holds rocket boosts. `GhastRocketsClient` pushes the ghast, draws the rockets and sprays the sparks.
 - The shared `flight` package holds fly mode: the flight model, cursor, stamina, each ghast's attitude and the server's side. `FlightControls`, `FlightCamera`, `FlightCrosshair` and `FlightTilt` are its client half.
 - The shared `deck` package holds deck fixtures: `DeckSpot`, the `DeckFixtureType` extension point with the chest types, and `GhastDeck` for placing, opening and removing. `GhastDeckClient` draws them and adds them to the crosshair.
 - The shared `seat` package holds chosen seats: `SeatChoice` picks the clicked side, and `GhastSeats` stores each rider's seat and boards players.

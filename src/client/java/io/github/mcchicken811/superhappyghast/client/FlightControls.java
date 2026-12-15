@@ -23,6 +23,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Quaternionf;
 import org.jspecify.annotations.Nullable;
@@ -237,36 +238,37 @@ public final class FlightControls {
         lastFrame = now;
         if (flight != null) {
             CURSOR.follow(Math.min(seconds, MAX_FRAME));
+            lookThroughCross(Minecraft.getInstance());
         }
     }
 
-    /**
-     * Drops queued presses of the keys a pilot in fly mode can't use, so they don't act once the ghast hovers.
-     *
-     * @param options the game options
-     */
-    public static void dropBlockedPresses(Options options) {
-        for (KeyMapping slot : options.keyHotbarSlots) {
-            drain(slot);
+    // Turns the pilot's look to the cross, for using items, reaching and attacking. The view itself stays on the ghast.
+    private static void lookThroughCross(Minecraft client) {
+        LocalPlayer player = client.player;
+        Vec3 direction = FlightAim.pilotLook(client);
+        if (player != null && direction != null) {
+            double across = Math.hypot(direction.x, direction.z);
+            look(player, Math.toDegrees(Math.atan2(-direction.x, direction.z)),
+                    Math.toDegrees(Math.atan2(-direction.y, across)));
         }
-        drain(options.keyInventory);
-        drain(options.keyQuickActions);
-        drain(options.keySwapOffhand);
-        drain(options.keyDrop);
-        drain(options.keyAttack);
-        drain(options.keyUse);
-        drain(options.keyPickItem);
+    }
+
+    // Sets the last tick's look too, so nothing between ticks lags behind.
+    private static void look(LocalPlayer player, double yaw, double pitch) {
+        player.setYRot(player.getYRot() + Mth.wrapDegrees((float) yaw - player.getYRot()));
+        player.setXRot((float) pitch);
+        player.yRotO = player.getYRot();
+        player.xRotO = player.getXRot();
     }
 
     /**
-     * Turns the ghast for one tick, in place of vanilla's steering, and faces the pilot the same way.
+     * Turns the ghast for one tick, in place of vanilla's steering.
      *
      * @param ghast the ghast in fly mode
      */
     public static void steer(HappyGhast ghast) {
         Flight current = flight;
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (current == null || player == null) {
+        if (current == null) {
             return;
         }
         FlightInput input = readInput(Minecraft.getInstance(), current);
@@ -281,8 +283,6 @@ public final class FlightControls {
         ghast.setXRot(pitch * 0.5F);
         ghast.yBodyRot = ghast.getYRot();
         ghast.yHeadRot = ghast.getYRot();
-        player.setYRot(player.getYRot() + Mth.wrapDegrees(yaw - player.getYRot()));
-        player.setXRot(pitch);
         send(current);
     }
 
@@ -295,7 +295,8 @@ public final class FlightControls {
         Flight current = flight;
         if (current != null) {
             double scale = ghast.getAttributeValue(Attributes.FLYING_SPEED) / NORMAL_FLYING_SPEED;
-            ghast.setDeltaMovement(current.model.velocity(ghast.getDeltaMovement(), current.input, scale));
+            ghast.setDeltaMovement(current.model.velocity(ghast.getDeltaMovement(), current.input, scale,
+                    GhastRocketsClient.flySpeed(ghast)));
             ghast.move(MoverType.SELF, ghast.getDeltaMovement());
         }
     }
@@ -319,6 +320,11 @@ public final class FlightControls {
             if (pressed || leaving != null || ghast != current.ghast || current.unconfirmedTicks > CONFIRM_TICKS) {
                 FlightCamera.beginChange(client);
                 flight = null;
+                if (player != null) {
+                    // Hovering turns the ghast to the pilot's look, so look the way it already faces.
+                    look(player, FlightAttitude.heading(current.model.attitude()),
+                            FlightAttitude.pitch(current.model.attitude()));
+                }
                 if (player != null && supported()) {
                     ClientPlayNetworking.send(FlyPayload.HOVER);
                 }
@@ -327,7 +333,7 @@ public final class FlightControls {
             // Going back to fly mode also calls off leaving.
             leaving = null;
             FlightCamera.beginChange(client);
-            start(client, player, ghast);
+            start(ghast);
         }
         updateLeaving(ghast);
         if (ghast != null) {
@@ -356,7 +362,7 @@ public final class FlightControls {
         }
     }
 
-    private static void start(Minecraft client, LocalPlayer player, HappyGhast ghast) {
+    private static void start(HappyGhast ghast) {
         FlightAttitude attitude = GhastFlight.attitude(ghast);
         Flight started = new Flight(ghast, new FlightModel(attitude.active() ? attitude.rotation()
                 : FlightAttitude.upright(ghast.yBodyRot)));
@@ -364,10 +370,6 @@ public final class FlightControls {
         // Each time, so a change to the file applies without a restart.
         ClientConfig.load();
         flight = started;
-        player.stopUsingItem();
-        if (client.gameMode != null) {
-            client.gameMode.stopDestroyBlock();
-        }
         // Tell the server before the ghast's first fly mode movement.
         send(started);
     }
@@ -394,12 +396,6 @@ public final class FlightControls {
 
     private static boolean supported() {
         return ClientPlayNetworking.canSend(FlyPayload.TYPE);
-    }
-
-    private static void drain(KeyMapping key) {
-        while (key.consumeClick()) {
-            // Dropped.
-        }
     }
 
     /** One stretch of fly mode, from switching to it until hovering again. */

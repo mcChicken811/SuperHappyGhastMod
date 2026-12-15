@@ -10,6 +10,7 @@ import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import io.github.mcchicken811.superhappyghast.form.FavouriteRiderTemptGoal;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
 import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
+import io.github.mcchicken811.superhappyghast.rocket.GhastRockets;
 import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
 import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
@@ -38,7 +39,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Adds favourite-rider following, the per-tick form update, armour, mounted shields, chosen seats, deck fixture drops,
- * fly mode and the equipment screen to Happy Ghasts.
+ * fly mode, rocket boosts and the equipment screen to Happy Ghasts.
  *
  * <p>Implementing {@link HasCustomInventoryScreen} makes vanilla's inventory key open the ghast's screen for its
  * riders, as it does for horses.
@@ -91,6 +92,7 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
         GhastFeeding.tick((HappyGhast) (Object) this);
         GhastShields.tick((HappyGhast) (Object) this);
         GhastFlight.tick((HappyGhast) (Object) this);
+        GhastRockets.tick((HappyGhast) (Object) this);
     }
 
     // Raised shields bounce projectiles back, as a breeze does.
@@ -151,8 +153,7 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
 
     @Override
     public void openCustomInventoryScreen(Player player) {
-        if (!level().isClientSide() && !isBaby() && hasPassenger(player) && !GhastFlight.isFlyModePilot(player)
-                && player instanceof GhastInventoryOpener opener) {
+        if (!level().isClientSide() && !isBaby() && hasPassenger(player) && player instanceof GhastInventoryOpener opener) {
             opener.superhappyghast$openHappyGhastInventory((HappyGhast) (Object) this);
         }
     }

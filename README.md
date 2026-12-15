@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 05:34:37 UTC
+**Last modified** 2026-12-15 06:05:20 UTC
 
 # SuperHappyGhastMod
 
@@ -16,7 +16,9 @@ Press **X** to switch between **hover mode**, with the controls above, and **fly
 - You can still shoot with **V** and raise shields with **B**. Shots fly to the small cross: whatever block it covers, or straight ahead if there is none. A second ring around the circle means there is something to hit.
 - Scroll to make the circle larger or smaller.
 - **Auto-aim** is off unless you [turn it on](#options). It locks onto hostile mobs inside the circle. The cross jumps to the one nearest its middle, aims ahead if it moves, and shows where your shot will go. It wobbles at first and steadies if you hold the lock for 2 seconds. A larger circle locks more easily but wobbles more.
-- You can't use items or open the inventory, because the mouse is steering.
+- You can use items, attack and open the inventory as usual. Everything aims at the cross. Switch items with the number keys, because scrolling resizes the circle.
+
+**Rocket boost:** hold at least 5 firework rockets and right-click as the pilot, in either mode. It uses 5 rockets and pushes the ghast along for a moment, longer with more gunpowder in the rockets. In hover mode it pushes the way you are moving, and in fly mode straight ahead.
 
 Press **X** again and the ghast levels out. Press **Z** to leave: the ghast levels out and stops first, so you get off standing on top of it. Passengers who press **Z** drop off right away. Nobody can stand on a ghast in fly mode, so anyone on top falls through. Rebind **Switch Hover/Fly Mode** and **Boost in Fly Mode** under **Movement**.
 

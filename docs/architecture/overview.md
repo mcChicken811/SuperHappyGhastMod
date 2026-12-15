@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 05:34:37 UTC
+**Last modified** 2026-12-15 06:34:17 UTC
 
 # Fabric startup and fireballs
 
@@ -30,6 +30,7 @@ sequenceDiagram
 Both environments apply the [shared mixin config](../../src/main/resources/superhappyghast.mixins.json):
 
 - `HappyGhastMixin` adds the favourite-rider goal, the per-tick form and shield updates, armour wear and drops, shield drops and deflection, chosen seats with front-seat steering, refusing riders when no seat is open, deck fixture drops, each ghast's flight attitude, and the equipment screen.
+- `EntityMixin` puts the eyes of a tilted ghast's pilot above their seat along the ghast's up direction.
 - `AbstractArrowAccessor` reads an arrow's base damage for shield wear.
 - `ServerPlayerMixin` opens that screen.
 
@@ -42,7 +43,7 @@ Only the game client applies the [client mixin config](../../src/client/resource
 - `LocalPlayerMixin` lets the crosshair aim at deck fixtures above the ghast's hitbox.
 - `HappyGhastFlightMixin` flies the ghast this client's player pilots in fly mode.
 - `CameraMixin` and `LivingEntityRendererMixin` tilt the pilot's view, the ghast and its riders. `CameraMixin` also records where the pilot's eyes are, for aiming in third person.
-- `MinecraftMixin` and `MouseHandlerMixin` block item use in fly mode and send the mouse to the flight cursor. `MouseHandlerMixin` also moves the cursor toward its target every frame, and sends scrolling to the aiming circle.
+- `MouseHandlerMixin` sends the mouse to the flight cursor in fly mode. It also moves the cursor toward its target every frame, and sends scrolling to the aiming circle.
 
 ## Firing a shot
 
@@ -149,4 +150,13 @@ The `flight` package and its [design report](../research/ghast-flight-modes-desi
 - With auto-aim on in `client.ClientConfig`, `FlightAim` also locks onto a hostile mob inside the `AimCircle`. The option is the player's own and never reaches the server. `ShotFlight` works out where to aim ahead of it and `AimSway` unsteadies the aim. The shot carries the mob's ID and the aim's offset from it, and the server checks the mob before using them. `client.FlightCrosshair` draws the circle, the second ring when there is a target, and the cross where the shot goes.
 - `GhastFlight` checks the pilot, drains the saved `STAMINA` attachment during a boost and syncs the `ATTITUDE` attachment. Removing `ATTITUDE` ends fly mode, and each side then levels out on its own.
 - The pilot's client follows its own flight instead of the synced attitude, so it sees no delay.
-- `GhastFlight` registers its interaction callbacks before the deck and feeding, so clicks from a pilot in fly mode never reach them.
+- Every frame, `client.FlightControls` turns the pilot's look to the cross, so vanilla aims items, reach and attacks there. The camera has its own rotation. Use `GhastFlight.face` for the way the ghast faces, not the pilot's look.
+
+## Rocket boosts
+
+The `rocket` package and its [design report](../research/ghast-rocket-boost-design-2026-12-15.md) cover the feature.
+
+- `GhastRockets.use` starts a boost from the item, block and entity use callbacks, on the pilot's client at once and on the server for everyone else. The `BOOST` attachment holds its start, duration and angle, synced and not saved.
+- Clients count a boost's ticks themselves. Don't time short effects by comparing a synced game time with the client's: while a server lags, the clocks can be seconds apart.
+- The server turns the angle with the ghast's movement. The pilot's client adds the push, in `travel` for hover mode and through `FlightModel.velocity` for fly mode.
+- `client.GhastRocketsClient` draws the rockets from a render layer, and every client sprays their sparks.

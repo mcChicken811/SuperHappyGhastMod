@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 05:34:37 UTC
+**Last modified** 2026-12-15 06:42:21 UTC
 
 # Development journal
 
@@ -8,6 +8,33 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 06:34:17 UTC — Rocket boosts, and items in fly mode
+
+- **Request.** The owner asked for a boost from five firework rockets, as on an elytra:
+  - in hover mode along the ghast's movement, projected onto its left and right faces;
+  - in fly mode straight ahead, without faster turning;
+  - with 3D rockets on the left and right faces that point along the boost and spit sparks behind.
+
+  Because it needs item use, they also asked that the pilot can use items in fly mode, aimed through the cross, with only the view locked. Added [FR-12](requirement/functional-requirement.md#fr-12--rocket-boost) and the [design report](research/ghast-rocket-boost-design-2026-12-15.md), and updated [FR-10](requirement/functional-requirement.md#fr-10--hover-and-fly-modes).
+- **Changes.**
+  - A new `rocket` package and `GhastRocketsClient`, with an original texture for the model.
+  - Nothing is blocked in fly mode any more, so `MinecraftMixin` and the server's refusals are gone. The pilot's look follows the cross every frame, and `EntityMixin` puts their eyes where the tilted camera is.
+  - Fly mode shots without a target now use the ghast's face instead of the pilot's look.
+- **My choices.** Four rockets, at the top and bottom of each side. Their duration and speeds, and boosting ahead when there is no clear direction. Attacking, dropping and the equipment screen are allowed in fly mode along with items.
+- **Bug found by the owner.** The boost sometimes didn't trigger, in creative mode with 64 rockets.
+  - Their log showed the server up to 26 seconds behind. The first version waited for the server to start a boost and compared its clock with the client's to time it. With the client's clock ahead, the boost was short or missing. With it behind, the push worked but the rockets were hidden, as the owner suspected.
+  - The pilot's client now starts the boost itself, and every client counts the ticks. The client test holds the clock 40 ticks off in both directions, and fails if the boost or the rockets are cut short.
+  - The server no longer refuses a boost because its own count of the last one is behind. It drops only requests within 3 ticks of each other.
+  - What made the server stall is unknown. 45 samples of its thread showed none of the mod's code, but no stall happened while sampling. Some stalls came while the client tests ran on the same computer, but a later session without them stalled for up to 21 seconds too.
+- **Checks.**
+  - The full offline build passed with 58 server game tests (4 new), JUnit (4 new), NullAway and DocLint.
+  - All eleven client game tests passed. The new one boosts ahead, upward and in fly mode, compares the speeds and turning, and throws an egg through the cross.
+- **Open.**
+  - Speeds and durations need a play test.
+  - The lower rockets overlap shields in the middle of the sides.
+  - The shields, the transformation turn and the stamina bar also compare synced game times on the client, so they can look wrong during lag. Their rules run on the server.
+  - Multiplayer is untested.
 
 ## 2026-12-15 05:34:37 UTC — Target ring and mob locking in fly mode
 

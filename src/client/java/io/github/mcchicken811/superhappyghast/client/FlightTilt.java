@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
@@ -52,10 +53,12 @@ public final class FlightTilt {
                 tilt = new Tilt(new Quaternionf(new Quaterniond().rotationTo(new Vector3d(0.0, 1.0, 0.0), up)), 0.0F,
                         false);
             } else if (attitude.flying()) {
-                // The pilot faces exactly where the ghast does.
+                // The pilot's body faces exactly where the ghast does, and their head turns to what they aim at.
                 tilt = new Tilt(beyondYaw(rotation, state.bodyRot), 0.0F, false);
-                state.yRot = 0.0F;
-                state.xRot = 0.0F;
+                Vec3 look = entity.getViewVector(partialTick);
+                Vector3d local = rotation.transformInverse(new Vector3d(look.x, look.y, look.z));
+                state.yRot = (float) Math.toDegrees(Math.atan2(-local.x, local.z));
+                state.xRot = (float) -Math.toDegrees(Math.asin(Math.clamp(local.y, -1.0, 1.0)));
             } else {
                 tilt = new Tilt(beyondYaw(rotation, Mth.rotLerp(partialTick, ghast.yBodyRotO, ghast.yBodyRot)), 0.0F,
                         false);

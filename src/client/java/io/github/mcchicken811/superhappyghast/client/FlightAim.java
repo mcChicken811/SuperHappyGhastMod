@@ -17,6 +17,7 @@ import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniond;
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -78,7 +79,7 @@ public final class FlightAim {
             onTarget = false;
             return;
         }
-        Vec3 eye = GhastFlight.pilotEye(ghast, player);
+        Vec3 eye = player.getEyePosition();
         Mob before = locked;
         Mob mob = findMob(client, player, ghast, cursor, eye);
         locked = mob;
@@ -173,6 +174,24 @@ public final class FlightAim {
      * @return a unit vector in the world, or null while hovering
      */
     public static @Nullable Vec3 direction(Minecraft client) {
+        return direction(client, 1.0F);
+    }
+
+    /**
+     * Returns where the pilot looks in fly mode: from their eyes to the cross, for using items and reaching.
+     *
+     * @param client the game client
+     * @return a unit vector in the world for the frame being drawn, or null while hovering
+     */
+    static @Nullable Vec3 pilotLook(Minecraft client) {
+        float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        Vec3 direction = direction(client, partialTick);
+        Vec3 aim = lockedAim(partialTick);
+        return direction == null || aim == null || client.player == null ? direction
+                : aim.subtract(client.player.getEyePosition(partialTick)).normalize();
+    }
+
+    private static @Nullable Vec3 direction(Minecraft client, float partialTick) {
         FlightCursor cursor = FlightControls.cursor();
         LocalPlayer player = client.player;
         HappyGhast ghast = player != null ? GhastFlight.pilotedMount(player) : null;
@@ -181,13 +200,14 @@ public final class FlightAim {
         }
         Camera camera = client.gameRenderer.mainCamera();
         Vector3d body = cursor.direction(camera.getFov());
-        Vector3d turned = GhastFlight.attitude(ghast).rotation().transform(new Vector3d(body));
+        Quaterniond attitude = GhastFlight.attitude(ghast).rotation(partialTick);
+        Vector3d turned = attitude.transform(new Vector3d(body));
         Vec3 direction = new Vec3(turned.x, turned.y, turned.z);
         if (client.options.getCameraType() != CameraType.THIRD_PERSON_BACK) {
             return direction;
         }
-        Vec3 eye = GhastFlight.pilotEye(ghast, player);
-        Vector3d back = GhastFlight.attitude(ghast).rotation().transform(
+        Vec3 eye = player.getEyePosition(partialTick);
+        Vector3d back = attitude.transform(
                 new Vector3d(0.0, 0.0, -lastEyes.distanceTo(camera.position())));
         // Start level with the eyes, so nothing between the camera and the ghast counts.
         Vec3 from = eye.add(back.x, back.y, back.z).add(direction.scale(back.length() / body.z));

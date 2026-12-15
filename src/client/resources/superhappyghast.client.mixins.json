@@ -12,7 +12,6 @@
     "KeyboardInputMixin",
     "LivingEntityRendererMixin",
     "LocalPlayerMixin",
-    "MinecraftMixin",
     "MouseHandlerMixin"
   ],
   "injectors": {
