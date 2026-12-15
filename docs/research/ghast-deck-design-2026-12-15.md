@@ -1,6 +1,6 @@
 **Created** 2026-12-15 02:38:29 UTC
 
-**Last modified** 2026-12-15 02:38:29 UTC
+**Last modified** 2026-12-15 02:49:11 UTC
 
 # Chests on a Happy Ghast's deck
 
@@ -36,7 +36,7 @@ The placing code is general. A **deck fixture type** says which items it accepts
 
 ## How it works
 
-- **Spots.** `DeckSpot` lists the seven spots in the ghast's frame: +left is its left and +forward points out of its face. Each spot is 1.5 blocks from the centre line, at the top 4 blocks above the feet, where riders sit. Each edge-middle spot names the seat it stands on. `DeckSpot.nearest` picks the spot nearest a point. It counts the pilot's seat as a candidate, so aiming there picks nothing. `GhastFrame` converts between the world and the ghast's frame using the ghast's yaw, as vanilla places its seats.
+- **Spots.** `DeckSpot` lists the seven spots in the ghast's frame: +left is its left and +forward points out of its face. Each spot is 1.5 blocks from the centre line, at the top 4 blocks above the feet, where riders sit. Each edge-middle spot names the seat it stands on. `DeckSpot.nearest` picks the spot nearest a point. It counts the pilot's seat as a candidate, so aiming there picks nothing. `GhastFrame` converts between the world and the ghast's frame. The frame turns with the ghast's drawn body, plus any transformation turn, as the mouth and shields do. While anyone rides, vanilla keeps the body at the ghast's yaw, where the seats are. An empty ghast's body lags its yaw, and the deck follows the body.
 - **Fixture types.** `DeckFixtureType` is the extension point:
   - `id()` is saved with each fixture;
   - `accepts(stack)` says which items place it;
@@ -57,7 +57,7 @@ The placing code is general. A **deck fixture type** says which items it accepts
   - plays the chest's open and close sounds at the spot;
   - closes the menu if the fixture is taken away, the ghast dies or the player moves out of reach.
 - **Seats.** `GhastSeats.isOpen` now requires that no fixture stands on the seat, so clicking a blocked seat's side boards nobody. `canAddPassenger` refuses a new rider when every seat is taken or blocked.
-- **Drawing.** `GhastDeckClient` resolves each fixture's item with vanilla's `ItemModelResolver`, so a chest draws as the chest item model, and submits it from a render layer at its spot and facing. The layer works in the model's space and turns by the difference between the ghast's yaw and its drawn body, so fixtures sit exactly where interaction expects them.
+- **Drawing.** `GhastDeckClient` resolves each fixture's item with vanilla's `ItemModelResolver`, so a chest draws as the chest item model, and submits it from a render layer at its spot and facing. The layer works in the model's space, which already turns with the drawn, interpolated body, so fixtures move with the body frame by frame and sit where interaction expects them.
 - **Crosshair.** `LocalPlayerMixin` extends `LocalPlayer.raycastHitResult`. If the view ray meets a fixture box nearer than what vanilla hit, the crosshair targets the ghast at that point. That lets players on the ground, on top or riding click a chest that stands above the ghast's hitbox.
 
 ### Adding a placeable thing
@@ -83,6 +83,11 @@ The placing code is general. A **deck fixture type** says which items it accepts
   - sneaking with an empty hand takes it back.
 
   Screenshots show the three chests on the harness, latches toward the player, and the chest menu.
+- **Bugs found after release.** The owner saw chests twitch while turning the ghast, and sit off its corners after leaving the seat. The first version placed the deck by the ghast's yaw:
+  - the renderer turned the chests by that tick's yaw against the body's yaw interpolated between ticks, so their gap reset each tick and the chests jittered while turning;
+  - an empty ghast's body lags its yaw, so the chests drifted off the drawn body.
+
+  The deck now uses the body's frame on both sides, and the renderer needs no correction. A server test sets a yaw different from the body yaw and checks that spots and aiming follow the body. The owner confirmed in game that the twitch is gone.
 - **Bugs found while testing.**
   - A forced `startRiding` boarded a full ghast. Vanilla's forced riding skips `canAddPassenger` by design, and `/ride` forces, so normal boarding obeys the seat rule and forced riding doesn't.
   - The first client run aimed from 3.1 blocks, just past survival reach, so the click missed. The test now stands closer.

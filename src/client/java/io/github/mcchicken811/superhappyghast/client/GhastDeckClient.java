@@ -59,8 +59,6 @@ public final class GhastDeckClient {
             state.setData(DECK, data);
         }
         Deck deck = GhastDeck.deck(ghast);
-        // Fixtures turn with the ghast's yaw, as its seats do, which can lag its drawn body.
-        data.yaw = ghast.getYRot();
         for (DeckSpot spot : DeckSpot.values()) {
             DeckFixture fixture = deck.get(spot);
             ItemStackRenderState item = data.items[spot.ordinal()];
@@ -104,7 +102,6 @@ public final class GhastDeckClient {
     private static final class DeckRenderData {
         final ItemStackRenderState[] items = new ItemStackRenderState[DeckSpot.values().length];
         final int[] facing = new int[DeckSpot.values().length];
-        float yaw;
 
         DeckRenderData() {
             for (int i = 0; i < items.length; i++) {
@@ -136,9 +133,8 @@ public final class GhastDeckClient {
                     continue;
                 }
                 poseStack.pushPose();
-                // Model space mirrors x and y, so a model turn of (yaw - body) turns the world by (body - yaw).
-                poseStack.rotateDegrees(Axis.YP, data.yaw - state.bodyRot);
-                // Model x is the ghast's left, y is down from the origin, and -z is its face.
+                // The model already turns with the drawn body, the frame the deck uses, so fixtures move with it
+                // frame by frame. Model x is the ghast's left, y is down from the origin, and -z is its face.
                 poseStack.translate(spot.left(), MODEL_ORIGIN - ITEM_CENTRE, -spot.forward());
                 // Quarter turns toward the ghast's left, mirrored like the yaw above.
                 poseStack.rotateDegrees(Axis.YP, -90.0F * data.facing[spot.ordinal()]);

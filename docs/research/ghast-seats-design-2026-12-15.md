@@ -1,6 +1,6 @@
 **Created** 2026-12-15 02:06:52 UTC
 
-**Last modified** 2026-12-15 02:06:52 UTC
+**Last modified** 2026-12-15 02:46:14 UTC
 
 # Choosing a seat on a Happy Ghast
 
@@ -17,7 +17,7 @@ Vanilla has no seat choice. It seats riders by boarding order, so the first play
 | Seat choice | The seat on the side of the ghast the player's cursor points at | Owner |
 | When the front empties | Riders stay in their seats. Nobody steers until someone sits in front. | Owner, from a recommended option |
 | Taken seat | Clicking a taken seat's side does nothing; the player doesn't board | Owner (my recommendation was the nearest free seat) |
-| Which side was clicked | The point the player's look ray hits on the ghast's hitbox, turned into the ghast's frame. The side it is furthest toward picks the seat, so clicking the top near an edge picks that edge's seat. | **My choice** |
+| Which side was clicked | The point the player's look ray hits on the ghast's hitbox, turned into the frame of the ghast's drawn body, so an empty ghast whose body lags its yaw still seats by what the player sees. The side it is furthest toward picks the seat, so clicking the top near an edge picks that edge's seat. | **My choice** |
 | Other ways aboard | `/ride`, a rider re-boarding after loading, and other code take the first free seat, front first, as vanilla would | **My choice** |
 | Saved seats | Seats are synced but not saved. After a reload, riders who re-board take the first free seat. | **My choice** |
 

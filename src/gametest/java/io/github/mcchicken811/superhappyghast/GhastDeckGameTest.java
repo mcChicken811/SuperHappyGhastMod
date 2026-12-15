@@ -93,6 +93,24 @@ public class GhastDeckGameTest {
     }
 
     @GameTest
+    public void theDeckFollowsTheDrawnBodyNotTheYaw(GameTestHelper test) {
+        // An empty ghast's body lags its yaw. Here the yaw faces south and the body west (yaw 90).
+        HappyGhast ghast = ghast(test, true);
+        ghast.yBodyRot = 90.0F;
+        Vec3 corner = GhastDeck.spotPosition(ghast, DeckSpot.FRONT_LEFT).subtract(ghast.position());
+        // Facing west, the body's front is -x and its left is +z.
+        Vec3 expected = new Vec3(-DeckSpot.EDGE, DeckSpot.TOP + GhastDeck.HEIGHT / 2.0, DeckSpot.EDGE);
+        test.assertTrue(corner.distanceTo(expected) < 1.0E-6, "Front-left should follow the body: " + corner);
+
+        Player player = sneaker(test, ghast, Items.CHEST);
+        Vec3 aimed = ghast.position().add(-1.4, DeckSpot.TOP, 1.2);
+        test.assertTrue(use(player, ghast, aimed) == InteractionResult.SUCCESS, "Placing failed");
+        test.assertTrue(GhastDeck.deck(ghast).get(DeckSpot.FRONT_LEFT) != null,
+                "Aiming at the body's front-left corner should place there");
+        test.succeed();
+    }
+
+    @GameTest
     public void onlyAHarnessedGhastAndASneakingPlayerPlace(GameTestHelper test) {
         HappyGhast bare = ghast(test, false);
         Player player = sneaker(test, bare, Items.CHEST);

@@ -1,5 +1,6 @@
 package io.github.mcchicken811.superhappyghast.seat;
 
+import io.github.mcchicken811.superhappyghast.GhastFrame;
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
 import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -138,12 +139,9 @@ public final class GhastSeats {
         AABB box = ghast.getBoundingBox();
         Vec3 reach = eye.add(player.getLookAngle().scale(eye.distanceTo(box.getCenter()) + box.getXsize()));
         Vec3 point = box.clip(eye, reach).orElse(eye);
-        // Seats turn with the ghast's yaw, as vanilla places them.
-        double yaw = Math.toRadians(ghast.getYRot());
-        Vec3 offset = point.subtract(box.getCenter());
-        double left = offset.x * Math.cos(yaw) + offset.z * Math.sin(yaw);
-        double forward = -offset.x * Math.sin(yaw) + offset.z * Math.cos(yaw);
-        return SeatChoice.seatFor(left, forward);
+        // In the frame of the body the player sees. While anyone rides, it matches the yaw vanilla seats turn with.
+        Vec3 local = GhastFrame.toLocal(ghast, point);
+        return SeatChoice.seatFor(local.x, local.z);
     }
 
     /**

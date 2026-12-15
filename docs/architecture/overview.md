@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 02:38:29 UTC
+**Last modified** 2026-12-15 02:46:14 UTC
 
 # Fabric startup and fireballs
 
@@ -124,7 +124,7 @@ The `seat` package and its [design report](../research/ghast-seats-design-2026-1
 
 The `deck` package and its [design report](../research/ghast-deck-design-2026-12-15.md) cover the feature.
 
-- `DeckSpot` lists the seven spots on a harnessed top. `GhastFrame` converts between the world and the ghast's frame.
+- `DeckSpot` lists the seven spots on a harnessed top. `GhastFrame` converts between the world and the frame of the ghast's drawn body, including the transformation turn. Seat clicks use it too.
 - `DeckFixtureType` is the extension point for placeable things, registered in `DeckFixtureTypes`. Chests and ender chests are the built-in types.
 - The `DECK` attachment holds each spot's fixture, saved and synced. The `STORAGE` attachment holds stored items, saved and not synced.
 - `GhastDeck.interact` runs from Fabric's `UseEntityCallback` on both sides:

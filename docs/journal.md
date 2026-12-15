@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 02:38:29 UTC
+**Last modified** 2026-12-15 02:49:11 UTC
 
 # Development journal
 
@@ -8,6 +8,22 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 02:46:14 UTC — Deck chests follow the ghast's body
+
+- **Report.** The owner saw deck chests twitch while turning the ghast, and sit off its corners after leaving the seat.
+- **Cause.** The deck used the ghast's yaw, while the body is drawn at its own yaw, interpolated between ticks.
+  - The renderer turned chests by the difference between the current tick's yaw and the interpolated body yaw. That gap grew through each tick and reset at the next, so chests jittered while turning.
+  - While anyone rides, vanilla keeps the body at the yaw. An empty ghast's body lags its yaw, so after the rider left, the chests sat where the yaw pointed, not on the drawn body.
+- **Fix.**
+  - `GhastFrame` now turns with the body yaw plus any transformation turn, as the mouth and shields do. Placing, opening and drawing all use it.
+  - The renderer drops its correction, because model space already follows the interpolated body.
+  - Seat clicks also use `GhastFrame`, so an empty ghast seats by what the player sees. Riders are still placed at vanilla's yaw, which equals the body yaw whenever anyone rides.
+- **Checks.**
+  - Added `theDeckFollowsTheDrawnBodyNotTheYaw`, which sets a body yaw 90° from the yaw and checks spot positions and aiming. The full build passed with 42 server game tests.
+  - All seven client game tests passed, and the deck screenshot is unchanged where body and yaw agree.
+  - Jitter only shows between ticks while turning, so no automated test covers it.
+- **Owner check.** At 2026-12-15 02:49:11 UTC the owner confirmed in game that the twitch is gone.
 
 ## 2026-12-15 02:38:29 UTC — Chests on the deck
 
