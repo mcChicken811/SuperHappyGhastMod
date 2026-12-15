@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:19:26 UTC
 
-**Last modified** 2026-12-15 08:56:56 UTC
+**Last modified** 2026-12-15 16:30:19 UTC
 
 # SuperHappyGhastMod · Agent guide
 
@@ -28,7 +28,7 @@ Start with the rules and the latest journal entry before making changes.
 | [Charged shot design](research/charged-shot-design-2026-12-14.md) | Why the charge reuses the horse's bar this way, with the class design and tuning. |
 | [Forms design](research/ghast-forms-design-2026-12-14.md) | Feeding, transformations, favourite riders, generated textures and which behaviour was chosen by the owner or by default. |
 | [Deck design](research/ghast-deck-design-2026-12-15.md) | Deck spots, aiming, facing and seat blocking. Its chest code was replaced by the next report. |
-| [Deck blocks design](research/ghast-deck-blocks-design-2026-12-15.md) | How any block works on the ghast, the gaps for small decorations, the positions block code sees, which blocks are refused, light, and limits. |
+| [Deck blocks design](research/ghast-deck-blocks-design-2026-12-15.md) | How any block works on the ghast, the gaps for small decorations, the outline before placing, the positions block code sees, which blocks are refused, light, and limits. |
 | [Mod compatibility](research/mod-compatibility-2026-12-15.md) | Tests with Sodium, Iris, Lithium and others, the problems found and their fixes. |
 | [Rocket boost design](research/ghast-rocket-boost-design-2026-12-15.md) | Boosting with firework rockets, the mounted rocket models, using items through the cross in fly mode, and which choices were the owner's. |
 | [3D rocket modelling](research/minecraft-3d-rocket-model-2026-12-15.md) | How 3D rocket packs and Blockbench's style guide shaped the mounted rocket model. |

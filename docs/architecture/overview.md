@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 09:30:46 UTC
+**Last modified** 2026-12-15 16:30:19 UTC
 
 # Fabric startup and fireballs
 
@@ -34,7 +34,7 @@ Both environments apply the [shared mixin config](../../src/main/resources/super
 - `LeashableMixin` pulls whatever hangs from a tilted ghast toward its turned body. Vanilla turns the rope points only by yaw.
 - `AbstractArrowAccessor` reads an arrow's base damage for shield wear.
 - `ServerPlayerMixin` opens that screen.
-- `LevelMixin`, `ServerLevelMixin`, `PlayerListMixin`, `PlayerMixin`, `ServerGamePacketListenerImplMixin`, `ServerPlayerGameModeMixin`, `WorldBorderMixin`, `SignBlockEntityMixin` and `EnchantingTableBlockEntityMixin` make blocks on the [deck](#deck) work.
+- `LevelMixin`, `ServerLevelMixin`, `PlayerListMixin`, `PlayerMixin`, `ServerGamePacketListenerImplMixin`, `ServerPlayerGameModeMixin`, `WorldBorderMixin`, `SignBlockEntityMixin` and `EnchantingTableBlockEntityMixin` make blocks on the [deck](#deck) work. `BlockItemAccessor` asks a block item what it would place there.
 
 Only the game client applies the [client mixin config](../../src/client/resources/superhappyghast.client.mixins.json):
 
@@ -141,7 +141,7 @@ The `deck` package has two design reports: the [spots and seats](../research/gha
 - The `DECK` attachment holds each spot's block, saved and synced. `DATA` holds block entities, saved and not synced.
 - `GhastDeck` places blocks through Fabric's `UseEntityCallback` and takes them back through `UseBlockCallback`. Any other click on a deck block is vanilla's.
 - `GhastSeats.isOpen` treats a seat with a block as taken, and `canAddPassenger` refuses riders when no seat is open.
-- `GhastDeckClient` draws the blocks, raises the light on the ghast and its riders, and lets the crosshair hit blocks.
+- `GhastDeckClient` draws the blocks, raises the light on the ghast and its riders, and lets the crosshair hit blocks. It also outlines what a click would place: `GhastDeck.preview` works out the block and spot by the same steps as `place`, and vanilla draws the outline. Keep the two in step.
 
 ## Hover and fly modes
 

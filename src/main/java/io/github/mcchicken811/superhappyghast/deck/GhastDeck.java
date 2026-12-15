@@ -2,6 +2,8 @@ package io.github.mcchicken811.superhappyghast.deck;
 
 import io.github.mcchicken811.superhappyghast.GhastFrame;
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
+import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
+import io.github.mcchicken811.superhappyghast.mixin.BlockItemAccessor;
 import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
@@ -24,6 +26,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -121,15 +124,12 @@ public final class GhastDeck {
      */
     public static InteractionResult place(Player player, InteractionHand hand, HappyGhast ghast, Vec3 aimed) {
         ItemStack held = player.getItemInHand(hand);
-        if (!player.isSecondaryUseActive() || !(held.getItem() instanceof BlockItem item) || ghast.isBaby()
-                || ghast.getItemBySlot(EquipmentSlot.BODY).isEmpty() || player.isSpectator()) {
+        if (!(held.getItem() instanceof BlockItem item) || !takesBlocks(ghast, player)) {
             return InteractionResult.PASS;
         }
-        Vec3 local = GhastFrame.toLocal(ghast, aimed);
         BlockState state = item.getBlock().defaultBlockState();
-        DeckSpot spot = DeckSpot.nearest(local.x, local.z, DeckRules.isDecoration(state));
-        // Aiming at the pilot's seat at the front middle places nothing.
-        if (spot == null || !canPlace(ghast, spot) || !player.mayBuild()) {
+        DeckSpot spot = aimedSpot(player, ghast, aimed, state);
+        if (spot == null) {
             return InteractionResult.FAIL;
         }
         if (!DeckRules.fits(spot, state)) {
@@ -139,8 +139,54 @@ public final class GhastDeck {
             }
             return InteractionResult.FAIL;
         }
-        return item.place(new DeckPlaceContext(player, hand, held, new DeckCell(ghast, spot),
-                state.hasProperty(BlockStateProperties.ATTACH_FACE)));
+        return item.place(context(player, hand, ghast, spot, state));
+    }
+
+    /**
+     * Returns what {@link #place} would place, without placing it.
+     *
+     * @param player the player
+     * @param hand the hand that would be used
+     * @param ghast the ghast
+     * @param aimed the world point the player aims at on the ghast
+     * @return the block and its spot, or null if the click would place nothing
+     */
+    public static @Nullable DeckPreview preview(Player player, InteractionHand hand, HappyGhast ghast, Vec3 aimed) {
+        ItemStack held = player.getItemInHand(hand);
+        if (!(held.getItem() instanceof BlockItem item) || !takesBlocks(ghast, player)
+                || !item.getBlock().isEnabled(player.level().enabledFeatures())
+                || GhastFeeding.isAtMouth(ghast, aimed) && GhastFeeding.canFeed(ghast, held)) {
+            return null;
+        }
+        BlockState state = item.getBlock().defaultBlockState();
+        DeckSpot spot = aimedSpot(player, ghast, aimed, state);
+        if (spot == null || !DeckRules.fits(spot, state)) {
+            return null;
+        }
+        // The steps of BlockItem.place, up to changing the level.
+        BlockPlaceContext context = context(player, hand, ghast, spot, state);
+        BlockPlaceContext updated = context.canPlace() ? item.updatePlacementContext(context) : null;
+        BlockState placed = updated != null ? ((BlockItemAccessor) item).superhappyghast$placementState(updated) : null;
+        return placed != null && DeckRules.fits(spot, placed) ? new DeckPreview(new DeckCell(ghast, spot), placed)
+                : null;
+    }
+
+    private static boolean takesBlocks(HappyGhast ghast, Player player) {
+        return player.isSecondaryUseActive() && !player.isSpectator() && !ghast.isBaby()
+                && !ghast.getItemBySlot(EquipmentSlot.BODY).isEmpty();
+    }
+
+    // The free spot the player aims at, or null. Aiming at the pilot's seat at the front middle finds none.
+    private static @Nullable DeckSpot aimedSpot(Player player, HappyGhast ghast, Vec3 aimed, BlockState state) {
+        Vec3 local = GhastFrame.toLocal(ghast, aimed);
+        DeckSpot spot = DeckSpot.nearest(local.x, local.z, DeckRules.isDecoration(state));
+        return spot != null && canPlace(ghast, spot) && player.mayBuild() ? spot : null;
+    }
+
+    private static DeckPlaceContext context(Player player, InteractionHand hand, HappyGhast ghast, DeckSpot spot,
+            BlockState state) {
+        return new DeckPlaceContext(player, hand, player.getItemInHand(hand), new DeckCell(ghast, spot),
+                state.hasProperty(BlockStateProperties.ATTACH_FACE));
     }
 
     /**

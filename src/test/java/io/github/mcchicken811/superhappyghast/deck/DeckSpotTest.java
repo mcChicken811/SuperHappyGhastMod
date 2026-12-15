@@ -1,6 +1,7 @@
 package io.github.mcchicken811.superhappyghast.deck;
 
 import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -37,6 +38,20 @@ class DeckSpotTest {
                 if (gap.small() && gap != other) {
                     assertTrue(apart >= (other.small() ? 0.5 : 0.75), gap + " overlaps " + other);
                 }
+            }
+        }
+    }
+
+    @Test
+    void gapsHaveTheSpaceBetweenTheBlocksBesideThem() {
+        assertEquals(new AABB(0.0, 0.0, 0.0, 1.0, 1.0, 1.0), DeckSpot.LEFT.space().bounds());
+        for (DeckSpot gap : DeckSpot.values()) {
+            AABB space = gap.space().bounds().move(gap.fromBlock(Vec3.ZERO));
+            assertTrue(space.minX >= -2.0 && space.maxX <= 2.0 && space.minZ >= -2.0 && space.maxZ <= 2.0,
+                    gap + " sticks out");
+            for (DeckSpot other : DeckSpot.values()) {
+                assertTrue(gap == other || !space.intersects(other.space().bounds().move(other.fromBlock(Vec3.ZERO))),
+                        gap + " overlaps " + other);
             }
         }
     }

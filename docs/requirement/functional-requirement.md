@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 09:30:46 UTC
+**Last modified** 2026-12-15 16:30:19 UTC
 
 # Functional requirements
 
@@ -86,6 +86,9 @@ and the observable result that confirms it works. Link any associated
 - A player who sneaks and uses a block on a harnessed adult Happy Ghast places it on top. It goes on the deck spot nearest the aimed point, facing the player in quarter turns of the ghast, and uses one item.
 - The deck has eight spots, evenly spaced around the top's edge: the four corners and the middle of each edge. The front middle is the pilot's seat and takes nothing, which leaves seven. Aiming nearest the front middle, or at a taken spot, places nothing.
 - Eight more spots fill the half-block gaps between those and beside the pilot. They take small decorations, such as lanterns, torches, skulls, flower pots, candles and flowers, and don't affect seats. A decoration goes to the nearest spot of either kind, and other blocks only to the seven.
+- While a sneaking player holding a block aims at the ghast within reach, an outline shows where a click would place it. It looks like vanilla's outline of an aimed block and follows the same settings.
+  - Most blocks show their own shape, turned as they would stand. Small decorations show the space they go in: a whole block, or half a block in a gap.
+  - When the click would place nothing, there is no outline: on a taken spot or the pilot's seat, with a block the ghast can't carry, or with food it would eat at the mouth.
 - Any block that fits in one block space can be placed, unless it is too heavy. Blocks as hard as obsidian or harder, and unbreakable ones, are too heavy. Heavy cores are too heavy too. Beds, doors and other larger blocks don't fit, and dragon eggs can't be placed. A message says why a block was refused.
 - The left, back and right edge middles are also seats. A block there keeps riders off that seat, and a rider there keeps blocks off that spot.
 - Deck blocks work as they do in the world, from the ground, from on top or while riding:

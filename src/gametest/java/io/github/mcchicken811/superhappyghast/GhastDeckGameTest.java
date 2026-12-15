@@ -4,6 +4,7 @@ import io.github.mcchicken811.superhappyghast.deck.Deck;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlock;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlocks;
 import io.github.mcchicken811.superhappyghast.deck.DeckCell;
+import io.github.mcchicken811.superhappyghast.deck.DeckPreview;
 import io.github.mcchicken811.superhappyghast.deck.DeckRules;
 import io.github.mcchicken811.superhappyghast.deck.DeckSpot;
 import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
@@ -44,6 +45,7 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -174,11 +176,27 @@ public class GhastDeckGameTest {
         int placed = 0;
         List<String> decorations = new ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {
-            if (!(item instanceof BlockItem)
-                    || place(player, ghast, item, topOf(ghast, DeckSpot.BACK_LEFT)) != InteractionResult.SUCCESS) {
+            if (!(item instanceof BlockItem)) {
+                continue;
+            }
+            // The outline shown beforehand is of exactly what the click then places, if anything.
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item, 4));
+            DeckPreview preview = GhastDeck.preview(player, InteractionHand.MAIN_HAND, ghast,
+                    topOf(ghast, DeckSpot.BACK_LEFT));
+            test.assertTrue(GhastDeck.deck(ghast).fixtures().isEmpty(), "The preview of " + item + " changed the deck");
+            if (place(player, ghast, item, topOf(ghast, DeckSpot.BACK_LEFT)) != InteractionResult.SUCCESS) {
+                test.assertTrue(preview == null, item + " was refused, but its preview was " + preview);
                 continue;
             }
             placed++;
+            BlockState stands = block(test, ghast, DeckSpot.BACK_LEFT).state();
+            // Vines that grow from their tip start at a random age, which doesn't show in their outline.
+            boolean same = preview != null && (preview.state() == stands
+                    || stands.hasProperty(BlockStateProperties.AGE_25) && preview.state().is(stands.getBlock()));
+            if (preview == null || preview.cell().spot() != DeckSpot.BACK_LEFT || !same) {
+                throw test.assertionException("Placed " + stands + " after previewing " + preview);
+            }
+            test.assertFalse(preview.outline(CollisionContext.empty()).isEmpty(), item + " has no outline");
             if (DeckRules.isDecoration(Block.byItem(item).defaultBlockState())) {
                 decorations.add(item.toString());
             }
@@ -219,8 +237,13 @@ public class GhastDeckGameTest {
                 case GAP_RIGHT_BACK -> Items.POPPY;
                 default -> Items.PIGLIN_HEAD;
             };
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item, 4));
+            DeckPreview preview = GhastDeck.preview(player, InteractionHand.MAIN_HAND, ghast, topOf(ghast, spot));
+            test.assertTrue(preview != null && preview.cell().spot() == spot, "Wrong preview for " + spot);
             test.assertTrue(place(player, ghast, item, topOf(ghast, spot)) == InteractionResult.SUCCESS,
                     item + " should go on " + spot);
+            test.assertTrue(GhastDeck.preview(player, InteractionHand.MAIN_HAND, ghast, topOf(ghast, spot)) == null,
+                    spot + " is taken, so it should have no preview");
             test.assertTrue(block(test, ghast, spot).state().is(Block.byItem(item)), "Wrong block on " + spot);
         }
         test.assertTrue(GhastSeats.isOpen(ghast, SeatChoice.FRONT), "The pilot's seat should stay open");

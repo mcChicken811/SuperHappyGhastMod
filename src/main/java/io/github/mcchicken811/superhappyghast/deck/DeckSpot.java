@@ -3,6 +3,8 @@ package io.github.mcchicken811.superhappyghast.deck;
 import com.mojang.serialization.Codec;
 import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -128,6 +130,20 @@ public enum DeckSpot {
      */
     public boolean small() {
         return small;
+    }
+
+    /**
+     * Returns the space for a block on this spot: a full block, or a gap's half block between its neighbours.
+     *
+     * @return the space, from the block's lowest corner
+     */
+    public VoxelShape space() {
+        if (!small) {
+            return Shapes.block();
+        }
+        // The gap is narrow along the edge it is on.
+        return Math.abs(left) < EDGE ? Shapes.box(0.25, 0.0, 0.0, 0.75, 1.0, 1.0)
+                : Shapes.box(0.0, 0.0, 0.25, 1.0, 1.0, 0.75);
     }
 
     /**

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 09:30:46 UTC
+**Last modified** 2026-12-15 16:30:19 UTC
 
 # SuperHappyGhastMod
 
@@ -48,6 +48,7 @@ Fireballs can cause explosion and fire damage, including to nearby riders.
 
 Sneak and use a block on a harnessed Happy Ghast to place it on top, on one of seven spots around the edge, facing you. It works as it does in the world, even in flight: chests store items, furnaces smelt, crafting tables craft, and a jukebox's music comes along. Lanterns, glowstone and other lights brighten the whole ghast, with shaders too. With LambDynamicLights installed, they also light the world around it.
 
+- While you sneak with a block and aim at the ghast, an outline shows where it will go. No outline means that a click there places nothing.
 - Small decorations, such as lanterns, torches, skulls, flower pots, candles and flowers, also fit in the gaps between blocks and on either side of the pilot.
 - Sneak-use an empty hand to take a block back, or mine it.
 - Obsidian, netherite blocks and anything harder are too heavy, and beds and doors don't fit.

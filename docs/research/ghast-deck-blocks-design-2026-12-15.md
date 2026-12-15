@@ -1,6 +1,6 @@
 **Created** 2026-12-15 08:32:36 UTC
 
-**Last modified** 2026-12-15 09:19:56 UTC
+**Last modified** 2026-12-15 16:30:19 UTC
 
 # Working blocks on a Happy Ghast's deck
 
@@ -30,6 +30,8 @@ This replaces the chest-only code of the [first deck design](ghast-deck-design-2
 | Heavy cores | Too heavy, despite their low hardness | **My choice** |
 | Goggles | They stay down while something stands at the front. Vanilla pushes an empty ghast's goggles up onto its head, through those blocks. | **My choice** |
 | Refusal | A message above the hotbar says the block is too heavy or doesn't fit | **My choice** |
+| Outline before placing | While sneaking with a block, an outline shows where it will go, with vanilla's code where possible | Owner |
+| What is outlined | The block's own shape as it would stand. For a small decoration, the space it goes in. Nothing when the click would place nothing. | **My choice** |
 | Breaking | Attacking a deck block mines it, as in the world, instead of hitting the ghast. Sneaking with an empty hand still takes it back whole. | **My choice** |
 | Plain blocks | Clicking one does nothing. It doesn't board the ghast. | **My choice** |
 | Without a harness | Blocks can still be used and taken back if the harness comes off. Only placing needs one. | **My choice** |
@@ -68,6 +70,10 @@ The mixins, all acting only above height 2032:
 
 **Drawing.** Each block is drawn with its chunk model, plus its block entity's own renderer, inside the ghast's render layer.
 
+**Outline before placing.** `GhastDeck.preview` runs the same checks as `place`, then asks the item what it would place (`BlockItem.getPlacementState`), as vanilla does on a click. So it works for other mods' blocks too. The client puts the result where vanilla keeps the outline of the aimed block, through Fabric's `AFTER_BLOCK_OUTLINE_EXTRACTION` event. Vanilla then draws it, with its colour, line width and high-contrast option, and `LevelRendererMixin` moves it onto the ghast as for a placed block.
+
+A torch or lantern stands back from the ghast's edge, so its own outline is hidden or barely visible from the ground. Decorations therefore show the whole space of their spot, which reaches the edge. The half-width box also makes a gap easy to tell from a full spot.
+
 **Light.** The brightest deck block, less one level, sets the least block light that the ghast and its riders are drawn with. Vanilla and shader packs both light entities from that value.
 
 **Taking back.** A block returns what a Silk Touch pickaxe would get, so shulker boxes stay full and stacked candles keep their count. Blocks that drop nothing even then return as their own item, except a cake someone has eaten from.
@@ -78,18 +84,19 @@ The mixins, all acting only above height 2032:
 
 - **JUnit.** `DeckSpotTest` checks the spots, that the gaps overlap nothing, and the conversion to block positions.
 - **Server game tests** (`GhastDeckGameTest`, 18 tests) cover:
-  - every block item in the game, placed, ticked, saved and taken back;
+  - every block item in the game, placed, ticked, saved and taken back, and the preview matching what was placed or refused;
   - refused blocks, taken spots, seats and the harness;
   - full blocks on all seven spots with a decoration in each gap, and potting a flower there;
   - chests, ender chests and crafting tables with their real menus, which close out of reach;
   - a furnace smelting while the ghast moves;
   - filling a cauldron, stripping a log, pressing a button, and TNT that won't light;
   - breaking, death drops, saving, and chests from the earlier version.
-- **Client game test** (`GhastDeckClientGameTest`), with real clicks: placing, the chest's lid, a furnace's screen, writing on a sign, music that follows the ghast, mining, a lantern and a skull placed beside the pilot's seat from the ground, and the ghast at night without and with lights.
+- **Client game test** (`GhastDeckClientGameTest`), with real clicks: placing, the chest's lid, a furnace's screen, writing on a sign, music that follows the ghast, mining, a lantern and a skull placed beside the pilot's seat from the ground, the outline before placing from the ground and from on top, and the ghast at night without and with lights.
 
 **Bugs found by the tests.**
 - A dead bush was lost when taken back, because Silk Touch gives nothing for it.
 - Carved pumpkins crashed while looking for a golem's body around them.
+- Between a survival player's reach for entities (3 blocks) and for blocks (4.5), the crosshair picked deck blocks through the ghast's body. It now stops at the body, as vanilla's does.
 - Text went on the back of a sign, because the sign compared its anchor with the player's real position.
 
 ## Limits
@@ -98,6 +105,7 @@ The mixins, all acting only above height 2032:
 - A block sees only air around it. Enchanting tables get no bookshelves, beacons have no pyramid, and chests don't join.
 - No redstone between blocks, and no random ticks, so crops don't grow and copper doesn't age.
 - A button pressed or a repeater switching when the ghast is unloaded stays that way until it is used again.
-- Nothing can be placed against a deck block, and players can't stand on one.
+- Nothing can be placed against a deck block, so aiming at one doesn't show or fill the gap beside it. Also, players can't stand on one.
 - Lights brighten the ground and mobs nearby only with [LambDynamicLights](mod-compatibility-2026-12-15.md#support-added) installed.
+- The outline for a block in the second hand also shows when the item in the main hand would be used first, such as a bow.
 - Mods that work out a block's place in their own way, without the level's methods, may put effects in the wrong place.

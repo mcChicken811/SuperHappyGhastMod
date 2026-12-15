@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
+import net.minecraft.client.renderer.state.level.BlockOutlineRenderState;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import io.github.mcchicken811.superhappyghast.client.DeckMusic;
 import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
@@ -104,6 +105,7 @@ public class GhastDeckClientGameTest implements FabricClientGameTest {
 
             workingBlocks(context, server, connection);
             decorations(context, server, connection);
+            placementOutline(context, server, connection);
             lightAtNight(context, server);
         }
     }
@@ -234,6 +236,72 @@ public class GhastDeckClientGameTest implements FabricClientGameTest {
         context.getInput().lookAt(0.0F, -12.0F);
         context.waitTicks(10);
         context.takeScreenshot(TestScreenshotOptions.of("deck_from_top"));
+    }
+
+    // The outline of what a click would place, from the ground and from on top.
+    private static void placementOutline(ClientGameTestContext context, TestServerContext server,
+            TestServerConnection connection) {
+        for (DeckSpot spot : DeckSpot.values()) {
+            put(server, spot, Blocks.AIR.defaultBlockState());
+        }
+        put(server, DeckSpot.FRONT_LEFT, Blocks.BOOKSHELF.defaultBlockState());
+        server.runCommand("clear @p");
+        server.runCommand("give @p minecraft:torch");
+        server.runCommand("give @p minecraft:oak_stairs");
+        server.runCommand("give @p minecraft:obsidian");
+        // Too far away to click the ghast, the crosshair doesn't reach the bookshelf through its body either.
+        standAt(context, server, new Vec3(0.0, 0.0, 4.0), 180.0F);
+        outlines(context, server, connection, 0, new Vec3(1.5, 3.5, 2.0), null, null);
+        standAt(context, server, new Vec3(0.0, 0.0, 3.4), 180.0F);
+        aim(context, server, connection, new Vec3(0.75, 1.5, 2.0));
+        check(outlined(context) == null, "Nothing should be outlined without sneaking");
+        context.getInput().holdKey(InputConstants.KEY_LSHIFT);
+        outlines(context, server, connection, 0, new Vec3(0.75, 3.0, 2.0), DeckSpot.GAP_FRONT_LEFT,
+                "deck_outline_gap_from_ground");
+        outlines(context, server, connection, 0, new Vec3(-1.5, 3.0, 2.0), DeckSpot.FRONT_RIGHT,
+                "deck_outline_torch_from_ground");
+        outlines(context, server, connection, 1, new Vec3(-1.5, 3.0, 2.0), DeckSpot.FRONT_RIGHT,
+                "deck_outline_stairs_from_ground");
+        outlines(context, server, connection, 1, new Vec3(1.5, 3.0, 2.0), null, null);
+        outlines(context, server, connection, 2, new Vec3(-1.5, 3.0, 2.0), null, null);
+        outlines(context, server, connection, 0, new Vec3(0.0, 3.0, 2.0), null, null);
+
+        standAt(context, server, new Vec3(0.0, DeckSpot.TOP, 0.0), 0.0F);
+        outlines(context, server, connection, 0, new Vec3(0.75, DeckSpot.TOP, 1.5), DeckSpot.GAP_FRONT_LEFT,
+                "deck_outline_gap_from_top");
+        outlines(context, server, connection, 1, new Vec3(-1.5, DeckSpot.TOP, 1.5), DeckSpot.FRONT_RIGHT,
+                "deck_outline_stairs_from_top");
+        // The click fills the spot that was outlined.
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitTicks(5);
+        context.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+        check(server.computeOnServer(mc -> GhastDeck.deck(ghast(mc)).get(DeckSpot.FRONT_RIGHT)
+                instanceof DeckFixture stairs && stairs.state().is(Blocks.OAK_STAIRS)),
+                "The stairs should stand where they were outlined");
+    }
+
+    // Aims at a point with a hotbar item and checks which spot is outlined, or that none is.
+    private static void outlines(ClientGameTestContext context, TestServerContext server,
+            TestServerConnection connection, int hotbar, Vec3 local, @Nullable DeckSpot spot,
+            @Nullable String screenshot) {
+        context.getInput().pressKey(options -> options.keyHotbarSlots[hotbar]);
+        aim(context, server, connection, local);
+        context.waitTicks(5);
+        DeckSpot outlined = outlined(context);
+        check(outlined == spot, "Aiming at " + local + " with item " + hotbar + " should outline " + spot + ", not "
+                + outlined);
+        if (screenshot != null) {
+            context.takeScreenshot(TestScreenshotOptions.of(screenshot));
+        }
+    }
+
+    private static @Nullable DeckSpot outlined(ClientGameTestContext context) {
+        return context.computeOnClient(client -> {
+            BlockOutlineRenderState outline =
+                    client.gameRenderer.gameRenderState().levelRenderState.blockOutlineRenderState;
+            DeckCell cell = client.level != null && outline != null ? DeckCell.at(client.level, outline.pos()) : null;
+            return cell != null ? cell.spot() : null;
+        });
     }
 
     // The same ghast in the dark, without and then with lights on its deck.

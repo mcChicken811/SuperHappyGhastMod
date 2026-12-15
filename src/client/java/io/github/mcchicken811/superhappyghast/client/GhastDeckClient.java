@@ -7,10 +7,12 @@ import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlock;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlocks;
 import io.github.mcchicken811.superhappyghast.deck.DeckCell;
+import io.github.mcchicken811.superhappyghast.deck.DeckPreview;
 import io.github.mcchicken811.superhappyghast.deck.DeckSpot;
 import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.animal.ghast.HappyGhastModel;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -27,11 +29,14 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.HappyGhastRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.level.BlockOutlineRenderState;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.BlockDestructionProgress;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
@@ -39,8 +44,10 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Quaterniond;
@@ -71,6 +78,29 @@ public final class GhastDeckClient {
                 helper.register(new DeckLayer(ghastRenderer));
             }
         });
+        LevelExtractionEvents.AFTER_BLOCK_OUTLINE_EXTRACTION.register((context, hit) ->
+                outlinePlacement(context.levelState(), hit));
+    }
+
+    // Outlines the block that a click would place on a ghast. Vanilla draws it like the outline of an aimed block, and
+    // moveToBlock moves it onto the ghast.
+    private static void outlinePlacement(LevelRenderState level, @Nullable HitResult hit) {
+        Minecraft minecraft = Minecraft.getInstance();
+        LocalPlayer player = minecraft.player;
+        if (player == null || !(hit instanceof EntityHitResult entityHit)
+                || !(entityHit.getEntity() instanceof HappyGhast ghast)) {
+            return;
+        }
+        // Vanilla tries the second hand when the first does nothing.
+        for (InteractionHand hand : InteractionHand.values()) {
+            DeckPreview preview = GhastDeck.preview(player, hand, ghast, hit.getLocation());
+            if (preview != null) {
+                level.blockOutlineRenderState = new BlockOutlineRenderState(preview.cell().anchor(), false,
+                        minecraft.options.highContrastBlockOutline().get(),
+                        preview.outline(CollisionContext.of(player)));
+                return;
+            }
+        }
     }
 
     /**
@@ -172,8 +202,8 @@ public final class GhastDeckClient {
         double range = player.blockInteractionRange();
         Vec3 from = camera.getEyePosition(partialTick);
         Vec3 to = from.add(camera.getViewVector(partialTick).scale(range));
-        double nearest = current.getType() == HitResult.Type.MISS ? range * range
-                : current.getLocation().distanceToSqr(from);
+        // A miss ends where something out of reach is in the way, such as the ghast's body below its blocks.
+        double nearest = Math.min(range * range, current.getLocation().distanceToSqr(from));
         BlockHitResult best = null;
         for (HappyGhast ghast : player.level().getEntities(EntityTypes.HAPPY_GHAST,
                 camera.getBoundingBox().inflate(range + 4.0), ghast -> !GhastDeck.deck(ghast).fixtures().isEmpty())) {

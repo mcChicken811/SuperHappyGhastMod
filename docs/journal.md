@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 09:30:46 UTC
+**Last modified** 2026-12-15 16:30:19 UTC
 
 # Development journal
 
@@ -8,6 +8,18 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 16:30:19 UTC — An outline before placing on the deck
+
+- **Request.** The owner found gaps hard to aim at and asked for an outline that shows where a block will go, using vanilla code where possible. They also found the new armour textures good enough. Updated [FR-9](requirement/functional-requirement.md#fr-9--blocks-on-the-deck) and the [design report](research/ghast-deck-blocks-design-2026-12-15.md).
+- **Change.** While a player sneaks with a block and aims at the ghast, vanilla's block outline shows the spot. `GhastDeck.preview` works out the block and the spot without placing anything. No outline means that the click would place nothing. Small decorations show the space of their spot, because their own outline can be hidden behind the ghast's edge from the ground.
+- **Bug fixed.** When the ghast was too far away to click but its deck blocks weren't, the crosshair picked them through its body. The new client test found it.
+- **Checks.**
+  - The full offline build passed with 70 server game tests. One now checks for every block item that the preview matches what the click places or refuses.
+  - All twelve client game tests passed. The deck test checks which spot is outlined from the ground and from on top, and takes screenshots.
+  - The deck client test also passed with Sodium, Iris, Lithium and Complementary shaders, and its screenshot shows the outline.
+- **For tests.** Twisting and weeping vines pick a random age each time, so their preview can differ in age. It doesn't show in the outline.
+- **Open.** Aiming at the side of a deck block doesn't fill the gap beside it. Multiplayer is untested.
 
 ## 2026-12-15 09:30:46 UTC — The mod's own key group
 
