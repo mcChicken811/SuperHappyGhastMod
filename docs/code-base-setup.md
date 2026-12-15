@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 18:04:33 UTC
+**Last modified** 2026-12-15 18:25:15 UTC
 
 # Codebase setup
 
@@ -98,10 +98,22 @@ The full client suite takes about two minutes, because each test class builds it
 | `rider-controls` | `GhastRiderControlsGameTest` | `GhastRiderControlsClientGameTest` |
 | `shields` | `GhastShieldsGameTest` | `GhastShieldsClientGameTest` |
 | `seats` | `GhastSeatsGameTest` | `GhastSeatsClientGameTest` |
-| `deck` | `GhastDeckGameTest` | `GhastDeckClientGameTest` |
+| `deck` | `GhastDeckGameTest`, `GhastDeckEdgeCasesGameTest` | `GhastDeckClientGameTest` |
 | `rocket` | `GhastRocketsGameTest` | `GhastRocketsClientGameTest` |
 | `flight` | `GhastFlightGameTest` | `GhastFlightClientGameTest`, `GhastFlightAimClientGameTest`, `GhastFlightLockClientGameTest` |
 | `ropes` | None. The pull is in `GhastFlightGameTest` | `GhastRopesClientGameTest` |
+
+### Test on a dedicated server
+
+`GhastDeckServerClientGameTest` runs in single player unless you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA), which a dedicated server needs. Accepting it is your own choice, so no script or agent should do it for you. After reading it, run:
+
+```sh
+./gradlew -PclientGameTests -PgameTests=deckserver -PminecraftEula=true runClientGameTest
+```
+
+The test then joins a real server on this computer. Its files, `eula.txt` included, stay in `build/run/clientGameTest/`.
+
+### Pick a test class
 
 To pick one class, use its whole name, such as `-PgameTests=GhastShieldsClientGameTest`. New test classes join a section automatically when their name contains its word. Name them `Ghast<Feature>GameTest` and `Ghast<Feature>ClientGameTest`, and register them in [the test mod's fabric.mod.json](../src/gametest/resources/fabric.mod.json) as usual.
 
@@ -264,7 +276,7 @@ The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappygha
 
 ### Known deck problems
 
-- **Multiplayer is untested.**
+- **Multiplayer is untested.** See [Test on a dedicated server](#test-on-a-dedicated-server).
 - **A moving ghast carries nobody** on its blocks, like on its back. It stops for players.
 - **Walls have small steps** while the ghast isn't square to the world.
 - **Pilots can hardly build in hover mode**, because the ghast turns to where they look.

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 18:04:33 UTC
+**Last modified** 2026-12-15 18:25:15 UTC
 
 # Fabric startup and fireballs
 
@@ -35,7 +35,7 @@ Both environments apply the [shared mixin config](../../src/main/resources/super
 - `LeashableMixin` pulls whatever hangs from a tilted ghast toward its turned body. Vanilla turns the rope points only by yaw.
 - `AbstractArrowAccessor` reads an arrow's base damage for shield wear.
 - `ServerPlayerMixin` opens that screen.
-- `LevelMixin`, `ServerLevelMixin`, `PlayerListMixin`, `PlayerMixin`, `ServerGamePacketListenerImplMixin`, `ServerPlayerGameModeMixin`, `WorldBorderMixin`, `SignBlockEntityMixin`, `EnchantingTableBlockEntityMixin`, `LevelTicksMixin`, `BlockItemMixin`, `TallBlockMixin`, `ScaffoldingBlockItemMixin`, `PistonBaseBlockMixin`, `PistonMovingBlockEntityMixin` and `TntBlockMixin` make blocks on the [deck](#deck) work.
+- `LevelMixin`, `ServerLevelMixin`, `PlayerListMixin`, `PlayerMixin`, `ServerGamePacketListenerImplMixin`, `ServerPlayerGameModeMixin`, `WorldBorderMixin`, `SignBlockEntityMixin`, `EnchantingTableBlockEntityMixin`, `LevelTicksMixin`, `BlockItemMixin`, `TallBlockMixin`, `ScaffoldingBlockItemMixin`, `PistonBaseBlockMixin`, `PistonMovingBlockEntityMixin`, `FallingBlockEntityMixin`, `HopperBlockEntityMixin` and `TntBlockMixin` make blocks on the [deck](#deck) work.
 
 Only the game client applies the [client mixin config](../../src/client/resources/superhappyghast.client.mixins.json):
 
@@ -140,7 +140,7 @@ The [free building report](../research/ghast-deck-grid-design-2026-12-15.md) des
 - `DeckBlock` holds a working block with its block entity. `DeckBlocks.of` returns a ghast's blocks on this side, and changes, ticks, counts and syncs them. To change one, call `Level.setBlock` at its anchor. `DeckBlocks.near` finds ghasts by their builds, which can reach far past their hit boxes.
 - `DeckCollision` makes blocks solid for entities and projectiles, and lets them act on who touches them. `DeckPose` turns their boxes into the world, exactly at quarter turns. `DeckTerrain` stops a ghast when its blocks meet the world's. They change nothing while no ghast in the level has blocks.
 - `GhastDeck` has the rules for players: `refusal` says why a block can't be placed, and `clip` finds what the crosshair aims at. `DeckRules` has the block tags. `DeckView` turns a player's look into the ghast's frame during a click.
-- The `DECK` attachment holds each cell's block, saved and synced. `DATA` holds block entities, saved and not synced. `DeckKeys` names cells in saves and moves blocks from older ones.
+- The `DECK` attachment holds each cell's block, saved and synced. `DATA` holds block entities and `TIMERS` scheduled ticks, both saved and not synced. `DeckKeys` names cells in saves and moves blocks from older ones.
 - `GhastSeats.isOpen` treats a seat that blocks close as taken, and `canAddPassenger` refuses riders when no seat is open.
 - `GhastDeckClient` draws the blocks, raises the light on the ghast and its riders, and lets the crosshair hit blocks, and the top face with a block in hand.
 

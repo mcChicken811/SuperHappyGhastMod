@@ -195,6 +195,22 @@ public final class DeckCollision {
         return null;
     }
 
+    /**
+     * Returns where a falling block that came off a ghast's build comes to rest on that build.
+     *
+     * @param entity the falling block, on the ground
+     * @param start the position it fell from
+     * @return the position above the block or the ghast's back it landed on, or null if it landed anywhere else
+     */
+    public static @Nullable BlockPos settle(Entity entity, BlockPos start) {
+        DeckRegion region = DeckRegion.at(entity.level(), start);
+        if (region == null) {
+            return null;
+        }
+        BlockPos resting = cell(region, entity.position());
+        return DeckGrid.canHold(region.cell(resting)) && !region.stateAt(resting.below()).isAir() ? resting : null;
+    }
+
     // A tiny lift makes up for rounding where feet are level with a block's top.
     private static BlockPos cell(DeckRegion region, Vec3 point) {
         DeckPose pose = DeckPose.of(region.ghast());

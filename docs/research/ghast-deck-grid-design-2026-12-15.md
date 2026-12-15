@@ -1,6 +1,6 @@
 **Created** 2026-12-15 17:37:58 UTC
 
-**Last modified** 2026-12-15 18:04:33 UTC
+**Last modified** 2026-12-15 18:25:15 UTC
 
 # Building freely on a Happy Ghast
 
@@ -66,6 +66,8 @@ New mixins for anchors, beside those of the [working blocks](ghast-deck-blocks-d
 | `TallBlockMixin`, `ScaffoldingBlockItemMixin`, `PistonBaseBlockMixin` | Lifts vanilla's height limit for doors, tall plants, scaffolding and pistons. Pistons can't move the body. |
 | `PistonMovingBlockEntityMixin` | Keeps moved blocks from pushing players and mobs, because vanilla would compare far-apart places |
 | `TntBlockMixin` | Keeps TNT from being lit |
+| `FallingBlockEntityMixin` | Lets sand from a build settle on it again |
+| `HopperBlockEntityMixin` | Lets hoppers pick up items with Lithium, which watches only the anchor for them |
 | `BlockItemMixin` | Applies the rules for placing |
 | `MultiPlayerGameModeMixin`, `ServerPlayerGameModeMixin` | Turns the player's look during a click, and lets blocks go against those that are only for show |
 | `MinecraftMixin` | Aims attacks and block picking through the top face |
@@ -73,6 +75,8 @@ New mixins for anchors, beside those of the [working blocks](ghast-deck-blocks-d
 | `ParticleMixin`, `ParticleEngineMixin` | Shows chips from mining and breaking, which were missing before |
 
 **Light.** Block code and renderers that ask for the light at an anchor get the light at the ghast.
+
+**Contents and waiting blocks.** `DeckData` and `DeckTimers` save block entities and scheduled ticks. They read them from the live blocks when the ghast is saved. A ghast that changes dimension is a new entity, and Fabric gives it the old one's attachment objects after loading it. So both classes copy what they need from the old ghast's blocks when another ghast takes them over.
 
 **Older saves.** Cells are saved as coordinates, such as `"1,0,-2"`. A save with the old spot names loads, and every block moves to the nearest free square when the ghast first ticks. The seven large spots choose first, in their old order, then the gaps. The pilot's two squares come last, so a lantern that stood beside the pilot doesn't close their seat.
 
@@ -123,6 +127,11 @@ The pilot's client does this alone. The server sees the ghast turned slightly di
   - whole doors and beds, the limit, refused blocks and their hints, seats and riders;
   - double chests, a torch falling off a wall, a lever with a lamp, a sticky piston, a piston on a full ghast, hoppers, and bookshelves with an enchanting table;
   - saves from both earlier versions, with contents.
+- **Edge cases, server game tests** (`GhastDeckEdgeCasesGameTest`, 10 tests):
+  - contents and menus when the ghast changes dimension, dies or goes away;
+  - a pressed button after two reloads, sand that settles again, hoppers and dropped items, a replaced chest under a hopper, and a dispenser on a turned ghast;
+  - clicks sent from out of reach or at the ghast's body, and no chunks loaded around a region.
+- **Leaving and joining again, client game test** (`GhastDeckServerClientGameTest`), with real input: outline, placing, a refusal and its hint, a chest, another player's mining cracks, mining, a blocked and an open seat, stairs, and the build, its contents and the player's place on it after leaving and coming back. It has run in single player only. With the [Minecraft EULA accepted](../code-base-setup.md#test-on-a-dedicated-server) it uses a dedicated server.
 - **Collision, JUnit.** `DeckPoseTest` checks exact quarter turns, the slices at other angles, and how a box stops at, slides along and leaves another.
 - **Collision, server game tests** (`GhastDeckCollisionGameTest`, 13 tests):
   - standing, walls, slabs, stairs and a block past the edge, on square and turned ghasts;
@@ -137,7 +146,7 @@ The pilot's client does this alone. The server sees the ghast turned slightly di
 
 ## Limits
 
-- **Multiplayer is untested.**
+- **Multiplayer is untested.** The test for a dedicated server is ready but nobody has run it there. It has only one client, so two players would still be untested.
 - **A moving ghast carries nobody.** Blocks slide from under mobs and items, as a ghast's back does. Only a player makes it stop.
 - A ghast that stops for a player turns square at once, up to 45 degrees, and its blocks turn with it.
 - Walls of a ghast at an angle have small steps, and a ghast at an angle can cut a corner of terrain by up to 0.2 blocks.
@@ -150,5 +159,6 @@ The pilot's client does this alone. The server sees the ghast turned slightly di
 - Pistons don't push players or mobs, and shulker boxes may not.
 - No random ticks: crops don't grow and copper doesn't age. Bone meal doesn't grow plants, fire can't be lit, not even by fireballs, and liquids can't be poured out.
 - In a data pack world built higher than 1,920 blocks, ghasts can't be built on, and builds brought there can't be used.
-- A button or a repeater that is waiting when the ghast is unloaded stays as it is until it is used again.
+- Sand settles only on its own ghast's build. Where it misses, it falls to the ground like any sand. It falls through the back of a ghast that isn't holding still for a player.
+- Commands on signs and in books, which only operators can make, run at the anchor. One that moves a player relative to the sign would send them far away.
 - Blocks that can't stand on dirt, such as cactus or ladders, need a fitting block first.

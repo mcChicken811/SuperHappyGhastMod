@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.ticks.SavedTick;
 import net.minecraft.world.ticks.ScheduledTick;
 import org.jspecify.annotations.Nullable;
 
@@ -287,6 +288,10 @@ public final class DeckBlocks {
     private DeckData data() {
         DeckData data = ghast.getAttachedOrCreate(GhastDeck.DATA);
         data.attach(this);
+        for (SavedTick<Block> tick : ghast.getAttachedOrCreate(GhastDeck.TIMERS).attach(this)) {
+            schedule(new ScheduledTick<>(tick.type(), region.anchor(tick.pos()),
+                    ghast.level().getGameTime() + tick.delay(), tick.priority(), ghast.level().nextSubTickCount()));
+        }
         return data;
     }
 
@@ -454,6 +459,13 @@ public final class DeckBlocks {
             follow(followed);
             predicted.values().removeIf(until -> ghast.tickCount > until);
         }
+    }
+
+    /** Returns the ticks that blocks are waiting for, at their cells, for saving. */
+    List<SavedTick<Block>> waiting() {
+        long now = ghast.level().getGameTime();
+        return scheduled.stream().map(tick -> new SavedTick<>(tick.type(), region.cell(tick.pos()),
+                (int) (tick.triggerTick() - now), tick.priority())).toList();
     }
 
     private void runScheduled(ServerLevel level) {

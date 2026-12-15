@@ -64,6 +64,11 @@ public final class GhastDeck {
             Identifier.fromNamespaceAndPath(SuperHappyGhast.MOD_ID, "deck_data"),
             builder -> builder.initializer(DeckData::new).persistent(DeckData.CODEC));
 
+    /** What the deck's blocks are waiting for, saved but never synced. */
+    static final AttachmentType<DeckTimers> TIMERS = AttachmentRegistry.create(
+            Identifier.fromNamespaceAndPath(SuperHappyGhast.MOD_ID, "deck_timers"),
+            builder -> builder.initializer(DeckTimers::new).persistent(DeckTimers.CODEC));
+
     /** Chest contents from before the deck carried working blocks, only read. */
     static final AttachmentType<DeckStorage> STORAGE = AttachmentRegistry.create(
             Identifier.fromNamespaceAndPath(SuperHappyGhast.MOD_ID, "deck_storage"),
@@ -294,6 +299,8 @@ public final class GhastDeck {
             level.setBlock(block.anchor(), Blocks.AIR.defaultBlockState(),
                     Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
         }
+        // A dying ghast doesn't tick its blocks, so nothing else would tell clients.
+        DeckBlocks.of(ghast).publish();
     }
 
     // Puts the contents of a chest saved by an early version into its block entity.

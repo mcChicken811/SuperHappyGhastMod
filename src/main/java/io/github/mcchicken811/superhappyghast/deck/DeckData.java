@@ -31,6 +31,13 @@ public final class DeckData {
 
     /** Makes these blocks the ones to save. */
     void attach(DeckBlocks blocks) {
+        // A ghast that changes dimension is a new one, loaded from a save. Fabric then gives it the old one's
+        // attachments themselves, so this one still belongs to the old ghast's blocks.
+        DeckBlocks before = live;
+        if (before != null && before != blocks) {
+            loaded.clear();
+            before.save(loaded);
+        }
         live = blocks;
     }
 

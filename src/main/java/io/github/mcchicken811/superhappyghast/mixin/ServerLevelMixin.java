@@ -8,14 +8,17 @@ import io.github.mcchicken811.superhappyghast.deck.DeckRegion;
 import io.github.mcchicken811.superhappyghast.deck.DeckTicks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundBlockDestructionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockEventData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -24,6 +27,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Moves what Happy Ghasts' deck blocks do from their regions, far above the world, to the ghast. */
 @Mixin(ServerLevel.class)
 abstract class ServerLevelMixin {
+    // As far as vanilla shows the cracks of a block in the world.
+    @Unique
+    private static final double CRACK_RANGE = 32.0;
+
     @Inject(method = "<init>", at = @At("RETURN"))
     private void superhappyghast$linkTicks(CallbackInfo ci) {
         ServerLevel level = (ServerLevel) (Object) this;
@@ -52,6 +59,23 @@ abstract class ServerLevelMixin {
             DeckBlock block = region.block(pos);
             if (block != null) {
                 block.markDirty();
+            }
+        }
+    }
+
+    // Others see how far a miner has got if they are near the ghast.
+    @Inject(method = "destroyBlockProgress", at = @At("HEAD"), cancellable = true)
+    private void superhappyghast$showCracksNearGhast(int id, BlockPos pos, int progress, CallbackInfo ci) {
+        ServerLevel level = (ServerLevel) (Object) this;
+        DeckRegion region = DeckRegion.at(level, pos);
+        if (region == null) {
+            return;
+        }
+        ci.cancel();
+        Vec3 at = region.centre(pos);
+        for (ServerPlayer player : level.players()) {
+            if (player.getId() != id && player.distanceToSqr(at) < Mth.square(CRACK_RANGE)) {
+                player.connection.send(new ClientboundBlockDestructionPacket(id, pos, progress));
             }
         }
     }

@@ -57,6 +57,8 @@ fabricApi {
         modId = 'superhappyghast-test'
         enableGameTests = true
         enableClientGameTests = providers.gradleProperty('clientGameTests').isPresent()
+        // -PminecraftEula=true accepts https://aka.ms/MinecraftEULA, which a test on a dedicated server needs.
+        eula = providers.gradleProperty('minecraftEula').map { it == 'true' }.orElse(false)
     }
 }
 

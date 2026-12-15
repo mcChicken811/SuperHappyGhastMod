@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 18:04:33 UTC
+**Last modified** 2026-12-15 18:25:15 UTC
 
 # Development journal
 
@@ -8,6 +8,22 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 18:25:15 UTC — Review of building on the ghast
+
+- **Request.** The owner asked for the work to be tested before it is merged. I reviewed free building and collision, and fixed what tests confirmed. Extended the [design report](research/ghast-deck-grid-design-2026-12-15.md#verification).
+- **Bugs fixed.**
+  - **Contents were lost when a ghast changed dimension.** Fabric gives the new ghast the old one's attachment objects, and `DeckData` had nothing left to hand over. Every chest arrived empty.
+  - A button pressed when the ghast was unloaded stayed pressed for good, because vanilla ignores clicks on a pressed one. Scheduled ticks are now saved in the new `deck_timers` attachment.
+  - Other players never saw the cracks while someone mined a block on a ghast.
+  - Sand that lost its support on a ghast dropped as an item instead of settling on the block below.
+  - With Lithium, hoppers on a ghast didn't pick up dropped items.
+  - A dying ghast still showed its blocks for a second after they had dropped.
+- **Checks.**
+  - Each fix has a test that failed before it. The full offline build passed with 99 server game tests, and the deck's also passed with Lithium, and, before the last one was added, with Lithium and C2ME.
+  - The deck, collision, seats and new server client tests passed.
+- **Not run.** The new client test can join a dedicated server, but that needs the Minecraft EULA accepted, which is the owner's choice. See [Test on a dedicated server](code-base-setup.md#test-on-a-dedicated-server). It ran in single player instead.
+- **Open.** Two players together are untested.
 
 ## 2026-12-15 18:04:33 UTC — Solid blocks on the ghast
 
