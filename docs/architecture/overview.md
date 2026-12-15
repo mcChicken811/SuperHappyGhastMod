@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 08:40:39 UTC
+**Last modified** 2026-12-15 09:01:22 UTC
 
 # Fabric startup and fireballs
 
@@ -47,6 +47,8 @@ Only the game client applies the [client mixin config](../../src/client/resource
 - `CameraMixin` and `LivingEntityRendererMixin` tilt the pilot's view, the ghast and its riders. `CameraMixin` also records where the pilot's eyes are, for aiming in third person.
 - `EntityRendererMixin` draws the four ropes of a hanging boat or animal to the ghast's corners as drawn, and lights the ghast and its riders with deck blocks.
 - `MouseHandlerMixin` sends the mouse to the flight cursor in fly mode. It also moves the cursor toward its target every frame, and sends scrolling to the aiming circle.
+
+The [compatibility mixin config](../../src/client/resources/superhappyghast.compat.mixins.json) holds optional mixins into other mods, in the `client.compat` package. They do nothing when those mods are missing.
 
 ## Firing a shot
 

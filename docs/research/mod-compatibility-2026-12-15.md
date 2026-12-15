@@ -1,6 +1,6 @@
 **Created** 2026-12-15 08:56:56 UTC
 
-**Last modified** 2026-12-15 08:56:56 UTC
+**Last modified** 2026-12-15 09:01:22 UTC
 
 # Compatibility with popular Fabric mods
 
@@ -30,6 +30,7 @@
 | With | Problem | Cause | Fix |
 | --- | --- | --- | --- |
 | Sodium | No cracks on a deck block while it is mined | Vanilla draws the cracks in the same pass as a deck block. Sodium's order within the pass differs, and the block covered them. | The cracks are drawn in a later pass. |
+| MoreCulling | No text on deck signs | It hides the text of signs that face away from the camera, judging by the sign's position. A deck sign's position is its virtual one, far above the world. | An optional mixin keeps deck signs' text. |
 
 ## Limits
 

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 08:56:56 UTC
+**Last modified** 2026-12-15 09:01:22 UTC
 
 # Development journal
 
@@ -8,6 +8,11 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 09:01:22 UTC — Sign text with MoreCulling
+
+- **Bug fixed.** With MoreCulling, signs on the deck showed no text. It compares the camera with the sign's block position, which for a deck sign is its virtual one. `MoreCullingMixin` keeps deck signs' text. It is the first mixin in a new optional config for other mods. Updated the [compatibility report](research/mod-compatibility-2026-12-15.md).
+- **Checks.** The deck client test passed with ten mods and with Lithium alone. The screenshots show the text in both. The full offline build passed with 70 server game tests.
 
 ## 2026-12-15 08:56:56 UTC — Test with other mods, and mining cracks with Sodium
 
