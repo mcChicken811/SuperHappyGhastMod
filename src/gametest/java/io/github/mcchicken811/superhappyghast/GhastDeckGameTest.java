@@ -21,7 +21,6 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -39,7 +38,7 @@ public class GhastDeckGameTest {
 
     /** A sneaking survival player standing in front of the ghast, holding some of an item. */
     private static Player sneaker(GameTestHelper test, HappyGhast ghast, Item item) {
-        Player player = test.makeMockPlayer(GameType.SURVIVAL);
+        Player player = MockPlayers.survival(test);
         Vec3 front = GhastFrame.toWorld(ghast, new Vec3(0.0, 0.0, 5.0));
         player.snapTo(front.x, front.y, front.z, 180.0F, 0.0F);
         player.setShiftKeyDown(true);
@@ -132,7 +131,7 @@ public class GhastDeckGameTest {
         test.assertFalse(GhastSeats.isOpen(ghast, SeatChoice.LEFT), "A chest on the left seat should block it");
 
         // A rider in the back seat blocks a chest there.
-        Player rider = test.makeMockPlayer(GameType.SURVIVAL);
+        Player rider = MockPlayers.survival(test);
         Vec3 behind = ghast.getBoundingBox().getCenter().add(0, -rider.getEyeHeight(), -4);
         rider.snapTo(behind.x, behind.y, behind.z, 0.0F, 0.0F);
         test.assertTrue(GhastSeats.board(ghast, rider), "Rider could not board the back seat");
@@ -141,10 +140,10 @@ public class GhastDeckGameTest {
 
         // With the front taken and chests on the right, nobody else can board.
         use(player, ghast, topOf(ghast, DeckSpot.RIGHT));
-        Player pilot = test.makeMockPlayer(GameType.SURVIVAL);
+        Player pilot = MockPlayers.survival(test);
         test.assertTrue(pilot.startRiding(ghast, true, false), "Pilot should take the open front seat");
         test.assertTrue(GhastSeats.seatOf(ghast, pilot) == SeatChoice.FRONT, "Pilot should sit in front");
-        Player extra = test.makeMockPlayer(GameType.SURVIVAL);
+        Player extra = MockPlayers.survival(test);
         test.assertFalse(extra.startRiding(ghast), "No open seat should be left");
         test.succeed();
     }

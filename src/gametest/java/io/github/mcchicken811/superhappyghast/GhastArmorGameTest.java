@@ -17,7 +17,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.equipment.ArmorType;
-import net.minecraft.world.level.GameType;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -102,7 +101,7 @@ public class GhastArmorGameTest {
     @GameTest
     public void menuSlotsTakeOnlyHarnessAndGhastArmour(GameTestHelper test) {
         HappyGhast ghast = ghast(test, 3);
-        Player player = test.makeMockPlayer(GameType.SURVIVAL);
+        Player player = MockPlayers.survival(test);
         player.getInventory().setItem(0, armor(GhastArmorMaterial.IRON));
         player.getInventory().setItem(1, new ItemStack(Items.HARNESS.white()));
         HappyGhastInventoryMenu menu = new HappyGhastInventoryMenu(1, player.getInventory(), ghast);

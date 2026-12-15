@@ -3,6 +3,8 @@ package io.github.mcchicken811.superhappyghast.seat;
 import io.github.mcchicken811.superhappyghast.GhastFrame;
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
 import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
+import io.github.mcchicken811.superhappyghast.flee.FleeAttitude;
+import io.github.mcchicken811.superhappyghast.flee.GhastFlee;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -14,6 +16,7 @@ import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3d;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
@@ -175,7 +178,8 @@ public final class GhastSeats {
     }
 
     /**
-     * Returns where a rider sits relative to the ghast's feet.
+     * Returns where a rider sits relative to the ghast's feet. On a tilted ghast the seat turns with the body, and the
+     * point allows for vanilla placing the rider straight below it, so the rider sits along the body's up direction.
      *
      * @param ghast the ghast
      * @param rider the rider
@@ -184,7 +188,17 @@ public final class GhastSeats {
      */
     public static @Nullable Vec3 seatPosition(HappyGhast ghast, Entity rider, EntityDimensions dimensions) {
         int seat = seatOf(ghast, rider);
-        return seat < 0 ? null
-                : dimensions.attachments().getClamped(EntityAttachment.PASSENGER, seat, ghast.getYRot());
+        if (seat < 0) {
+            return null;
+        }
+        FleeAttitude attitude = GhastFlee.attitude(ghast);
+        if (!attitude.active()) {
+            return dimensions.attachments().getClamped(EntityAttachment.PASSENGER, seat, ghast.getYRot());
+        }
+        Vec3 level = dimensions.attachments().getClamped(EntityAttachment.PASSENGER, seat, 0.0F);
+        double centre = GhastFrame.centreHeight(ghast);
+        double sitting = rider.getVehicleAttachmentPoint(ghast).y;
+        Vector3d feet = attitude.rotation().transform(new Vector3d(level.x, level.y - sitting - centre, level.z));
+        return new Vec3(feet.x, feet.y + centre + sitting, feet.z);
     }
 }

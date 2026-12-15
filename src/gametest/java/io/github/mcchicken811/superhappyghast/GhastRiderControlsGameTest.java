@@ -6,14 +6,13 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.boat.Boat;
-import net.minecraft.world.level.GameType;
 
 public class GhastRiderControlsGameTest {
     @GameTest
     public void leaveRequestDismountsAnySeat(GameTestHelper test) {
         HappyGhast ghast = test.spawnWithNoFreeWill(EntityTypes.HAPPY_GHAST, 3, 1, 2);
-        Player pilot = test.makeMockPlayer(GameType.SURVIVAL);
-        Player passenger = test.makeMockPlayer(GameType.SURVIVAL);
+        Player pilot = MockPlayers.survival(test);
+        Player passenger = MockPlayers.survival(test);
         test.assertTrue(pilot.startRiding(ghast, true, false), "Pilot could not mount");
         test.assertTrue(passenger.startRiding(ghast, true, false), "Passenger could not mount");
 
@@ -29,7 +28,7 @@ public class GhastRiderControlsGameTest {
     @GameTest
     public void leaveRequestIgnoresOtherVehicles(GameTestHelper test) {
         Boat boat = test.spawn(EntityTypes.OAK_BOAT, 3, 1, 2);
-        Player rider = test.makeMockPlayer(GameType.SURVIVAL);
+        Player rider = MockPlayers.survival(test);
         test.assertTrue(rider.startRiding(boat, true, false), "Rider could not board the boat");
         test.assertFalse(LeaveGhastPayload.leave(rider), "Leave request should not apply to a boat");
         test.assertTrue(rider.getVehicle() == boat, "Rider should still be in the boat");

@@ -7,6 +7,7 @@ import io.github.mcchicken811.superhappyghast.client.GhastDeckClient;
 import io.github.mcchicken811.superhappyghast.client.GhastFormTextures;
 import io.github.mcchicken811.superhappyghast.client.GhastShieldsClient;
 import io.github.mcchicken811.superhappyghast.client.HappyGhastShootingFace;
+import io.github.mcchicken811.superhappyghast.flee.GhastFlee;
 import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
 import io.github.mcchicken811.superhappyghast.form.GhastForm;
@@ -15,6 +16,7 @@ import net.minecraft.client.renderer.entity.HappyGhastRenderer;
 import net.minecraft.client.renderer.entity.state.HappyGhastRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
+import net.minecraft.world.phys.AABB;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -44,6 +46,16 @@ abstract class HappyGhastRendererMixin {
         GhastDeckClient.extract(ghast, state);
         // The transformation turns the body once. The server adds the same turn when it places the mouth.
         state.bodyRot += GhastFeeding.spinDegrees(ghast, partialTicks);
+    }
+
+    // A tilted body's corners reach past its upright hitbox.
+    @Inject(method = "getBoundingBoxForCulling(Lnet/minecraft/world/entity/animal/happyghast/HappyGhast;F)"
+            + "Lnet/minecraft/world/phys/AABB;", at = @At("RETURN"), cancellable = true)
+    private void superhappyghast$keepTiltedCornersVisible(HappyGhast ghast, float partialTicks,
+            CallbackInfoReturnable<AABB> cir) {
+        if (GhastFlee.attitude(ghast).active()) {
+            cir.setReturnValue(cir.getReturnValue().inflate(ghast.getBbWidth() / 2.0));
+        }
     }
 
     @Inject(method = "getTextureLocation(Lnet/minecraft/client/renderer/entity/state/HappyGhastRenderState;)"

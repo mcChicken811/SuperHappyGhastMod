@@ -15,7 +15,6 @@ import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 public class GhastShieldsGameTest {
@@ -35,7 +34,7 @@ public class GhastShieldsGameTest {
     }
 
     private static Player pilot(GameTestHelper test, HappyGhast ghast) {
-        Player pilot = test.makeMockPlayer(GameType.SURVIVAL);
+        Player pilot = MockPlayers.survival(test);
         test.assertTrue(pilot.startRiding(ghast, true, false), "Pilot could not mount");
         return pilot;
     }
@@ -123,7 +122,7 @@ public class GhastShieldsGameTest {
     public void onlyThePilotWithShieldsRaisesThem(GameTestHelper test) {
         HappyGhast ghast = ghast(test);
         Player pilot = pilot(test, ghast);
-        Player passenger = test.makeMockPlayer(GameType.SURVIVAL);
+        Player passenger = MockPlayers.survival(test);
         test.assertTrue(passenger.startRiding(ghast, true, false), "Passenger could not mount");
         GhastShields.request(pilot, true);
         test.assertFalse(GhastShields.guard(ghast).raised(), "No shields to raise");

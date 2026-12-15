@@ -1,5 +1,6 @@
 package io.github.mcchicken811.superhappyghast;
 
+import io.github.mcchicken811.superhappyghast.flee.GhastFlee;
 import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -60,8 +61,8 @@ final class GhastFireballs {
         if (ghast == null || !(rider.level() instanceof ServerLevel level)) {
             return;
         }
-        // A ghast holding its shields up can't shoot, as a player can't attack while blocking.
-        if (GhastShields.guard(ghast).raised()) {
+        // A ghast holding its shields up can't shoot, as a player can't attack while blocking. Nor can a fleeing one.
+        if (GhastShields.guard(ghast).raised() || GhastFlee.isFleeing(ghast)) {
             return;
         }
         if (LAST_SHOT_TICK.getOrDefault(ghast, -1) == ghast.tickCount) {

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 02:38:29 UTC
+**Last modified** 2026-12-15 03:32:46 UTC
 
 # Codebase setup
 
@@ -98,8 +98,11 @@ The full client suite takes about two minutes, because each test class builds it
 | `shields` | `GhastShieldsGameTest` | `GhastShieldsClientGameTest` |
 | `seats` | `GhastSeatsGameTest` | `GhastSeatsClientGameTest` |
 | `deck` | `GhastDeckGameTest` | `GhastDeckClientGameTest` |
+| `flee` | `GhastFleeGameTest` | `GhastFleeClientGameTest` |
 
 To pick one class, use its whole name, such as `-PgameTests=GhastShieldsClientGameTest`. New test classes join a section automatically when their name contains its word. Name them `Ghast<Feature>GameTest` and `Ghast<Feature>ClientGameTest`, and register them in [the test mod's fabric.mod.json](../src/gametest/resources/fabric.mod.json) as usual.
+
+In server tests, make players with `MockPlayers.survival`, which puts them inside the arena. Vanilla makes them at the world's origin, and a rider who starts there picks up other tests' dropped items.
 
 To run single server tests, pass vanilla's test selector, which accepts `*` and `?`. A test's ID is `superhappyghast-test:` followed by its class and method names joined by `_`. Fabric adds an underscore only where a lower-case letter meets a capital, then lower-cases everything, so `shieldsShareACooldown` becomes `shields_share_acooldown`.
 
@@ -241,10 +244,23 @@ The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappygha
 - **Forced riding.** `/ride` can still seat a rider when every seat is taken or blocked.
 - **No redstone or hoppers.** Trapped chests give no signal, and hoppers can't reach deck chests.
 
+## Verify flee mode
+
+1. Pilot a harnessed Happy Ghast high above the ground and hold **X**. The crosshair becomes a circle, the charge bar becomes the stamina bar, and the ghast drifts forward.
+2. Drag the mouse. The circle moves, with a thin line back to the centre, and the ghast keeps turning toward it. Fly a full loop.
+3. Hold **W**, **S** and **Left Shift** for speed, and **A** and **D** to roll. The stamina drains faster while boosting and turning.
+4. Try **V**, **B**, **Z**, **E** and clicking. Nothing happens, then or after you let go.
+5. Release **X** while rolled over. The ghast and your view turn smoothly upright within a second. Hold X again: the stamina is nearly where you left it.
+6. Keep boosting until the stamina runs out. Flee mode ends, and X works again only after you let go and at least 10% has refilled.
+7. With a second player, check that they see the ghast tilt smoothly, that they fall through if they stand on it, and that a passenger stays in their seat.
+
+The [flee client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFleeClientGameTest.java) covers steps 1 to 6 except the full loop, the raise-shields key and clicking, with real keys and mouse movement. The [flee server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFleeGameTest.java) cover the rules, and that the ghast isn't solid. Known problems are in the [design report](research/ghast-flee-design-2026-12-15.md#limits).
+
 ## Project layout
 
 - [Shared Java](../src/main/java/) contains `SuperHappyGhast`, the initializer for both environments, plus the payloads (including the leave request), firing logic, mouth transform and charged fireball. Its `charge` package holds the reusable charge meter. [Client Java](../src/client/java/) contains `SuperHappyGhastClient`, the charge bar, the fireball renderer, the shooting face, the descend and leave keys in `RiderControls`, and the client mixins. Each package is `@NullMarked`, so types are non-null unless annotated `@Nullable`. Keep client-only imports in that source set.
 - [superhappyghast.mixins.json](../src/main/resources/superhappyghast.mixins.json) lists the shared mixins. [superhappyghast.client.mixins.json](../src/client/resources/superhappyghast.client.mixins.json) lists the client mixins, which `fabric.mod.json` loads on the client only.
+- The shared `flee` package holds flee mode: the flight model, cursor, stamina, each ghast's attitude and the server rules. `FleeControls`, `FleeCamera`, `FleeCrosshair` and `FleeTilt` are its client half.
 - The shared `deck` package holds deck fixtures: `DeckSpot`, the `DeckFixtureType` extension point with the chest types, and `GhastDeck` for placing, opening and removing. `GhastDeckClient` draws them and adds them to the crosshair.
 - The shared `seat` package holds chosen seats: `SeatChoice` picks the clicked side, and `GhastSeats` stores each rider's seat and boards players.
 - The shared `shield` package holds the mounted shields, raising, coverage and deflection, with the `happy_ghast_shields` item tag. `GhastShieldsClient` draws them.

@@ -2,6 +2,7 @@ package io.github.mcchicken811.superhappyghast;
 
 import io.github.mcchicken811.superhappyghast.armor.GhastArmor;
 import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
+import io.github.mcchicken811.superhappyghast.flee.GhastFlee;
 import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
 import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
@@ -21,7 +22,10 @@ public final class SuperHappyGhast implements ModInitializer {
     /** Creates the shared entry point for Fabric Loader. */
     public SuperHappyGhast() {}
 
-    /** Registers the mod's projectiles, armour, shields, seats, deck fixtures, ghast data, networking and feeding. */
+    /**
+     * Registers the mod's projectiles, armour, shields, seats, deck fixtures, flee mode, ghast data, networking and
+     * feeding.
+     */
     @Override
     public void onInitialize() {
         SuperHappyGhastEntities.register();
@@ -30,6 +34,8 @@ public final class SuperHappyGhast implements ModInitializer {
         ShootFireballPayload.register();
         HappyGhastShotPayload.register();
         LeaveGhastPayload.register();
+        // Before the deck and feeding, so a fleeing pilot's clicks never reach them.
+        GhastFlee.register();
         GhastShields.register();
         GhastSeats.register();
         GhastDeck.register();

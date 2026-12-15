@@ -1,8 +1,12 @@
 package io.github.mcchicken811.superhappyghast;
 
+import io.github.mcchicken811.superhappyghast.flee.FleeAttitude;
+import io.github.mcchicken811.superhappyghast.flee.GhastFlee;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
 
 /**
  * Converts between world positions and a Happy Ghast's own frame, where x points to its left, y up and z out of its
@@ -10,19 +14,33 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>The frame turns with the ghast's body, as it is drawn, including the transformation turn, so things attached
  * to the body stay where the player sees them. While anyone rides, vanilla keeps the body at the ghast's yaw, where
- * the seats are. An empty ghast's body lags its yaw.
+ * the seats are. An empty ghast's body lags its yaw. A fleeing ghast also pitches and rolls about its body's centre.
  */
 public final class GhastFrame {
     private GhastFrame() {}
 
     /**
-     * Returns the frame's yaw: the ghast's body yaw plus any transformation turn, as for its mouth.
+     * Returns the rotation from the ghast's frame to the world: its body yaw, or its whole attitude while it flees and
+     * levels out afterwards, plus any transformation turn.
      *
      * @param ghast the ghast
-     * @return the yaw in degrees
+     * @return the rotation, about the body's centre
      */
-    public static double yaw(HappyGhast ghast) {
-        return ghast.yBodyRot + GhastFeeding.spinDegrees(ghast, 0.0F);
+    public static Quaterniond rotation(HappyGhast ghast) {
+        FleeAttitude attitude = GhastFlee.attitude(ghast);
+        Quaterniond rotation = attitude.active() ? new Quaterniond(attitude.rotation())
+                : FleeAttitude.upright(ghast.yBodyRot);
+        return rotation.rotateY(Math.toRadians(-GhastFeeding.spinDegrees(ghast, 0.0F)));
+    }
+
+    /**
+     * Returns the height of the body's centre, which it turns about, above the ghast's position.
+     *
+     * @param ghast the ghast
+     * @return half the ghast's height, in blocks
+     */
+    public static double centreHeight(HappyGhast ghast) {
+        return ghast.getBbHeight() / 2.0;
     }
 
     /**
@@ -33,11 +51,10 @@ public final class GhastFrame {
      * @return the position as left, up and forward from the ghast's feet
      */
     public static Vec3 toLocal(HappyGhast ghast, Vec3 world) {
-        double yaw = Math.toRadians(yaw(ghast));
+        double centre = centreHeight(ghast);
         Vec3 offset = world.subtract(ghast.position());
-        double left = offset.x * Math.cos(yaw) + offset.z * Math.sin(yaw);
-        double forward = -offset.x * Math.sin(yaw) + offset.z * Math.cos(yaw);
-        return new Vec3(left, offset.y, forward);
+        Vector3d local = rotation(ghast).transformInverse(new Vector3d(offset.x, offset.y - centre, offset.z));
+        return new Vec3(local.x, local.y + centre, local.z);
     }
 
     /**
@@ -48,9 +65,20 @@ public final class GhastFrame {
      * @return the world position
      */
     public static Vec3 toWorld(HappyGhast ghast, Vec3 local) {
-        double yaw = Math.toRadians(yaw(ghast));
-        double x = local.x * Math.cos(yaw) - local.z * Math.sin(yaw);
-        double z = local.x * Math.sin(yaw) + local.z * Math.cos(yaw);
-        return ghast.position().add(x, local.y, z);
+        double centre = centreHeight(ghast);
+        Vector3d offset = rotation(ghast).transform(new Vector3d(local.x, local.y - centre, local.z));
+        return ghast.position().add(offset.x, offset.y + centre, offset.z);
+    }
+
+    /**
+     * Converts a direction in the world into the ghast's frame.
+     *
+     * @param ghast the ghast
+     * @param direction a world direction
+     * @return the direction as left, up and forward
+     */
+    public static Vec3 directionToLocal(HappyGhast ghast, Vec3 direction) {
+        Vector3d local = rotation(ghast).transformInverse(new Vector3d(direction.x, direction.y, direction.z));
+        return new Vec3(local.x, local.y, local.z);
     }
 }

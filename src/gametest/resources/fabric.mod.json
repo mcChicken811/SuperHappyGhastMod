@@ -11,7 +11,8 @@
       "io.github.mcchicken811.superhappyghast.GhastRiderControlsGameTest",
       "io.github.mcchicken811.superhappyghast.GhastShieldsGameTest",
       "io.github.mcchicken811.superhappyghast.GhastSeatsGameTest",
-      "io.github.mcchicken811.superhappyghast.GhastDeckGameTest"
+      "io.github.mcchicken811.superhappyghast.GhastDeckGameTest",
+      "io.github.mcchicken811.superhappyghast.GhastFleeGameTest"
     ],
     "fabric-client-gametest": [
       "io.github.mcchicken811.superhappyghast.FireballKeyGameTest",
@@ -20,7 +21,8 @@
       "io.github.mcchicken811.superhappyghast.GhastRiderControlsClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastShieldsClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastSeatsClientGameTest",
-      "io.github.mcchicken811.superhappyghast.GhastDeckClientGameTest"
+      "io.github.mcchicken811.superhappyghast.GhastDeckClientGameTest",
+      "io.github.mcchicken811.superhappyghast.GhastFleeClientGameTest"
     ]
   }
 }

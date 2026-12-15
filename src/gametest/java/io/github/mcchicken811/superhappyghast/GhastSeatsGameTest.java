@@ -11,7 +11,6 @@ import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 public class GhastSeatsGameTest {
@@ -41,7 +40,7 @@ public class GhastSeatsGameTest {
             case SeatChoice.LEFT -> 90.0F;
             default -> -90.0F;
         };
-        Player player = test.makeMockPlayer(GameType.SURVIVAL);
+        Player player = MockPlayers.survival(test);
         Vec3 feet = ghast.getBoundingBox().getCenter().add(out).subtract(0, player.getEyeHeight(), 0);
         player.snapTo(feet.x, feet.y, feet.z, yaw, 0.0F);
         return player;

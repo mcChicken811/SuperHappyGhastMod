@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 02:49:11 UTC
+**Last modified** 2026-12-15 03:32:46 UTC
 
 # Development journal
 
@@ -8,6 +8,35 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 03:32:46 UTC — Flee mode
+
+- **Request.** The owner asked for a key, X by default, that makes the ridden ghast fly like a ship in No Man's Sky while held, with:
+  - a cursor dragged off centre, drawn as a circle with a thin line to the centre;
+  - a slow default speed, W and S to fly forward and backward, Shift to boost, and A and D as in that game;
+  - the two missing degrees of rotation, pitch and roll;
+  - a smooth quaternion return to normal on release;
+  - a ghast nobody can stand on, and a pilot who can do nothing else;
+  - a stamina bar in place of the charge bar, drained faster by harder flying, refilling slowly and kept between uses.
+
+  Added [FR-10](requirement/functional-requirement.md#fr-10--flee-mode) and the [design report](research/ghast-flee-design-2026-12-15.md), which lists every choice I made where the request gave no number or rule. No Man's Sky's PC controls roll with A and D.
+- **Design.**
+  - A new `flee` package. The pilot's client flies the ghast from a body-frame quaternion. The server owns the stamina and syncs the attitude.
+  - `GhastFrame` now carries the full attitude about the body's centre. The mouth and shield coverage moved onto it, so they, the deck and the seats all tilt together.
+  - Five new client mixins: the camera, living entity rendering, the ghast's movement, key handling and the mouse.
+- **Bugs found.**
+  - The drawn ghast never turned in the first client run. `HappyGhast.tick` returns early on the client, so the mod's `TAIL` hook had only ever run on the server. It now hooks every `RETURN`.
+  - **Flaky tests, now fixed.** `takingAChestBackDropsItsContents` and `chestsAndContentsDropOnDeath` failed together in some runs. The previous commit failed the same way in 1 of 8 runs, and the new tests raised that to about half.
+    - Mock players start at the world's origin. On a rider's first tick its pickup area spans the rider and its mount, so it collected items from every arena in between.
+    - `MockPlayers.survival` now puts them inside their arena, and every server test uses it. The server suite then passed 14 times in a row.
+- **Checks.**
+  - The full offline build passed with 48 server game tests (6 new), JUnit (15 new), NullAway and DocLint.
+  - All eight client game tests passed. The new one uses real keys and mouse movement, and its screenshots show the cursor, the stamina bar, the rolled view and the return to level.
+- **Open.**
+  - Multiplayer is untested, including how another player sees a fleeing ghast.
+  - The hitbox stays upright, so tilted corners and riders can pass into walls. Riders don't suffocate while tilted.
+  - Speeds and stamina costs need a play test.
+  - A running hotswap client needs a restart for the new mixins and keys.
 
 ## 2026-12-15 02:46:14 UTC — Deck chests follow the ghast's body
 

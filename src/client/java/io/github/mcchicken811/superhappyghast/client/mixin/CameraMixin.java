@@ -1,0 +1,90 @@
+package io.github.mcchicken811.superhappyghast.client.mixin;
+
+import io.github.mcchicken811.superhappyghast.client.FleeCamera;
+import net.minecraft.client.Camera;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniond;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Fixes a fleeing pilot's view to the ghast, including the roll vanilla's camera has no setting for. */
+@Mixin(Camera.class)
+// Vanilla initializes the shadowed fields.
+@SuppressWarnings("NullAway.Init")
+abstract class CameraMixin {
+    @Shadow
+    @Final
+    private static Vector3fc FORWARDS;
+    @Shadow
+    @Final
+    private static Vector3fc UP;
+    @Shadow
+    @Final
+    private static Vector3fc LEFT;
+    @Shadow
+    private @Nullable Entity entity;
+    @Shadow
+    private Vec3 position;
+    @Shadow
+    @Final
+    private Vector3f forwards;
+    @Shadow
+    @Final
+    private Vector3f up;
+    @Shadow
+    @Final
+    private Vector3f left;
+    @Shadow
+    @Final
+    private Quaternionf rotation;
+    @Shadow
+    private float eyeHeight;
+    @Shadow
+    private float eyeHeightOld;
+
+    @Shadow
+    protected abstract void setPosition(Vec3 position);
+
+    // After vanilla places the camera at the entity's eyes, and before third person moves it back along the view.
+    @Inject(method = "alignWithEntity", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/Camera;setPosition(DDD)V", shift = At.Shift.AFTER))
+    private void superhappyghast$cockpitView(float partialTicks, CallbackInfo ci) {
+        Entity followed = entity;
+        if (followed == null) {
+            return;
+        }
+        setPosition(position.add(FleeCamera.eyeShift(followed, Mth.lerp(partialTicks, eyeHeightOld, eyeHeight),
+                partialTicks)));
+        superhappyghast$turn(FleeCamera.rotation(followed, partialTicks));
+    }
+
+    // The front view turns round to face the player, by yaw and pitch alone. Keep the roll.
+    @Inject(method = "alignWithEntity", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/Camera;setRotation(FF)V", ordinal = 2, shift = At.Shift.AFTER))
+    private void superhappyghast$frontView(float partialTicks, CallbackInfo ci) {
+        Quaterniond view = entity != null ? FleeCamera.rotation(entity, partialTicks) : null;
+        superhappyghast$turn(view != null ? view.rotateY(Math.PI) : null);
+    }
+
+    // Vanilla's setRotation has just run, so its cached matrices are already marked stale.
+    @Unique
+    private void superhappyghast$turn(@Nullable Quaterniond view) {
+        if (view != null) {
+            rotation.set(view);
+            FORWARDS.rotate(rotation, forwards);
+            UP.rotate(rotation, up);
+            LEFT.rotate(rotation, left);
+        }
+    }
+}

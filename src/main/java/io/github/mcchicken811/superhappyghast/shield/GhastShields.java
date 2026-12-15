@@ -1,9 +1,10 @@
 package io.github.mcchicken811.superhappyghast.shield;
 
 import io.github.mcchicken811.superhappyghast.ChargedFireball;
+import io.github.mcchicken811.superhappyghast.GhastFrame;
 import io.github.mcchicken811.superhappyghast.ShootFireballPayload;
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
-import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
+import io.github.mcchicken811.superhappyghast.flee.GhastFlee;
 import io.github.mcchicken811.superhappyghast.mixin.AbstractArrowAccessor;
 import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
 import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
@@ -123,14 +124,15 @@ public final class GhastShields {
     }
 
     /**
-     * Raises or lowers the shields for a rider's request. Only the front rider can, and only with a shield mounted.
+     * Raises or lowers the shields for a rider's request. Only the front rider can, only with a shield mounted, and
+     * not while the ghast flees.
      *
      * @param rider the player asking
      * @param raise whether to raise
      */
     public static void request(Player rider, boolean raise) {
         HappyGhast ghast = ShootFireballPayload.frontSeatMount(rider);
-        if (ghast != null && (!raise || (!ghast.isBaby() && mounts(ghast).any()))) {
+        if (ghast != null && (!raise || (!ghast.isBaby() && mounts(ghast).any() && !GhastFlee.isFleeing(ghast)))) {
             setRaised(ghast, raise ? rider : null);
         }
     }
@@ -211,14 +213,10 @@ public final class GhastShields {
      * @return the slot, or -1 for the top and bottom
      */
     public static int slotFor(HappyGhast ghast, Projectile projectile) {
-        // The same body yaw that places the mouth, including the transformation turn.
-        double yaw = Math.toRadians(ghast.yBodyRot + GhastFeeding.spinDegrees(ghast, 0.0F));
-        Vec3 forwardAxis = new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
-        Vec3 leftAxis = new Vec3(Math.cos(yaw), 0.0, Math.sin(yaw));
-        Vec3 offset = projectile.position().subtract(ghast.position());
-        Vec3 motion = projectile.getDeltaMovement();
-        return ShieldCoverage.slotFor(offset.dot(leftAxis), offset.dot(forwardAxis), motion.dot(leftAxis),
-                motion.dot(forwardAxis), motion.y, ghast.getBbWidth() / 2.0);
+        // The same frame that places the mouth, including the transformation turn and any tilt left from fleeing.
+        Vec3 offset = GhastFrame.toLocal(ghast, projectile.position());
+        Vec3 motion = GhastFrame.directionToLocal(ghast, projectile.getDeltaMovement());
+        return ShieldCoverage.slotFor(offset.x, offset.z, motion.x, motion.z, motion.y, ghast.getBbWidth() / 2.0);
     }
 
     /**

@@ -1,0 +1,83 @@
+package io.github.mcchicken811.superhappyghast.flee;
+
+/**
+ * The flee crosshair: a point the mouse drags away from the screen's centre. It stays where it is left, and the ghast
+ * keeps turning toward it, faster the further out it sits.
+ */
+public final class FleeCursor {
+    /** Degrees a normal mouse movement would turn the view to drag the cursor from the centre to its limit. */
+    public static final double REACH_DEGREES = 30.0;
+
+    /** Offsets below this share of the limit don't turn the ghast, so it can fly straight. */
+    public static final double DEAD_ZONE = 0.08;
+
+    private double x;
+    private double y;
+
+    /** Creates a centred cursor. */
+    public FleeCursor() {}
+
+    /**
+     * Drags the cursor, keeping it inside its circular limit.
+     *
+     * @param yawDegrees how far right the same mouse movement would turn the view
+     * @param pitchDegrees how far down it would turn the view
+     */
+    public void drag(double yawDegrees, double pitchDegrees) {
+        x += yawDegrees / REACH_DEGREES;
+        y += pitchDegrees / REACH_DEGREES;
+        double length = Math.hypot(x, y);
+        if (length > 1.0) {
+            x /= length;
+            y /= length;
+        }
+    }
+
+    /** Puts the cursor back in the centre. */
+    public void centre() {
+        x = 0.0;
+        y = 0.0;
+    }
+
+    /**
+     * Returns the horizontal offset, for drawing.
+     *
+     * @return -1 at the left limit to 1 at the right
+     */
+    public double x() {
+        return x;
+    }
+
+    /**
+     * Returns the vertical offset, for drawing.
+     *
+     * @return -1 at the top limit to 1 at the bottom
+     */
+    public double y() {
+        return y;
+    }
+
+    /**
+     * Returns how hard the cursor turns the ghast right.
+     *
+     * @return -1 to 1, and 0 in the dead zone
+     */
+    public double yawInput() {
+        return x * response();
+    }
+
+    /**
+     * Returns how hard the cursor turns the ghast's nose down.
+     *
+     * @return -1 to 1, and 0 in the dead zone
+     */
+    public double pitchInput() {
+        return y * response();
+    }
+
+    // Scales the offset so turning starts from zero at the dead zone's edge and is full at the limit.
+    private double response() {
+        double length = Math.hypot(x, y);
+        return length <= DEAD_ZONE ? 0.0 : (length - DEAD_ZONE) / (1.0 - DEAD_ZONE) / length;
+    }
+}

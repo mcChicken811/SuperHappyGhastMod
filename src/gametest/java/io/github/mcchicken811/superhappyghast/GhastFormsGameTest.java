@@ -17,7 +17,6 @@ import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -31,7 +30,7 @@ public class GhastFormsGameTest {
     }
 
     private static Player holding(GameTestHelper test, ItemStack stack) {
-        Player player = test.makeMockPlayer(GameType.SURVIVAL);
+        Player player = MockPlayers.survival(test);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         return player;
     }
@@ -115,7 +114,7 @@ public class GhastFormsGameTest {
 
     @GameTest
     public void boneGhastFiresSoulFireballs(GameTestHelper test) {
-        Player pilot = test.makeMockPlayer(GameType.SURVIVAL);
+        Player pilot = MockPlayers.survival(test);
         HappyGhast ghast = ghast(test);
         ghast.setAttached(GhastAttachments.FORM, new GhastFormState(GhastForm.BONE, GhastForm.BONE, 0,
                 GhastForm.BONE, GhastFormState.NOT_TRANSFORMING));
@@ -132,7 +131,7 @@ public class GhastFormsGameTest {
 
     @GameTest(maxTicks = 100)
     public void soulFireballLeavesSoulFireOnSoulSand(GameTestHelper test) {
-        Player pilot = test.makeMockPlayer(GameType.SURVIVAL);
+        Player pilot = MockPlayers.survival(test);
         HappyGhast ghast = ghast(test);
         ghast.setAttached(GhastAttachments.FORM, new GhastFormState(GhastForm.BONE, GhastForm.BONE, 0,
                 GhastForm.BONE, GhastFormState.NOT_TRANSFORMING));
@@ -159,7 +158,7 @@ public class GhastFormsGameTest {
 
     @GameTest(maxTicks = 100)
     public void dragonGhastLeavesDragonsBreath(GameTestHelper test) {
-        Player pilot = test.makeMockPlayer(GameType.SURVIVAL);
+        Player pilot = MockPlayers.survival(test);
         HappyGhast ghast = ghast(test);
         ghast.setAttached(GhastAttachments.FORM, new GhastFormState(GhastForm.DRAGON, GhastForm.DRAGON, 0,
                 GhastForm.DRAGON, GhastFormState.NOT_TRANSFORMING));
@@ -184,7 +183,7 @@ public class GhastFormsGameTest {
         HappyGhast ghast = ghast(test);
         Player regular = holding(test, new ItemStack(Items.SNOWBALL));
         Player stranger = holding(test, new ItemStack(Items.SNOWBALL));
-        Player emptyHanded = test.makeMockPlayer(GameType.SURVIVAL);
+        Player emptyHanded = MockPlayers.survival(test);
         regular.snapTo(ghast.getX() + 8, ghast.getY(), ghast.getZ());
         stranger.snapTo(ghast.getX() + 3, ghast.getY(), ghast.getZ());
         emptyHanded.snapTo(ghast.getX() + 1, ghast.getY(), ghast.getZ());
@@ -208,7 +207,7 @@ public class GhastFormsGameTest {
 
     @GameTest(maxTicks = 100)
     public void ridingCountsTowardRideHistory(GameTestHelper test) {
-        Player pilot = test.makeMockPlayer(GameType.SURVIVAL);
+        Player pilot = MockPlayers.survival(test);
         HappyGhast ghast = ghast(test);
         test.assertTrue(pilot.startRiding(ghast, true, false), "Pilot could not mount");
         test.succeedWhen(() -> {

@@ -9,7 +9,6 @@ import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -60,8 +59,8 @@ public class GhastFireballsGameTest {
 
     @GameTest
     public void onlyFrontSeatCanFire(GameTestHelper test) {
-        Player pilot = test.makeMockPlayer(GameType.SURVIVAL);
-        Player passenger = test.makeMockPlayer(GameType.SURVIVAL);
+        Player pilot = MockPlayers.survival(test);
+        Player passenger = MockPlayers.survival(test);
         GhastFireballs.fire(pilot, HALF_CHARGE);
         HappyGhast ghast = mount(test, pilot);
         test.assertTrue(passenger.startRiding(ghast, true, false), "Second passenger could not mount");
@@ -88,7 +87,7 @@ public class GhastFireballsGameTest {
     public void mouthFollowsBodyYawAndHarness(GameTestHelper test) {
         // Expected offsets come from HappyGhastModel's geometry: the mouth sits 4.5 model pixels below the
         // centre of the front face of a 64-pixel body whose centre is about 2 blocks above the feet.
-        Player pilot = test.makeMockPlayer(GameType.SURVIVAL);
+        Player pilot = MockPlayers.survival(test);
         HappyGhast ghast = mount(test, pilot);
         assertNear(test, HappyGhastMouth.worldPosition(ghast), ghast.position().add(0, 0.879, 2.0),
                 "Bare ghast facing south");
@@ -106,7 +105,7 @@ public class GhastFireballsGameTest {
 
     @GameTest
     public void aimsFromMouthAtBlockBeyondReach(GameTestHelper test) {
-        Player pilot = test.makeMockPlayer(GameType.SURVIVAL);
+        Player pilot = MockPlayers.survival(test);
         HappyGhast ghast = mount(test, pilot);
         // The arena is too shallow for a level shot beyond reach, so look down at a block in front of the ghast.
         // The ray enters that block's north face 5.6 blocks from the eye, beyond the 4.5-block reach.
@@ -134,7 +133,7 @@ public class GhastFireballsGameTest {
 
     @GameTest
     public void noBlockOnRayUsesRiderFacingAndClearsMount(GameTestHelper test) {
-        Player pilot = test.makeMockPlayer(GameType.SURVIVAL);
+        Player pilot = MockPlayers.survival(test);
         HappyGhast ghast = mount(test, pilot);
         pilot.setYRot(-90);
         pilot.setXRot(-60);
@@ -163,7 +162,7 @@ public class GhastFireballsGameTest {
 
     /** Fires level at a husk, which does not burn in daylight, standing in the shot's path. */
     private static void shootHusk(GameTestHelper test, float charge, DoublePredicate expectedLoss, String message) {
-        Player pilot = test.makeMockPlayer(GameType.SURVIVAL);
+        Player pilot = MockPlayers.survival(test);
         // Raise the ghast so even the largest shot clears the floor.
         mount(test, pilot, 2);
         test.setBlock(3, 1, 7, Blocks.STONE);

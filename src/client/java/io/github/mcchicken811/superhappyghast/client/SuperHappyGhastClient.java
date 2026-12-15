@@ -41,7 +41,8 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
 
     /**
      * Registers the projectile renderers, the rebindable shoot action with its charge bar, the descend, leave and
-     * shield keys, the ghast's faces and form textures, and its armour, shields and deck fixtures.
+     * shield keys, flee mode with its cursor and stamina bar, the ghast's faces and form textures, and its armour,
+     * shields and deck fixtures.
      */
     @Override
     public void onInitializeClient() {
@@ -74,7 +75,13 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
             }
         });
         RiderControls.register();
-        ChargeBarHud.register(() -> pilotCharge(Minecraft.getInstance()));
+        FleeControls.register();
+        FleeCrosshair.register();
+        ChargeBarHud.register(() -> {
+            // Stamina takes the shot charge's place while fleeing.
+            ChargeIndicator stamina = FleeControls.staminaShown(Minecraft.getInstance());
+            return stamina != null ? stamina : pilotCharge(Minecraft.getInstance());
+        });
         HappyGhastShootingFace.register();
         GhastFormTextures.register();
         GhastArmorClient.register();
@@ -85,8 +92,9 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
 
     private static boolean canFire(Minecraft client) {
         var player = client.player;
-        // A ghast holding its shields up can't shoot, as a player can't attack while blocking.
+        // A ghast holding its shields up can't shoot, as a player can't attack while blocking. Nor can a fleeing one.
         return player != null && ShootFireballPayload.frontSeatMount(player) != null
-                && ClientPlayNetworking.canSend(ShootFireballPayload.TYPE) && !RiderControls.holdsShields(client);
+                && ClientPlayNetworking.canSend(ShootFireballPayload.TYPE) && !RiderControls.holdsShields(client)
+                && !FleeControls.isFleeing();
     }
 }
