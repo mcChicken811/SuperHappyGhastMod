@@ -12,21 +12,22 @@ import net.fabricmc.loader.api.FabricLoader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 /**
- * This player's own options, in {@code config/superhappyghast.json}. They change only how the player aims, so servers
- * don't need them.
+ * This player's own options, in {@code config/superhappyghast.json}. They change only how the player sees and aims, so
+ * servers don't need them.
  */
 public final class ClientConfig {
     /** The config file. */
     public static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve(SuperHappyGhast.MOD_ID + ".json");
 
-    private static final String AUTO_AIM = "autoAim";
-    private static final boolean AUTO_AIM_DEFAULT = false;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
-    // Client thread only.
-    private static boolean autoAim = AUTO_AIM_DEFAULT;
+    private static final Option AUTO_AIM = new Option("autoAim", false);
+    private static final Option PILOT_THIRD_PERSON = new Option("pilotThirdPerson", true);
+    private static final Option PILOT_CAMERA = new Option("pilotCamera", true);
+    private static final List<Option> OPTIONS = List.of(AUTO_AIM, PILOT_THIRD_PERSON, PILOT_CAMERA);
 
     private ClientConfig() {}
 
@@ -36,30 +37,72 @@ public final class ClientConfig {
      * @return true if the player turned it on
      */
     public static boolean autoAim() {
-        return autoAim;
+        return AUTO_AIM.value;
     }
 
     /**
-     * Reads the file, adding any option it lacks so the player can find it. Anything else in the file stays. A file with
-     * a mistake is left alone for the player to fix, and the defaults apply meanwhile.
+     * Returns whether taking the pilot's seat switches to third person.
+     *
+     * @return false if the player turned it off
+     */
+    public static boolean pilotThirdPerson() {
+        return PILOT_THIRD_PERSON.value;
+    }
+
+    /**
+     * Returns whether the third-person camera stands further back and higher for the pilot.
+     *
+     * @return false if the player turned it off, which leaves vanilla's or another mod's camera alone
+     */
+    public static boolean pilotCamera() {
+        return PILOT_CAMERA.value;
+    }
+
+    /**
+     * Reads the file, adding any options it lacks so the player can find them. Anything else in the file stays. A file
+     * with a mistake is left alone for the player to fix. Meanwhile the option with the mistake has its default, or every
+     * option if the file can't be read at all.
      */
     static void load() {
-        autoAim = AUTO_AIM_DEFAULT;
+        OPTIONS.forEach(option -> option.value = option.byDefault);
         try {
             JsonObject options = Files.exists(FILE)
                     ? JsonParser.parseString(Files.readString(FILE)).getAsJsonObject() : new JsonObject();
-            JsonElement value = options.get(AUTO_AIM);
-            if (value == null) {
-                options.addProperty(AUTO_AIM, AUTO_AIM_DEFAULT);
+            boolean missing = false;
+            boolean mistaken = false;
+            for (Option option : OPTIONS) {
+                JsonElement value = options.get(option.name);
+                if (value == null) {
+                    options.addProperty(option.name, option.byDefault);
+                    missing = true;
+                } else if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean()) {
+                    option.value = value.getAsBoolean();
+                } else {
+                    mistaken = true;
+                    SuperHappyGhast.LOGGER.error("In {}, {} must be true or false, not {}. It is {} until then.", FILE,
+                            option.name, value, option.byDefault);
+                }
+            }
+            if (missing && !mistaken) {
                 Files.createDirectories(FILE.toAbsolutePath().getParent());
                 Files.writeString(FILE, GSON.toJson(options) + "\n");
-            } else if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean()) {
-                autoAim = value.getAsBoolean();
-            } else {
-                throw new JsonParseException(AUTO_AIM + " must be true or false, not " + value);
             }
         } catch (IOException | JsonParseException | IllegalStateException e) {
-            SuperHappyGhast.LOGGER.error("Could not use {}, so the default options apply: {}", FILE, e.getMessage());
+            SuperHappyGhast.LOGGER.error("Could not use {}, so some options may have their defaults: {}", FILE,
+                    e.getMessage());
+        }
+    }
+
+    private static final class Option {
+        final String name;
+        final boolean byDefault;
+        // Client thread only.
+        boolean value;
+
+        Option(String name, boolean byDefault) {
+            this.name = name;
+            this.byDefault = byDefault;
+            value = byDefault;
         }
     }
 }

@@ -83,7 +83,8 @@ public final class FlightCamera {
         changingFrom = null;
     }
 
-    private static Quaterniond view(LocalPlayer player, float partialTick) {
+    /** Returns the player's view, as turned for fly mode or on the way back from it. */
+    static Quaterniond view(LocalPlayer player, float partialTick) {
         Quaterniond view = base(player, partialTick);
         if (age < duration) {
             double left = FlightAttitude.ease((age + partialTick) / duration);

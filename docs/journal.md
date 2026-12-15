@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 17:02:23 UTC
+**Last modified** 2026-12-15 17:14:24 UTC
 
 # Development journal
 
@@ -15,6 +15,17 @@ flaky tests, workarounds, or open issues relevant to the next contributor.
 - **Owner's choices.** 50 is the total number of blocks on one ghast. A block on either square under a seat closes it. Builds can go past the 4x4 edge. Blocks on a ghast affect each other, but never blocks on the ground.
 - **Change.** `.worktrees/` is ignored by git. It holds `deck-grid` (branch `feat/deck-grid`) and `pilot-camera` (branch `feat/pilot-camera`) until they are merged into `feat/flee-mode`.
 - **Checks.** None needed, because no code changed.
+
+## 2026-12-15 17:14:24 UTC — A third-person camera for the pilot
+
+- **Request.** The owner asked for third person whenever a player takes the pilot's seat, with the earlier view back on leaving, and a camera further back and slightly higher, so that the player sees where the crosshair points. It had to be possible to turn it off. This is the first of two phases: later the camera will fit what is built on the ghast. Added [FR-13](requirement/functional-requirement.md#fr-13--pilots-third-person-view) and the [design report](research/pilot-camera-design-2026-12-15.md).
+- **Change.**
+  - `PilotCamera` switches the view and places the camera 18 blocks behind the pilot's eyes and 2.5 above. The crosshair also shows while hovering.
+  - Shots, clicks and attacks go to what the crosshair covers. The server now accepts an aim direction while hovering too, checked as in fly mode.
+  - `ClientConfig` has two more options, `pilotThirdPerson` and `pilotCamera`. A mistake in one option no longer affects the others.
+- **For tests.** Boarding now changes the view. Tests that need the player's own view open `ClientOptions.ownView()`.
+- **Checks.** The full offline build passed with 71 server game tests. All thirteen client game tests passed. A new one covers the camera. The screenshots were compared by eye.
+- **Open.** Looking steeply up puts the ghast in front of the crosshair. Arrows and thrown items follow the look while hovering, so they land below the crosshair. The camera's line of sight doesn't look for deck blocks. Multiplayer and other camera mods are untested.
 
 ## 2026-12-15 16:30:19 UTC — An outline before placing on the deck
 

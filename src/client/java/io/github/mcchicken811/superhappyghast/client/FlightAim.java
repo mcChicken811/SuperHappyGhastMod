@@ -14,10 +14,15 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
+import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
+import org.joml.Quaterniondc;
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -26,8 +31,9 @@ import org.jspecify.annotations.Nullable;
 import java.util.random.RandomGenerator;
 
 /**
- * Finds what a shot in fly mode aims at: the hostile mob in the aiming circle, or else where the cursor points in the
- * world. Only the client can, because both depend on the field of view and on where the camera is.
+ * Finds what a shot aims at: in fly mode the hostile mob in the aiming circle, or else where the cursor points in the
+ * world. While hovering in the pilot's third-person view, it is what the crosshair covers. Only the client can, because
+ * they depend on the field of view and on where the camera is.
  *
  * <p>Locking is off unless the player turns on auto-aim in {@link ClientConfig}. A locked aim points ahead of a moving mob, to where the shot will meet it. It sways at first and steadies while the
  * lock holds. The cross on screen shows the aim, sway included, and the shot goes there. The server checks the mob again
@@ -139,7 +145,8 @@ public final class FlightAim {
         Mob mob = locked;
         ShootFireballPayload.Lock lock = mob != null && mob.isAlive()
                 ? new ShootFireballPayload.Lock(mob.getId(), aimOffset) : null;
-        return ShootFireballPayload.ofCharge(charge, direction(client), lock);
+        Vec3 aim = FlightControls.inFlyMode() ? direction(client) : throughCrosshair(client, 1.0F, false);
+        return ShootFireballPayload.ofCharge(charge, aim, lock);
     }
 
     /**
@@ -207,13 +214,55 @@ public final class FlightAim {
             return direction;
         }
         Vec3 eye = player.getEyePosition(partialTick);
-        Vector3d back = attitude.transform(
-                new Vector3d(0.0, 0.0, -lastEyes.distanceTo(camera.position())));
-        // Start level with the eyes, so nothing between the camera and the ghast counts.
-        Vec3 from = eye.add(back.x, back.y, back.z).add(direction.scale(back.length() / body.z));
+        // The camera looks out of the ghast's face.
+        Vec3 from = pastEyes(camera, eye, attitude.rotateY(Math.PI), direction);
         Vec3 to = from.add(direction.scale(RANGE));
         Vec3 hit = clip(player, from, to);
         return (hit != null ? hit : to).subtract(eye).normalize();
+    }
+
+    // Where a line of sight from the third-person camera passes the pilot's eyes. Aiming starts there, so nothing
+    // between the camera and the ghast counts. The camera was placed for the last frame, so this puts it where it stands
+    // for the given eyes and view.
+    private static Vec3 pastEyes(Camera camera, Vec3 eye, Quaterniondc view, Vec3 direction) {
+        Vec3 moved = camera.position().subtract(lastEyes);
+        Vector3d offset = new Quaterniond(camera.rotation()).transformInverse(new Vector3d(moved.x, moved.y, moved.z));
+        double depth = offset.z;
+        view.transform(offset);
+        Vector3d ahead = view.transform(new Vector3d(0.0, 0.0, -1.0));
+        double along = direction.dot(new Vec3(ahead.x, ahead.y, ahead.z));
+        return eye.add(offset.x, offset.y, offset.z).add(direction.scale(depth / along));
+    }
+
+    /**
+     * Returns the direction from a hovering pilot's eyes to what the crosshair covers in {@link PilotCamera}'s view,
+     * whose camera stands above and behind them.
+     *
+     * @param client the game client
+     * @param partialTick the frame's partial tick
+     * @param reaching whether to look for what the pilot could click, entities included, rather than for a shot's target
+     * @return a unit vector in the world, or null if the crosshair already follows the pilot's look
+     */
+    static @Nullable Vec3 throughCrosshair(Minecraft client, float partialTick, boolean reaching) {
+        LocalPlayer player = client.player;
+        if (player == null || FlightControls.inFlyMode() || !PilotCamera.active(client)) {
+            return null;
+        }
+        Vec3 eye = player.getEyePosition(partialTick);
+        Quaterniond view = FlightCamera.view(player, partialTick);
+        Vector3d ahead = view.transform(new Vector3d(0.0, 0.0, -1.0));
+        Vec3 direction = new Vec3(ahead.x, ahead.y, ahead.z);
+        Vec3 from = pastEyes(client.gameRenderer.mainCamera(), eye, view, direction);
+        Vec3 to = from.add(direction.scale(RANGE));
+        HitResult block = player.level().clip(new ClipContext(from, to,
+                reaching ? ClipContext.Block.OUTLINE : ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        Vec3 covered = block.getLocation();
+        if (reaching) {
+            EntityHitResult entity = ProjectileUtil.getEntityHitResult(player, from, covered,
+                    new AABB(from, covered).inflate(1.0), EntitySelector.CAN_BE_PICKED, from.distanceToSqr(covered));
+            covered = entity != null ? entity.getLocation() : covered;
+        }
+        return covered.subtract(eye).normalize();
     }
 
     // The mob already locked while it stays in or near the circle, or else the one nearest the circle's centre.

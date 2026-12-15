@@ -2,6 +2,11 @@ package io.github.mcchicken811.superhappyghast.client.mixin;
 
 import io.github.mcchicken811.superhappyghast.client.FlightAim;
 import io.github.mcchicken811.superhappyghast.client.FlightCamera;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import io.github.mcchicken811.superhappyghast.client.PilotCamera;
+import io.github.mcchicken811.superhappyghast.flight.PilotView;
 import net.minecraft.client.Camera;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -77,6 +82,19 @@ abstract class CameraMixin {
     private void superhappyghast$frontView(float partialTicks, CallbackInfo ci) {
         Quaterniond view = entity != null ? FlightCamera.rotation(entity, partialTicks) : null;
         superhappyghast$turn(view != null ? view.rotateY(Math.PI) : null);
+    }
+
+    // Raised first and then moved back, so vanilla's check for walls still applies.
+    @WrapOperation(method = "alignWithEntity", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/Camera;getMaxZoom(F)F"))
+    private float superhappyghast$pilotView(Camera camera, float distance, Operation<Float> original,
+            @Local(argsOnly = true) float partialTicks) {
+        PilotView view = PilotCamera.view(entity, distance, partialTicks);
+        if (view == null || entity == null) {
+            return original.call(camera, distance);
+        }
+        setPosition(position.add(new Vec3(up).scale(PilotCamera.headroom(entity, position, new Vec3(up), view.up()))));
+        return original.call(camera, (float) view.back());
     }
 
     // Vanilla's setRotation has just run, so its cached matrices are already marked stale.

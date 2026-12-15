@@ -8,14 +8,17 @@
     "ClientLevelMixin",
     "ClientPacketListenerMixin",
     "EntityRendererMixin",
+    "EntityViewMixin",
     "HappyGhastDescendMixin",
     "HappyGhastFlightMixin",
     "HappyGhastRendererMixin",
+    "HudMixin",
     "KeyboardInputMixin",
     "LevelEventHandlerMixin",
     "LevelRendererMixin",
     "LivingEntityRendererMixin",
     "LocalPlayerMixin",
+    "MinecraftMixin",
     "MouseHandlerMixin"
   ],
   "injectors": {

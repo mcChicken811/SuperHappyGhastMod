@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 16:30:19 UTC
+**Last modified** 2026-12-15 17:14:14 UTC
 
 # Fabric startup and fireballs
 
@@ -44,7 +44,8 @@ Only the game client applies the [client mixin config](../../src/client/resource
 - `HappyGhastDescendMixin` lowers the pilot's ghast while the descend key is held.
 - `LocalPlayerMixin`, `LevelRendererMixin`, `ClientLevelMixin` and `LevelEventHandlerMixin` aim at, outline and sound [deck blocks](#deck) on the ghast.
 - `HappyGhastFlightMixin` flies the ghast this client's player pilots in fly mode.
-- `CameraMixin` and `LivingEntityRendererMixin` tilt the pilot's view, the ghast and its riders. `CameraMixin` also records where the pilot's eyes are, for aiming in third person.
+- `CameraMixin` and `LivingEntityRendererMixin` tilt the pilot's view, the ghast and its riders. `CameraMixin` also records where the pilot's eyes are, for aiming in third person, and places the [pilot's camera](#pilots-camera).
+- `HudMixin`, `MinecraftMixin` and `EntityViewMixin` show the crosshair in the pilot's third-person view and make clicks go to what it covers.
 - `EntityRendererMixin` draws the four ropes of a hanging boat or animal to the ghast's corners as drawn, and lights the ghast and its riders with deck blocks.
 - `MouseHandlerMixin` sends the mouse to the flight cursor in fly mode. It also moves the cursor toward its target every frame, and sends scrolling to the aiming circle.
 
@@ -52,7 +53,7 @@ The [compatibility mixin config](../../src/client/resources/superhappyghast.comp
 
 ## Firing a shot
 
-Each tick the front rider's client feeds the key's state to a `ChargeMeter`. On release it sends the charge as a power from 0 to 100. The server checks the rider in the front seat and ignores duplicate requests for that ghast in the same tick. It then casts a ray from the rider's eyes along their view, or through the cursor in [fly mode](#hover-and-fly-modes), up to 128 blocks. The ray stops at blocks that would stop a projectile, and at unloaded chunks so it never loads them. The server spawns a `ChargedFireball` whose `FireballStrength` comes from the charge. It starts at the ghast's mouth and aims at the hit point, or along the rider's look vector on a miss. The ghast owns the vanilla fireball, so its passengers are excluded from the initial collision check. A nearby explosion can still cause damage.
+Each tick the front rider's client feeds the key's state to a `ChargeMeter`. On release it sends the charge as a power from 0 to 100. The server checks the rider in the front seat and ignores duplicate requests for that ghast in the same tick. It then casts a ray from the rider's eyes along their view, or along the direction the client sends, up to 128 blocks. That points through the cursor in [fly mode](#hover-and-fly-modes), and at what the crosshair covers in the [pilot's third-person view](#pilots-camera). The ray stops at blocks that would stop a projectile, and at unloaded chunks so it never loads them. The server spawns a `ChargedFireball` whose `FireballStrength` comes from the charge. It starts at the ghast's mouth and aims at the hit point, or along the rider's look vector on a miss. The ghast owns the vanilla fireball, so its passengers are excluded from the initial collision check. A nearby explosion can still cause damage.
 
 After a shot, the server sends `ghast_shot` with the ghast's ID to modded players tracking it. Each client shows the ghast's shooting face for 10 ticks.
 
@@ -155,6 +156,14 @@ The `flight` package and its [design report](../research/ghast-flight-modes-desi
 - The boost and fly mode descend keys use the `FLYING` key context, separate from the riding keys, so they can share keys with them.
 - The pilot's client follows its own flight instead of the synced attitude, so it sees no delay.
 - Every frame, `client.FlightControls` turns the pilot's look to the cross, so vanilla aims items, reach and attacks there. The camera has its own rotation. Use `GhastFlight.face` for the way the ghast faces, not the pilot's look.
+
+## Pilot's camera
+
+See the [design report](../research/pilot-camera-design-2026-12-15.md).
+
+- `client.PilotCamera` switches the view when this client's player takes or leaves the front seat, with `flight.PilotViewSwitch`, and says where the camera stands.
+- `flight.PilotView.of` is the only place that sets the camera's distance and height.
+- The camera isn't at the pilot's eyes. To find what the crosshair covers, use `FlightAim`, which follows the line of sight from the real camera.
 
 ## Rocket boosts
 

@@ -64,8 +64,8 @@ final class GhastFireballs {
     /**
      * Fires at the mob the rider's aim is locked onto, or else the block they aim at, or else straight ahead.
      *
-     * @param cursorAim in fly mode, the direction from the rider's eyes to what their cursor covers. Without one, or
-     *     while hovering, the aim follows the rider's look.
+     * @param cursorAim the direction from the rider's eyes to what their cursor covers in fly mode, or their crosshair
+     *     in third person. Without one, the aim follows the rider's look.
      * @param lock in fly mode, the mob the rider's client says its aim is locked onto, or null
      * @param aimRange how far to look for a block. Game tests use a short range to stay inside their arena.
      */
@@ -84,10 +84,11 @@ final class GhastFireballs {
         }
 
         // Mounted players send their rotation before this packet. Head animation can lag behind. In fly mode the
-        // rider looks at their cursor, but a shot with nothing to hit goes the way the ghast faces.
+        // rider looks at their cursor, but a shot with nothing to hit goes the way the ghast faces. Their client says
+        // what the cursor or a third-person crosshair covers, because it depends on the camera.
         boolean flyMode = GhastFlight.inFlyMode(ghast);
         Vec3 look = flyMode ? GhastFlight.face(ghast) : rider.getLookAngle();
-        Vec3 aimed = flyMode && cursorAim != null && usable(cursorAim) ? cursorAim.normalize() : look;
+        Vec3 aimed = cursorAim != null && usable(cursorAim) ? cursorAim.normalize() : look;
         Vec3 mouth = HappyGhastMouth.worldPosition(ghast);
         Vec3 eye = rider.getEyePosition();
         Vec3 target = flyMode && lock != null ? lockedPoint(level, ghast, lock, eye, look) : null;
@@ -153,7 +154,7 @@ final class GhastFireballs {
         return lock.offset().length() <= ShootFireballPayload.Lock.MAX_OFFSET ? middle.add(lock.offset()) : middle;
     }
 
-    // The client sends the cursor's aim, so it could be anything.
+    // The client sends the aim, so it could be anything. A player can look anywhere, so any direction is fair.
     private static boolean usable(Vec3 direction) {
         double length = direction.lengthSqr();
         return length > 0.5 && length < 2.0;

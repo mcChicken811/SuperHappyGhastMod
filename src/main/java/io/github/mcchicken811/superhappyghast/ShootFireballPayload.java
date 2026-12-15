@@ -20,10 +20,11 @@ import org.jspecify.annotations.Nullable;
 import java.util.Optional;
 
 /**
- * Requests one shot. The server determines the mount and origin from the rider, and while hovering the aim too.
+ * Requests one shot. The server determines the mount and origin from the rider, and the aim too without a direction.
  *
  * @param power the released charge from 0 to {@value #MAX_POWER}, as a horse sends its jump power
- * @param cursorAim in fly mode, the direction from the rider's eyes to what their cursor covers, otherwise empty
+ * @param cursorAim the direction from the rider's eyes to what their cursor covers in fly mode, or their crosshair in
+ *     the pilot's third-person view. Empty when they aim along their look.
  * @param lock in fly mode, the mob the rider's aim is locked onto, if any
  */
 public record ShootFireballPayload(int power, Optional<Vec3> cursorAim, Optional<Lock> lock)
@@ -54,7 +55,7 @@ public record ShootFireballPayload(int power, Optional<Vec3> cursorAim, Optional
      * Converts a released charge into a request, rounding down as vanilla does for horse jumps.
      *
      * @param charge the released charge from 0 to 1
-     * @param cursorAim the direction the flight cursor points in from the rider's eyes, or null while hovering
+     * @param cursorAim the direction from the rider's eyes to what they aim at, or null to follow their look
      * @param lock the mob the aim is locked onto, or null
      * @return the request
      */

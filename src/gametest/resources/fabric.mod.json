@@ -23,6 +23,7 @@
       "io.github.mcchicken811.superhappyghast.GhastShieldsClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastSeatsClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastDeckClientGameTest",
+      "io.github.mcchicken811.superhappyghast.GhastCameraClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastFlightClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastFlightAimClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastFlightLockClientGameTest",

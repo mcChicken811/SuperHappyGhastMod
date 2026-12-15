@@ -15,9 +15,6 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.phys.Vec3;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
 
 public class GhastFlightLockClientGameTest implements FabricClientGameTest {
     private static final String HUSK = " {NoAI:1b,NoGravity:1b,PersistenceRequired:1b}";
@@ -25,7 +22,7 @@ public class GhastFlightLockClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         // As left behind by an earlier version, without the option.
-        write("{\"flee\": {\"allowShooting\": true}}");
+        ClientOptions.write("{\"flee\": {\"allowShooting\": true}, \"pilotThirdPerson\": false}");
         try (var world = context.worldBuilder().create()) {
             var connection = world.getConnection();
             connection.waitForChunksDownload();
@@ -49,8 +46,10 @@ public class GhastFlightLockClientGameTest implements FabricClientGameTest {
             context.takeScreenshot(TestScreenshotOptions.of("fly_lock_nothing"));
 
             // Auto-aim is off by default. Even a husk right under the largest circle leaves the cross in the centre.
-            check(read().contains("allowShooting") && read().contains("autoAim"),
-                    "Entering fly mode should add the option and keep the rest: " + read());
+            String options = ClientOptions.read();
+            check(options.contains("allowShooting") && options.contains("autoAim") && options.contains("pilotCamera")
+                    && options.contains("\"pilotThirdPerson\": false"),
+                    "Boarding should add the missing options and keep the rest: " + options);
             input.scroll(100.0);
             server.runCommand("execute at @p run summon minecraft:husk ~-1 ~1 ~20" + HUSK);
             context.waitTicks(5);
@@ -59,14 +58,16 @@ public class GhastFlightLockClientGameTest implements FabricClientGameTest {
             context.takeScreenshot(TestScreenshotOptions.of("fly_lock_off"));
             server.runCommand("kill @e[type=minecraft:husk]");
 
-            // A mistake in the file keeps it off and leaves the file alone.
-            write("{\"autoAim\": \"yes\"}");
+            // A mistake in the file keeps it off and leaves the file alone. The other options still work.
+            String mistake = "{\"autoAim\": \"yes\", \"pilotCamera\": false}";
+            ClientOptions.write(mistake);
             reenterFlyMode(context);
-            check(context.computeOnClient(client -> !ClientConfig.autoAim()) && read().contains("yes"),
+            check(context.computeOnClient(client -> !ClientConfig.autoAim() && !ClientConfig.pilotCamera()
+                    && ClientConfig.pilotThirdPerson()) && ClientOptions.read().equals(mistake),
                     "A broken option should count as off and stay in the file");
 
             // Turning it on applies the next time the player enters fly mode.
-            write("{\"autoAim\": true}");
+            ClientOptions.write("{\"autoAim\": true, \"pilotThirdPerson\": false}");
             reenterFlyMode(context);
             check(context.computeOnClient(client -> ClientConfig.autoAim()), "Auto-aim should be on now");
             context.runOnClient(client -> FlightControls.circle().scroll(-1_000.0));
@@ -184,7 +185,7 @@ public class GhastFlightLockClientGameTest implements FabricClientGameTest {
             context.waitTicks(3);
             check(Math.abs(radius(context) - AimCircle.MIN_RADIUS) < 1.0E-6, "The size should stay between flights");
         } finally {
-            delete();
+            ClientOptions.delete();
         }
     }
 
@@ -195,31 +196,6 @@ public class GhastFlightLockClientGameTest implements FabricClientGameTest {
         context.getInput().pressKey(InputConstants.KEY_X);
         context.waitTicks(10);
         check(context.computeOnClient(client -> FlightControls.inFlyMode()), "X should switch back to fly mode");
-    }
-
-    private static String read() {
-        try {
-            return Files.readString(ClientConfig.FILE);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    // The test game's own config folder, under build/run/clientGameTest.
-    private static void write(String text) {
-        try {
-            Files.writeString(ClientConfig.FILE, text);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    private static void delete() {
-        try {
-            Files.deleteIfExists(ClientConfig.FILE);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 
     /** Moves the husk a tenth of a block toward +x, half a player's walking speed. */
