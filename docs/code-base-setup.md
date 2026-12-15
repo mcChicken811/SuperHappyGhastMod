@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 17:41:01 UTC
+**Last modified** 2026-12-15 18:18:35 UTC
 
 # Codebase setup
 
@@ -101,7 +101,7 @@ The full client suite takes about two minutes, because each test class builds it
 | `deck` | `GhastDeckGameTest` | `GhastDeckClientGameTest` |
 | `rocket` | `GhastRocketsGameTest` | `GhastRocketsClientGameTest` |
 | `flight` | `GhastFlightGameTest` | `GhastFlightClientGameTest`, `GhastFlightAimClientGameTest`, `GhastFlightLockClientGameTest` |
-| `camera` | None. The server's part is in `GhastFireballsGameTest` | `GhastCameraClientGameTest` |
+| `camera` | None. The server's part is in `GhastFireballsGameTest` | `GhastCameraClientGameTest`, `GhastCameraBuildClientGameTest` |
 | `ropes` | None. The pull is in `GhastFlightGameTest` | `GhastRopesClientGameTest` |
 
 To pick one class, use its whole name, such as `-PgameTests=GhastShieldsClientGameTest`. New test classes join a section automatically when their name contains its word. Name them `Ghast<Feature>GameTest` and `Ghast<Feature>ClientGameTest`, and register them in [the test mod's fabric.mod.json](../src/gametest/resources/fabric.mod.json) as usual.
@@ -267,7 +267,7 @@ The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappygha
 
 - **Multiplayer is untested.**
 - **No collision yet.** Players and mobs walk through the blocks, and the blocks pass through terrain.
-- **Pilots can hardly build in hover mode**, because the ghast turns to where they look.
+- **Pilots have about a second to build in hover mode**, because the ghast turns to where they look.
 - **Forced riding.** `/ride` can still seat a rider when every seat is taken or blocked.
 
 The [design report](research/ghast-deck-grid-design-2026-12-15.md#limits) lists the rest.
@@ -292,9 +292,12 @@ The [flight client test](../src/gametest/java/io/github/mcchicken811/superhappyg
 2. While piloting, press **F5** a few times. Leaving still restores the view from before boarding.
 3. In third person, put the crosshair on a block some way off and press **V**: the shot hits that block. Switch to fly mode and do the same with the circle off to one side.
 4. Back the ghast against a wall, and fly under a low ceiling. The camera comes closer instead of going into the blocks.
-5. Set `pilotThirdPerson` to `false` in `run/config/superhappyghast.json` and board again: the view stays. Set `pilotCamera` to `false`: third person is vanilla's, without a crosshair.
+5. Throw an egg and shoot an arrow while hovering in third person: they fly toward the crosshair.
+6. Build a house, a tall tower and a long plank on the ghast and pilot it. Each time the whole build is in view and the crosshair is free. The tower stands beside the crosshair. Look up and down, change the field of view, and fly.
+7. Hover without moving, with a block in hand, and turn round to look down at your ghast. The square under the crosshair is outlined, and a click places there. Be quick: the ghast turns after you.
+8. Set `pilotThirdPerson` to `false` in `run/config/superhappyghast.json` and board again: the view stays. Set `pilotCamera` to `false`: third person is vanilla's, without a crosshair.
 
-The [camera client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastCameraClientGameTest.java) covers these with real keys and takes screenshots.
+The [camera client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastCameraClientGameTest.java) and the [test with builds](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastCameraBuildClientGameTest.java) cover these with real keys and take screenshots.
 
 ## Verify rocket boosts
 

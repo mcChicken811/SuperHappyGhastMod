@@ -1,34 +1,64 @@
 package io.github.mcchicken811.superhappyghast.client;
 
+import io.github.mcchicken811.superhappyghast.GhastFrame;
 import io.github.mcchicken811.superhappyghast.ShootFireballPayload;
+import io.github.mcchicken811.superhappyghast.deck.DeckBlock;
+import io.github.mcchicken811.superhappyghast.deck.DeckBlocks;
+import io.github.mcchicken811.superhappyghast.deck.DeckGrid;
 import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
+import io.github.mcchicken811.superhappyghast.flight.PilotFraming;
 import io.github.mcchicken811.superhappyghast.flight.PilotView;
 import io.github.mcchicken811.superhappyghast.flight.PilotViewSwitch;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniond;
+import org.joml.Quaterniondc;
+import org.joml.Vector3d;
 import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The pilot's third-person view. Taking the front seat switches to it and leaving the seat restores the player's own
- * view. The camera stands further back and higher than vanilla's, so the ghast doesn't cover what the crosshair points
- * at. Each part has its own option in {@link ClientConfig}.
+ * view. The camera stands where the whole ghast and everything built on it are on screen, and clear of the crosshair, as
+ * {@link PilotFraming} works out. Each part has its own option in {@link ClientConfig}.
  */
 public final class PilotCamera {
-    private static final int EASE_TICKS = 8;
-    // Keeps the view clear of a ceiling, with room for the edges of the screen.
+    // Height in GUI pixels of the hotbar with the experience bar, hearts and food above it.
+    private static final double HUD_HEIGHT = 40.0;
+    // Ticks in which the camera covers about two thirds of the way to its place.
+    private static final double EASE = 4.0;
+    // Keeps the view clear of walls beside and above the eyes, with room for the edges of the screen.
     private static final double WALL_GAP = 0.5;
+    // The pilot's head above their eyes, and half the width of their shoulders.
+    private static final double HEAD = 0.3;
+    private static final double SHOULDERS = 0.4;
+
+    // Degrees between the pilot's look and the ghast's face.
+    private static final double ROUND_FROM = 30.0;
+    private static final double ROUND_FULLY = 50.0;
+    // Blocks above the pilot's eyes where the crosshair passes while they look round.
+    private static final double OVER_HEAD = 0.8;
 
     // Client thread only.
     private static final PilotViewSwitch<CameraType> SWITCH = new PilotViewSwitch<>(CameraType.THIRD_PERSON_BACK);
     private static boolean piloting;
-    private static int ticksPiloting;
+    private static boolean justBoarded;
+    private static PilotFraming.Side side = PilotFraming.Side.BELOW;
+    // Where the camera is, on its way to where it should be. Null before the first frame in this view.
+    private static @Nullable PilotView view;
+    // In ticks of the ghast's age.
+    private static double lastFrame;
 
     private PilotCamera() {}
 
@@ -43,14 +73,16 @@ public final class PilotCamera {
         if (now && !piloting) {
             // Each time, so a change to the file applies without a restart.
             ClientConfig.load();
-            ticksPiloting = 0;
-        } else if (now && ticksPiloting < EASE_TICKS) {
-            ticksPiloting++;
+            justBoarded = true;
         }
         piloting = now;
-        CameraType view = SWITCH.update(now, ClientConfig.pilotThirdPerson(), client.options.getCameraType());
-        if (view != null) {
-            client.options.setCameraType(view);
+        CameraType type = SWITCH.update(now, ClientConfig.pilotThirdPerson(), client.options.getCameraType());
+        if (type != null) {
+            client.options.setCameraType(type);
+        }
+        if (!active(client)) {
+            view = null;
+            side = PilotFraming.Side.BELOW;
         }
     }
 
@@ -67,38 +99,131 @@ public final class PilotCamera {
     }
 
     /**
-     * Returns how far the camera can rise before it would enter a block.
+     * Returns how far the camera can move before it would enter a block.
      *
      * @param entity the entity the camera follows
      * @param eyes the camera's position at the entity's eyes
-     * @param up the camera's up direction
-     * @param wanted how far to rise
-     * @return the distance, at most {@code wanted}
+     * @param wanted where it should go from there
+     * @return as much of {@code wanted} as there is room for
      */
-    public static double headroom(Entity entity, Vec3 eyes, Vec3 up, double wanted) {
-        HitResult hit = entity.level().clip(new ClipContext(eyes, eyes.add(up.scale(wanted + WALL_GAP)),
+    public static Vec3 room(Entity entity, Vec3 eyes, Vec3 wanted) {
+        double length = wanted.length();
+        if (length < 1.0E-6) {
+            return wanted;
+        }
+        HitResult hit = entity.level().clip(new ClipContext(eyes, eyes.add(wanted.scale((length + WALL_GAP) / length)),
                 ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, entity));
         return hit.getType() == HitResult.Type.MISS ? wanted
-                : Math.max(0.0, hit.getLocation().distanceTo(eyes) - WALL_GAP);
+                : wanted.scale(Math.max(0.0, hit.getLocation().distanceTo(eyes) - WALL_GAP) / length);
     }
 
     /**
-     * Returns where to put the camera.
+     * Returns where to put the camera, and moves it on its way there.
      *
      * @param entity the entity the camera follows
+     * @param eyes the camera's position at the entity's eyes
+     * @param rotation the camera's rotation
      * @param vanillaBack how far behind the eyes vanilla puts the camera
      * @param partialTick the frame's partial tick
      * @return the place, or null to leave vanilla's camera alone
      */
-    public static @Nullable PilotView view(@Nullable Entity entity, float vanillaBack, float partialTick) {
-        if (!(entity instanceof LocalPlayer player) || !active(Minecraft.getInstance())) {
-            return null;
-        }
-        HappyGhast ghast = ShootFireballPayload.frontSeatMount(player);
+    public static @Nullable PilotView follow(@Nullable Entity entity, Vec3 eyes, Quaterniondc rotation,
+            float vanillaBack, float partialTick) {
+        Minecraft client = Minecraft.getInstance();
+        HappyGhast ghast = entity instanceof LocalPlayer player && active(client)
+                ? ShootFireballPayload.frontSeatMount(player) : null;
         if (ghast == null) {
             return null;
         }
-        return PilotView.of(ghast.getBbWidth())
-                .from(vanillaBack, FlightAttitude.ease((ticksPiloting + partialTick) / EASE_TICKS));
+        PilotView goal = goal(client, ghast, eyes, rotation, vanillaBack, partialTick);
+        double now = ghast.tickCount + partialTick;
+        PilotView last = view;
+        if (last == null) {
+            // Boarding starts from vanilla's place. Coming back with F5 doesn't.
+            last = justBoarded ? new PilotView(0.0, 0.0, vanillaBack) : goal;
+            justBoarded = false;
+        }
+        double share = 1.0 - Math.exp(-Math.max(0.0, now - lastFrame) / EASE);
+        PilotView next = last.toward(goal, view == null ? 0.0 : share);
+        view = next;
+        lastFrame = now;
+        return next;
+    }
+
+    private static PilotView goal(Minecraft client, HappyGhast ghast, Vec3 eyes, Quaterniondc rotation,
+            float vanillaBack, float partialTick) {
+        Vec3 position = ghast.getPosition(partialTick);
+        Quaterniond body = GhastFrame.rotation(ghast, partialTick);
+        Vec3 localEyes = GhastFrame.toLocal(ghast, eyes, position, body);
+        // The ghast and its pilot, then what is built on it.
+        List<AABB> parts = body(ghast, localEyes);
+        int bare = parts.size();
+        for (DeckBlock block : DeckBlocks.of(ghast).all()) {
+            parts.add(new AABB(block.cell()).move(0.0, DeckGrid.TOP, 0.0));
+        }
+        // The choice of side and the least distance come from the view straight ahead, so they change only with the
+        // build and not while the pilot looks around.
+        PilotFraming ahead = framing(client);
+        // The view's own rotation, with the steepness and the turn it has from the ghast.
+        PilotFraming now = framing(client);
+        Quaterniond toView = new Quaterniond(rotation).conjugate().mul(body);
+        Vector3d corner = new Vector3d();
+        double usual = vanillaBack;
+        for (int index = 0; index < parts.size(); index++) {
+            AABB part = parts.get(index);
+            for (int i = 0; i < 8; i++) {
+                corner.set((i & 1) == 0 ? part.minX : part.maxX, (i & 2) == 0 ? part.minY : part.maxY,
+                        (i & 4) == 0 ? part.minZ : part.maxZ).sub(localEyes.x, localEyes.y, localEyes.z);
+                // The ghast's left is the left of a view along its face.
+                ahead.add(-corner.x, corner.y, -corner.z);
+                toView.transform(corner);
+                now.add(corner.x, corner.y, corner.z);
+            }
+            if (index == bare - 1) {
+                usual = Math.max(vanillaBack, ahead.distance(PilotFraming.Side.BELOW));
+            }
+        }
+        side = ahead.choose(side, usual);
+        PilotView clear = now.view(side, Math.max(usual, ahead.distance(side)));
+        double round = lookingRound(client, toView);
+        return round > 0.0 ? clear.toward(new PilotView(0.0, OVER_HEAD, clear.back()), round) : clear;
+    }
+
+    // Whether a hovering pilot turns to look at their own ghast, from 0 to 1. The crosshair then has to pass over it,
+    // not clear of it, so they can click what is on it. The ghast turns after them, which ends this. Steering also turns
+    // away from the way the ghast faces, but with a movement key held.
+    private static double lookingRound(Minecraft client, Quaterniondc toView) {
+        Options options = client.options;
+        if (FlightControls.inFlyMode() || options.keyUp.isDown() || options.keyDown.isDown()
+                || options.keyLeft.isDown() || options.keyRight.isDown() || options.keyJump.isDown()) {
+            return 0.0;
+        }
+        Vector3d face = toView.transform(new Vector3d(0.0, 0.0, 1.0));
+        Vector3d up = toView.transform(new Vector3d(0.0, 1.0, 0.0));
+        // How far the face is to the side of the view, around the ghast's own up direction.
+        Vector3d ahead = new Vector3d(0.0, 0.0, -1.0);
+        ahead.sub(up.mul(up.dot(ahead), new Vector3d()));
+        if (ahead.length() < 1.0E-3) {
+            return 0.0;
+        }
+        double degrees = Math.toDegrees(face.angle(ahead));
+        return FlightAttitude.ease((degrees - ROUND_FROM) / (ROUND_FULLY - ROUND_FROM));
+    }
+
+    // In the ghast's frame.
+    private static List<AABB> body(HappyGhast ghast, Vec3 eyes) {
+        double half = ghast.getBbWidth() / 2.0;
+        List<AABB> parts = new ArrayList<>();
+        parts.add(new AABB(-half, 0.0, -half, half, ghast.getBbHeight(), half));
+        parts.add(new AABB(eyes.x - SHOULDERS, eyes.y - HEAD, eyes.z - SHOULDERS,
+                eyes.x + SHOULDERS, eyes.y + HEAD, eyes.z + SHOULDERS));
+        return parts;
+    }
+
+    private static PilotFraming framing(Minecraft client) {
+        var window = client.getWindow();
+        // The player's setting. The camera's own value changes with speed and would move the camera.
+        return new PilotFraming(client.options.fov().get(), (double) window.getWidth() / window.getHeight(),
+                client.gui.hud.isHidden() ? 0.0 : HUD_HEIGHT / window.getGuiScaledHeight());
     }
 }

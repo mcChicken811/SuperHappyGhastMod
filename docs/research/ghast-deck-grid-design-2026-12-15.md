@@ -1,6 +1,6 @@
 **Created** 2026-12-15 17:37:58 UTC
 
-**Last modified** 2026-12-15 17:37:58 UTC
+**Last modified** 2026-12-15 18:18:35 UTC
 
 # Building freely on a Happy Ghast
 
@@ -94,7 +94,7 @@ The next phase needs:
 
 - **Multiplayer is untested.**
 - **No collision yet.** Players and mobs walk through blocks, and blocks pass through terrain.
-- **The pilot can hardly build.** In hover mode the ghast turns to where its pilot looks, so the top moves out of view within about a second. Passengers can look around freely.
+- **The pilot can hardly build.** In hover mode the ghast turns to where its pilot looks, so the top moves out of view within about a second. The [pilot's camera](pilot-camera-design-2026-12-15.md#where-the-camera-stands) lets them aim at it meanwhile. Passengers can look around freely.
 - Riders mine five times slower, as vanilla slows anyone who isn't standing on the ground.
 - An empty ghast's goggles sit on the front of its head and cover part of the front squares until something stands there.
 - Pistons and shulker boxes don't push players or mobs correctly.

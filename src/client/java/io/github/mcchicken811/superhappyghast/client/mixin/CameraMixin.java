@@ -84,16 +84,18 @@ abstract class CameraMixin {
         superhappyghast$turn(view != null ? view.rotateY(Math.PI) : null);
     }
 
-    // Raised first and then moved back, so vanilla's check for walls still applies.
+    // Moved across first and then back, so vanilla's check for walls still applies.
     @WrapOperation(method = "alignWithEntity", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/Camera;getMaxZoom(F)F"))
     private float superhappyghast$pilotView(Camera camera, float distance, Operation<Float> original,
             @Local(argsOnly = true) float partialTicks) {
-        PilotView view = PilotCamera.view(entity, distance, partialTicks);
-        if (view == null || entity == null) {
+        Entity followed = entity;
+        PilotView view = PilotCamera.follow(followed, position, new Quaterniond(rotation), distance, partialTicks);
+        if (view == null || followed == null) {
             return original.call(camera, distance);
         }
-        setPosition(position.add(new Vec3(up).scale(PilotCamera.headroom(entity, position, new Vec3(up), view.up()))));
+        Vec3 across = new Vec3(left).scale(-view.right()).add(new Vec3(up).scale(view.up()));
+        setPosition(position.add(PilotCamera.room(followed, position, across)));
         return original.call(camera, (float) view.back());
     }
 

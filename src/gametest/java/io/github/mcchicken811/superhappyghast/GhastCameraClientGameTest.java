@@ -12,18 +12,22 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
+import java.util.Locale;
+
 /** The pilot's third-person view: switching to it and back, where the camera stands, and what the crosshair aims at. */
 public class GhastCameraClientGameTest implements FabricClientGameTest {
-    private static final PilotView PLACE = PilotView.of(4.0);
-    private static final String GHAST = "@e[type=minecraft:happy_ghast,limit=1,sort=nearest]";
+    static final String GHAST = "@e[type=minecraft:happy_ghast,limit=1,sort=nearest]";
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -112,7 +116,7 @@ public class GhastCameraClientGameTest implements FabricClientGameTest {
         for (float pitch : new float[] {0.0F, 35.0F, -35.0F}) {
             context.getInput().lookAt(0.0F, pitch);
             context.waitTicks(20);
-            expectPlace(context, PLACE, "hovering with pitch " + pitch);
+            expectUsualPlace(context, "hovering with pitch " + pitch);
             context.takeScreenshot(TestScreenshotOptions.of("pilot_hover_" + (int) pitch));
         }
     }
@@ -123,7 +127,7 @@ public class GhastCameraClientGameTest implements FabricClientGameTest {
         context.waitTicks(20);
         Vec3 near = context.computeOnClient(client -> {
             Camera camera = client.gameRenderer.mainCamera();
-            return camera.position().add(forward(camera).scale(PLACE.back() + 2.5));
+            return camera.position().add(forward(camera).scale(place(client).z + 2.5));
         });
         server.runCommand("setblock " + block(near) + " minecraft:gold_block");
         context.waitTicks(5);
@@ -133,6 +137,39 @@ public class GhastCameraClientGameTest implements FabricClientGameTest {
         context.takeScreenshot(TestScreenshotOptions.of("pilot_hover_reach"));
         server.runCommand("setblock " + block(near) + " minecraft:air");
         context.waitTicks(2);
+
+        // A mob under the crosshair, above the pilot's look.
+        server.runCommand(String.format(Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f "
+                + "{NoAI:1b,NoGravity:1b,Silent:1b}", near.x, near.y - 1.0, near.z));
+        context.waitTicks(5);
+        check(context.computeOnClient(client -> client.hitResult instanceof EntityHitResult), "The husk should be "
+                + "under the crosshair");
+        context.getInput().pressKey(options -> options.keyAttack);
+        context.waitTicks(3);
+        check(server.computeOnServer(mc -> mc.overworld().getEntities(EntityTypes.HUSK, husk ->
+                husk.getHealth() < husk.getMaxHealth()).size() == 1), "The attack should hit the husk");
+        server.runCommand("kill @e[type=minecraft:husk]");
+        context.waitTicks(25);
+
+        // An egg and an arrow fly to what the crosshair covers. It is near, so the pilot's own look points well below.
+        server.runCommand("execute at " + GHAST + " run fill ~-12 ~ ~14 ~12 ~14 ~14 minecraft:stone");
+        server.runCommand("give @p minecraft:egg 16");
+        server.runCommand("give @p minecraft:bow");
+        server.runCommand("give @p minecraft:arrow 16");
+        context.waitTicks(5);
+        context.getInput().pressKey(options -> options.keyHotbarSlots[0]);
+        context.waitTicks(2);
+        context.getInput().pressKey(options -> options.keyUse);
+        expectThrownAtCrosshair(context, server, EntityTypes.EGG);
+        context.getInput().pressKey(options -> options.keyHotbarSlots[1]);
+        context.waitTicks(2);
+        context.getInput().holdKeyFor(options -> options.keyUse, 25);
+        expectThrownAtCrosshair(context, server, EntityTypes.ARROW);
+        check(context.computeOnClient(client -> Math.abs(player(client).getXRot()) < 0.01F),
+                "The pilot's own look should be back");
+        server.runCommand("clear @p");
+        server.runCommand("execute at " + GHAST + " run fill ~-12 ~ ~14 ~12 ~14 ~14 minecraft:air");
+        context.waitTicks(5);
 
         for (float[] look : new float[][] {{0.0F, 0.0F}, {12.0F, 8.0F}}) {
             context.getInput().lookAt(look[0], look[1]);
@@ -152,6 +189,33 @@ public class GhastCameraClientGameTest implements FabricClientGameTest {
             server.runCommand("kill @e[type=superhappyghast:charged_fireball]");
             context.waitTicks(20);
         }
+    }
+
+    private static void expectThrownAtCrosshair(ClientGameTestContext context, TestServerContext server,
+            EntityType<?> type) {
+        Vec3 covered = context.computeOnClient(GhastCameraClientGameTest::covered);
+        Vec3 look = context.computeOnClient(client -> player(client).getLookAngle());
+        for (int i = 0; i < 10; i++) {
+            Vec3[] thrown = server.computeOnServer(mc -> {
+                var found = mc.overworld().getEntities(type, entity -> true);
+                return found.isEmpty() ? new Vec3[0] : new Vec3[] {found.getFirst().position(),
+                        found.getFirst().getDeltaMovement().normalize()};
+            });
+            if (thrown.length > 0) {
+                double off = degrees(thrown[1], covered.subtract(thrown[0]));
+                double offLook = degrees(thrown[1], look);
+                SuperHappyGhast.LOGGER.info("Camera test: {} flies {} degrees off the crosshair, {} off the look", type,
+                        off, offLook);
+                check(off < 4.0 && offLook > off + 2.0, type + " flies " + off + " degrees off the crosshair");
+                return;
+            }
+            context.waitTick();
+        }
+        throw new AssertionError("No " + type);
+    }
+
+    private static double degrees(Vec3 from, Vec3 to) {
+        return Math.toDegrees(Math.acos(Math.clamp(from.normalize().dot(to.normalize()), -1.0, 1.0)));
     }
 
     private static void wallBehind(ClientGameTestContext context, TestServerContext server) {
@@ -182,18 +246,18 @@ public class GhastCameraClientGameTest implements FabricClientGameTest {
         context.waitTicks(20);
         input.pressKey(InputConstants.KEY_X);
         context.waitTicks(20);
-        expectPlace(context, PLACE, "in level flight");
+        expectUsualPlace(context, "in level flight");
         context.takeScreenshot(TestScreenshotOptions.of("pilot_fly_level"));
         // Roll and turn. The camera keeps its place in the tilted view.
         input.holdKeyFor(options -> options.keyRight, 12);
         input.moveCursor(1, 0);
         input.moveCursor(200, -120);
         context.waitTicks(12);
-        expectPlace(context, PLACE, "in a rolled turn");
+        expectUsualPlace(context, "in a rolled turn");
         context.takeScreenshot(TestScreenshotOptions.of("pilot_fly_rolled"));
         input.pressKey(InputConstants.KEY_X);
         context.waitTicks(60);
-        expectPlace(context, PLACE, "hovering again");
+        expectUsualPlace(context, "hovering again");
         leave(context, server);
     }
 
@@ -205,7 +269,7 @@ public class GhastCameraClientGameTest implements FabricClientGameTest {
         view(context, CameraType.THIRD_PERSON_BACK);
         context.waitTicks(5);
         // Vanilla's distance for a Happy Ghast.
-        expectPlace(context, new PilotView(8.0, 0.0), "with the camera option off");
+        expectPlace(context, new PilotView(0.0, 0.0, 8.0), "with the camera option off");
         check(context.computeOnClient(client -> !PilotCamera.active(client)), "The pilot's camera should be off");
         context.takeScreenshot(TestScreenshotOptions.of("pilot_options_off"));
         leave(context, server);
@@ -213,34 +277,34 @@ public class GhastCameraClientGameTest implements FabricClientGameTest {
         ClientOptions.delete();
     }
 
-    private static void summon(TestServerContext server) {
+    static void summon(TestServerContext server) {
         // High up, with nothing around but what the test builds.
         server.runCommand("execute in minecraft:overworld run tp @p 0 110 0");
         server.runCommand("summon minecraft:happy_ghast 0 100 0 "
                 + "{Rotation:[0f,0f],equipment:{body:{id:\"minecraft:white_harness\",count:1}}}");
     }
 
-    private static void mount(ClientGameTestContext context, TestServerContext server) {
+    static void mount(ClientGameTestContext context, TestServerContext server) {
         server.runCommand("execute at @p run ride @p mount " + GHAST);
         context.waitFor(client -> player(client).getVehicle() instanceof HappyGhast);
         context.waitTicks(20);
     }
 
     /** Boards a new ghast as its pilot. */
-    private static void board(ClientGameTestContext context, TestServerContext server) {
+    static void board(ClientGameTestContext context, TestServerContext server) {
         server.runCommand("kill @e[type=minecraft:happy_ghast]");
         context.waitTicks(25);
         summon(server);
         mount(context, server);
     }
 
-    private static void leave(ClientGameTestContext context, TestServerContext server) {
+    static void leave(ClientGameTestContext context, TestServerContext server) {
         server.runCommand("ride @p dismount");
         context.waitFor(client -> player(client).getVehicle() == null);
         context.waitTicks(2);
     }
 
-    private static void view(ClientGameTestContext context, CameraType view) {
+    static void view(ClientGameTestContext context, CameraType view) {
         context.runOnClient(client -> client.options.setCameraType(view));
     }
 
@@ -251,12 +315,20 @@ public class GhastCameraClientGameTest implements FabricClientGameTest {
 
     private static void expectPlace(ClientGameTestContext context, PilotView expected, String when) {
         Vector3d place = context.computeOnClient(GhastCameraClientGameTest::place);
-        check(place.distance(0.0, expected.up(), expected.back()) < 0.3,
+        check(place.distance(expected.right(), expected.up(), expected.back()) < 0.3,
                 "The camera should be at " + expected + " " + when + ", not " + place);
     }
 
+    // Behind and above, for a ghast without a build. The building test checks what that shows.
+    private static void expectUsualPlace(ClientGameTestContext context, String when) {
+        Vector3d place = context.computeOnClient(GhastCameraClientGameTest::place);
+        SuperHappyGhast.LOGGER.info("Camera test: the camera is at {} {}", place, when);
+        check(Math.abs(place.x) < 0.3 && place.y > 1.0 && place.y < 6.0 && place.z > 15.0 && place.z < 24.0,
+                "The camera should be behind and above " + when + ", not at " + place);
+    }
+
     /** Where the camera is from the pilot's eyes, as right, up and back in its own view. */
-    private static Vector3d place(Minecraft client) {
+    static Vector3d place(Minecraft client) {
         Camera camera = client.gameRenderer.mainCamera();
         LocalPlayer player = player(client);
         Vec3 offset = camera.position().subtract(player.getEyePosition(
@@ -264,20 +336,20 @@ public class GhastCameraClientGameTest implements FabricClientGameTest {
         return new Quaterniond(camera.rotation()).transformInverse(new Vector3d(offset.x, offset.y, offset.z));
     }
 
-    private static Vec3 forward(Camera camera) {
+    static Vec3 forward(Camera camera) {
         Vector3d forward = new Quaterniond(camera.rotation()).transform(new Vector3d(0.0, 0.0, -1.0));
         return new Vec3(forward.x, forward.y, forward.z);
     }
 
     /** The point in the middle of the screen, past the ghast. */
-    private static Vec3 covered(Minecraft client) {
+    static Vec3 covered(Minecraft client) {
         Camera camera = client.gameRenderer.mainCamera();
         Vec3 forward = forward(camera);
-        Vec3 from = camera.position().add(forward.scale(PLACE.back()));
+        Vec3 from = camera.position().add(forward.scale(place(client).z));
         return clip(client, from, from.add(forward.scale(100.0)));
     }
 
-    private static Vec3 clip(Minecraft client, Vec3 from, Vec3 to) {
+    static Vec3 clip(Minecraft client, Vec3 from, Vec3 to) {
         HitResult hit = player(client).level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, player(client)));
         check(hit.getType() == HitResult.Type.BLOCK, "There should be a wall ahead");
@@ -285,7 +357,7 @@ public class GhastCameraClientGameTest implements FabricClientGameTest {
     }
 
     /** Waits for the new shot and returns its position and direction. */
-    private static Vec3[] shot(ClientGameTestContext context, TestServerContext server) {
+    static Vec3[] shot(ClientGameTestContext context, TestServerContext server) {
         for (int i = 0; i < 10; i++) {
             context.waitTicks(1);
             Vec3[] shot = server.computeOnServer(mc -> {
@@ -301,19 +373,19 @@ public class GhastCameraClientGameTest implements FabricClientGameTest {
         throw new AssertionError("V didn't fire");
     }
 
-    private static String block(Vec3 at) {
+    static String block(Vec3 at) {
         var pos = BlockPos.containing(at);
         return pos.getX() + " " + pos.getY() + " " + pos.getZ();
     }
 
-    private static LocalPlayer player(Minecraft client) {
+    static LocalPlayer player(Minecraft client) {
         if (client.player == null) {
             throw new AssertionError("No player");
         }
         return client.player;
     }
 
-    private static void check(boolean condition, String message) {
+    static void check(boolean condition, String message) {
         if (!condition) {
             throw new AssertionError(message);
         }

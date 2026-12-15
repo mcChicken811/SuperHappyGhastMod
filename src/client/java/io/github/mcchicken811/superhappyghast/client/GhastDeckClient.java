@@ -200,7 +200,8 @@ public final class GhastDeckClient {
 
     /**
      * Returns a hit on the nearest block on a ghast along the crosshair, or with a block in hand on a ghast's top face,
-     * if it is nearer than what the crosshair hit.
+     * if it is nearer than what the crosshair hit. In the pilot's third-person view, their own ghast is searched along
+     * the camera's line of sight instead of from their eyes, as far as their hands reach.
      *
      * @param player this client's player
      * @param camera the camera entity
@@ -212,12 +213,24 @@ public final class GhastDeckClient {
         behindTopFace = null;
         double range = player.blockInteractionRange();
         Vec3 from = camera.getEyePosition(partialTick);
+        PilotPick.Sight sight = PilotPick.sight();
+        HappyGhast own = sight != null && player.getVehicle() instanceof HappyGhast mount ? mount : null;
+        if (sight != null && own != null) {
+            BlockHitResult hit = clipOwn(player, own, sight, from, range, partialTick);
+            if (hit != null) {
+                behindTopFace = isTopFace(player.level(), hit) ? current : null;
+                return hit;
+            }
+        }
         Vec3 to = from.add(camera.getViewVector(partialTick).scale(range));
         AABB ray = new AABB(from, to);
         Set<HappyGhast> ghasts = new LinkedHashSet<>(DeckBlocks.near(player.level(), ray.inflate(NEAR)));
         boolean building = GhastDeck.isBuilding(player);
         if (building) {
             ghasts.addAll(player.level().getEntities(EntityTypes.HAPPY_GHAST, ray.inflate(NEAR), GhastDeck::canBuildOn));
+        }
+        if (own != null) {
+            ghasts.remove(own);
         }
         if (ghasts.isEmpty()) {
             return null;
@@ -241,6 +254,17 @@ public final class GhastDeckClient {
             behindTopFace = current;
         }
         return best;
+    }
+
+    // What the crosshair covers on the pilot's own ghast, if they can reach it and nothing in the world is in front.
+    private static @Nullable BlockHitResult clipOwn(LocalPlayer player, HappyGhast ghast, PilotPick.Sight sight,
+            Vec3 eyes, double range, float partialTick) {
+        Vec3 position = ghast.getPosition(partialTick);
+        Quaterniond rotation = GhastFrame.rotation(ghast, partialTick);
+        BlockHitResult hit = GhastDeck.clip(ghast, sight.camera(), sight.covered(), position, rotation,
+                CollisionContext.of(player), GhastDeck.isBuilding(player));
+        return hit != null && new DeckRegion(ghast).toLocal(hit.getLocation())
+                .closerThan(GhastFrame.toLocal(ghast, eyes, position, rotation), range) ? hit : null;
     }
 
     // How far the crosshair reaches, squared. Vanilla stops at the ghasts' upright hit boxes, even out of reach, but

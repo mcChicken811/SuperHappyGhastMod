@@ -3,23 +3,14 @@ package io.github.mcchicken811.superhappyghast.flight;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PilotViewTest {
-    private static final double VANILLA = 8.0;
-
     @Test
-    void standsFurtherBackAndHigherThanVanilla() {
-        PilotView view = PilotView.of(4.0);
-        assertTrue(view.back() > VANILLA && view.up() > 0.0, view.toString());
-        assertEquals(new PilotView(view.back() * 2.0, view.up() * 2.0), PilotView.of(8.0), "It grows with the ghast");
-    }
-
-    @Test
-    void movesThereFromVanillasPlace() {
-        PilotView view = PilotView.of(4.0);
-        assertEquals(new PilotView(VANILLA, 0.0), view.from(VANILLA, 0.0));
-        assertEquals(new PilotView((VANILLA + view.back()) / 2.0, view.up() / 2.0), view.from(VANILLA, 0.5));
-        assertEquals(view, view.from(VANILLA, 1.0));
+    void movesTowardAnother() {
+        PilotView vanilla = new PilotView(0.0, 0.0, 8.0);
+        PilotView goal = new PilotView(-4.0, 2.0, 20.0);
+        assertEquals(vanilla, vanilla.toward(goal, 0.0));
+        assertEquals(new PilotView(-2.0, 1.0, 14.0), vanilla.toward(goal, 0.5));
+        assertEquals(goal, vanilla.toward(goal, 1.0));
     }
 }

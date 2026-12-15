@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 17:41:01 UTC
+**Last modified** 2026-12-15 18:18:35 UTC
 
 # Development journal
 
@@ -8,6 +8,22 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 18:18:35 UTC — The pilot's camera fits the build
+
+- **Request.** Second phase of the owner's request: the camera adjusts by itself, so that the crosshair has its own space and the view tries to cover the whole ghast. It now also has to cover what is built on it. Updated [FR-13](requirement/functional-requirement.md#fr-13--pilots-third-person-view) and the [design report](research/pilot-camera-design-2026-12-15.md).
+- **Merge.** This branch first took in free building (`c3b3c89`). The deck client test clicks from the pilot's own eyes, so it now opens `ClientOptions.ownView()`.
+- **Change.**
+  - `PilotFraming` works out the nearest place from which the ghast, its pilot and every block are on screen, above the hotbar and clear of the crosshair. Tall builds go beside the crosshair. The camera goes at most 64 blocks back, and then the free middle comes first.
+  - The pilot can place and mine on their own ghast in this view: what the crosshair covers is outlined and clicked. They have to look round at it without moving, and the ghast turns after them within about a second.
+  - Arrows, eggs and other used items now go to what the crosshair covers while hovering too.
+- **Bug fixed.** Looking steeply up put the ghast in front of the crosshair.
+- **Checks.**
+  - The full offline build passed with 78 server game tests, and all fourteen client game tests passed. A new one checks seven builds at five angles, in flight and on other screens, through the game's own camera.
+  - Both camera tests and the deck test also passed with Sodium, Iris and Complementary shaders.
+  - The screenshots of every build were compared by eye. One showed a house filling the screen at a narrow field of view, which is fixed.
+- **Lesson.** A pilot's click lands a little after they aim, while the ghast turns. Tests should click at once, without a screenshot in between.
+- **Open.** Pilots have little time to build, because the ghast turns to where they look. Changing that is the owner's choice. Multiplayer and other camera mods are untested.
 
 ## 2026-12-15 17:37:58 UTC — Free building on the ghast
 

@@ -23,7 +23,8 @@
     "MouseHandlerMixin",
     "MultiPlayerGameModeMixin",
     "ParticleEngineMixin",
-    "ParticleMixin"
+    "ParticleMixin",
+    "PilotUseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

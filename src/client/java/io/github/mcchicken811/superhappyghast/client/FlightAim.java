@@ -222,47 +222,84 @@ public final class FlightAim {
     }
 
     // Where a line of sight from the third-person camera passes the pilot's eyes. Aiming starts there, so nothing
-    // between the camera and the ghast counts. The camera was placed for the last frame, so this puts it where it stands
-    // for the given eyes and view.
+    // between the camera and the ghast counts.
     private static Vec3 pastEyes(Camera camera, Vec3 eye, Quaterniondc view, Vec3 direction) {
+        return line(camera, eye, view, direction).pastEyes();
+    }
+
+    // The camera was placed for the last frame, so this puts it where it stands for the given eyes and view.
+    private static Line line(Camera camera, Vec3 eye, Quaterniondc view, Vec3 direction) {
         Vec3 moved = camera.position().subtract(lastEyes);
         Vector3d offset = new Quaterniond(camera.rotation()).transformInverse(new Vector3d(moved.x, moved.y, moved.z));
         double depth = offset.z;
         view.transform(offset);
+        Vec3 from = eye.add(offset.x, offset.y, offset.z);
         Vector3d ahead = view.transform(new Vector3d(0.0, 0.0, -1.0));
         double along = direction.dot(new Vec3(ahead.x, ahead.y, ahead.z));
-        return eye.add(offset.x, offset.y, offset.z).add(direction.scale(depth / along));
+        return new Line(from, direction, from.add(direction.scale(depth / along)));
+    }
+
+    /**
+     * Returns the line of sight through the crosshair or the flight cross in {@link PilotCamera}'s view.
+     *
+     * @param client the game client
+     * @param partialTick the frame's partial tick
+     * @return the line, or null in any other view, where vanilla aims from the pilot's eyes
+     */
+    static @Nullable Line line(Minecraft client, float partialTick) {
+        LocalPlayer player = client.player;
+        HappyGhast ghast = player != null ? GhastFlight.pilotedMount(player) : null;
+        if (player == null || !PilotCamera.active(client)) {
+            return null;
+        }
+        Vec3 eye = player.getEyePosition(partialTick);
+        Camera camera = client.gameRenderer.mainCamera();
+        FlightCursor cursor = FlightControls.cursor();
+        if (cursor == null || ghast == null) {
+            Quaterniond view = FlightCamera.view(player, partialTick);
+            Vector3d ahead = view.transform(new Vector3d(0.0, 0.0, -1.0));
+            return line(camera, eye, view, new Vec3(ahead.x, ahead.y, ahead.z));
+        }
+        Quaterniond attitude = GhastFlight.attitude(ghast).rotation(partialTick);
+        Vector3d through = attitude.transform(cursor.direction(camera.getFov()));
+        Vec3 aim = lockedAim(partialTick);
+        return line(camera, eye, attitude.rotateY(Math.PI), aim != null ? aim.subtract(camera.position()).normalize()
+                : new Vec3(through.x, through.y, through.z));
+    }
+
+    /**
+     * Returns what a line of sight meets first beyond the pilot's eyes.
+     *
+     * @param player the pilot
+     * @param line the line
+     * @param reaching whether to look for what the pilot could click, entities included, rather than for a shot's target
+     * @return the point, far away if there is nothing
+     */
+    static Vec3 covered(LocalPlayer player, Line line, boolean reaching) {
+        Vec3 from = line.pastEyes();
+        Vec3 to = from.add(line.direction().scale(RANGE));
+        Vec3 block = player.level().clip(new ClipContext(from, to,
+                reaching ? ClipContext.Block.OUTLINE : ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
+                .getLocation();
+        EntityHitResult entity = reaching ? ProjectileUtil.getEntityHitResult(player, from, block,
+                new AABB(from, block).inflate(1.0), EntitySelector.CAN_BE_PICKED, from.distanceToSqr(block)) : null;
+        return entity != null ? entity.getLocation() : block;
     }
 
     /**
      * Returns the direction from a hovering pilot's eyes to what the crosshair covers in {@link PilotCamera}'s view,
-     * whose camera stands above and behind them.
+     * whose camera stands away from them.
      *
      * @param client the game client
      * @param partialTick the frame's partial tick
-     * @param reaching whether to look for what the pilot could click, entities included, rather than for a shot's target
+     * @param reaching whether to look for what the pilot could click, as in {@link #covered}
      * @return a unit vector in the world, or null if the crosshair already follows the pilot's look
      */
     static @Nullable Vec3 throughCrosshair(Minecraft client, float partialTick, boolean reaching) {
         LocalPlayer player = client.player;
-        if (player == null || FlightControls.inFlyMode() || !PilotCamera.active(client)) {
-            return null;
-        }
-        Vec3 eye = player.getEyePosition(partialTick);
-        Quaterniond view = FlightCamera.view(player, partialTick);
-        Vector3d ahead = view.transform(new Vector3d(0.0, 0.0, -1.0));
-        Vec3 direction = new Vec3(ahead.x, ahead.y, ahead.z);
-        Vec3 from = pastEyes(client.gameRenderer.mainCamera(), eye, view, direction);
-        Vec3 to = from.add(direction.scale(RANGE));
-        HitResult block = player.level().clip(new ClipContext(from, to,
-                reaching ? ClipContext.Block.OUTLINE : ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        Vec3 covered = block.getLocation();
-        if (reaching) {
-            EntityHitResult entity = ProjectileUtil.getEntityHitResult(player, from, covered,
-                    new AABB(from, covered).inflate(1.0), EntitySelector.CAN_BE_PICKED, from.distanceToSqr(covered));
-            covered = entity != null ? entity.getLocation() : covered;
-        }
-        return covered.subtract(eye).normalize();
+        Line line = FlightControls.inFlyMode() ? null : line(client, partialTick);
+        return line == null || player == null ? null : covered(player, line, reaching)
+                .subtract(player.getEyePosition(partialTick)).normalize();
     }
 
     // The mob already locked while it stays in or near the circle, or else the one nearest the circle's centre.
@@ -341,6 +378,15 @@ public final class FlightAim {
                 ClipContext.Fluid.NONE, player));
         return hit.getType() == HitResult.Type.BLOCK ? hit.getLocation() : null;
     }
+
+    /**
+     * A line of sight from the pilot's third-person camera.
+     *
+     * @param camera where the camera is
+     * @param direction a unit vector in the world
+     * @param pastEyes where the line comes level with the pilot's eyes
+     */
+    record Line(Vec3 camera, Vec3 direction, Vec3 pastEyes) {}
 
     /**
      * A point on screen.

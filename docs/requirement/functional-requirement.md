@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 17:41:01 UTC
+**Last modified** 2026-12-15 18:18:35 UTC
 
 # Functional requirements
 
@@ -153,7 +153,7 @@ and the observable result that confirms it works. Link any associated
 | --- | --- | --- |
 | `autoAim` | `false` | Whether fly mode locks onto hostile mobs inside the circle ([FR-10](#fr-10--hover-and-fly-modes)) |
 | `pilotThirdPerson` | `true` | Whether taking the pilot's seat switches to third person, until the pilot leaves it ([FR-13](#fr-13--pilots-third-person-view)) |
-| `pilotCamera` | `true` | Whether the pilot's third-person camera stands further back and higher. With `false`, the mod leaves the camera to vanilla and other mods. |
+| `pilotCamera` | `true` | Whether the pilot's third-person camera keeps the ghast and its build in view and clear of the crosshair. With `false`, the mod leaves the camera to vanilla and other mods. |
 
 - The file is read when the game starts, and each time the player takes the pilot's seat or enters fly mode, so a change needs no restart.
 - If the file or an option is missing, it is added with its default, and anything else in the file stays.
@@ -177,8 +177,12 @@ and the observable result that confirms it works. Link any associated
 
 - When a player takes the pilot's seat, their view switches to third person from behind. When they leave the seat in any way, the view they had before comes back. Passengers keep their own view.
 - F5 works as usual while piloting. It doesn't change which view comes back.
-- In third person from behind, the pilot's camera stands 18 blocks behind their eyes and 2.5 above, so the whole ghast is below the crosshair. In fly mode it tilts with the ghast. Walls and ceilings stop it, as in vanilla.
-- In that view the crosshair also shows while hovering. Shots, clicks and attacks go to what it covers, within the usual reach.
+- In third person from behind, the pilot's camera shows the whole ghast and everything built on it, above the hotbar, and keeps the middle of the screen free for the crosshair. It allows for the field of view, the window's shape and any angle of view. In fly mode it tilts with the ghast.
+  - The ghast is below the crosshair. With a tall build that would need a distant camera, it goes beside the crosshair.
+  - The camera goes at most 64 blocks back. If a build still doesn't fit, the middle stays free and its far ends leave the screen.
+  - It moves smoothly when the build changes. Walls and ceilings stop it, as in vanilla.
+- In that view the crosshair also shows while hovering. Shots, clicks, attacks, arrows and thrown items go to what it covers, within the usual reach. The pilot's own build never catches a shot.
+- A hovering pilot who looks round at their ghast without moving can place and mine blocks under the crosshair, until the ghast has turned after them.
 - Both parts can be turned off ([FR-11](#fr-11--client-options)).
 
 See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [pilot's camera](../research/pilot-camera-design-2026-12-15.md), [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), the [deck](../research/ghast-deck-design-2026-12-15.md) and its [working blocks](../research/ghast-deck-blocks-design-2026-12-15.md), the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).
