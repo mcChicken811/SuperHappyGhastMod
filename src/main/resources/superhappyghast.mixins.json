@@ -11,6 +11,7 @@
     "EntityMixin",
     "EntityOnDeckMixin",
     "FallingBlockEntityMixin",
+    "HappyGhastFollowMixin",
     "HappyGhastMixin",
     "HopperBlockEntityMixin",
     "LeashableMixin",

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 18:25:15 UTC
+**Last modified** 2026-12-15 18:46:56 UTC
 
 # Codebase setup
 
@@ -101,6 +101,8 @@ The full client suite takes about two minutes, because each test class builds it
 | `deck` | `GhastDeckGameTest`, `GhastDeckEdgeCasesGameTest` | `GhastDeckClientGameTest` |
 | `rocket` | `GhastRocketsGameTest` | `GhastRocketsClientGameTest` |
 | `flight` | `GhastFlightGameTest` | `GhastFlightClientGameTest`, `GhastFlightAimClientGameTest`, `GhastFlightLockClientGameTest` |
+| `hover` | None. The server's part is in `GhastFlightGameTest` | `GhastHoverClientGameTest` |
+| `camera` | None. The server's part is in `GhastFireballsGameTest` | `GhastCameraClientGameTest`, `GhastCameraBuildClientGameTest` |
 | `ropes` | None. The pull is in `GhastFlightGameTest` | `GhastRopesClientGameTest` |
 
 ### Test on a dedicated server
@@ -116,6 +118,8 @@ The test then joins a real server on this computer. Its files, `eula.txt` includ
 ### Pick a test class
 
 To pick one class, use its whole name, such as `-PgameTests=GhastShieldsClientGameTest`. New test classes join a section automatically when their name contains its word. Name them `Ghast<Feature>GameTest` and `Ghast<Feature>ClientGameTest`, and register them in [the test mod's fabric.mod.json](../src/gametest/resources/fabric.mod.json) as usual.
+
+In client tests that look through the pilot's eyes, open `ClientOptions.ownView()` before the world. Otherwise boarding switches to third person.
 
 In server tests, make players with `MockPlayers.survival`, which puts them inside the arena. Vanilla makes them at the world's origin, and a rider who starts there picks up other tests' dropped items.
 
@@ -279,10 +283,18 @@ The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappygha
 - **Multiplayer is untested.** See [Test on a dedicated server](#test-on-a-dedicated-server).
 - **A moving ghast carries nobody** on its blocks, like on its back. It stops for players.
 - **Walls have small steps** while the ghast isn't square to the world.
-- **Pilots can hardly build in hover mode**, because the ghast turns to where they look.
 - **Forced riding.** `/ride` can still seat a rider when every seat is taken or blocked.
 
 The [design report](research/ghast-deck-grid-design-2026-12-15.md#limits) lists the rest.
+
+## Verify hover steering
+
+1. Pilot a harnessed Happy Ghast without pressing movement keys and look all the way round. The ghast keeps its heading, also while you hold **Space** or **Left Shift**.
+2. Look behind and hold **W**. The ghast flies where you look at once and turns round meanwhile, starting gently. Let go halfway: it stops turning there. **A**, **S** and **D** turn it too.
+3. Look behind while hovering still and press **V**. The shot leaves the mouth in front and flies to the crosshair behind.
+4. With a second player, check that they see the ghast face the same way throughout.
+
+The [hover client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastHoverClientGameTest.java) covers steps 1 to 3 with real keys in first and third person, and compares the server's heading.
 
 ## Verify hover and fly modes
 
@@ -297,6 +309,19 @@ The [design report](research/ghast-deck-grid-design-2026-12-15.md#limits) lists 
 9. Hang a boat from the ghast with a lead and roll in fly mode. The ropes stay on the four orange corner knots, also while levelling out. Upside down they pass through the body, which is a [known limit](research/ghast-flight-modes-design-2026-12-15.md#limits).
 
 The [flight client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightClientGameTest.java) covers steps 1 to 7 with real keys and mouse movement, except the full loop, arrows and clicking. The [aiming client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightAimClientGameTest.java) checks shots against the circle's place on screen. The [locking client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightLockClientGameTest.java) checks the auto-aim option, scrolling, the ring, locking onto a husk, the sway and aiming ahead. The [flight server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightGameTest.java) cover the rules, shields on a rolled ghast, the ropes' pull, and that the ghast isn't solid. The [ropes client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastRopesClientGameTest.java) covers step 9 with a boat tied by the test, and flies with it at every speed. Known problems are in the [design report](research/ghast-flight-modes-design-2026-12-15.md#limits).
+
+## Verify the pilot's camera
+
+1. In first person, take the pilot's seat. The view moves behind the ghast, with the whole ghast below the crosshair. Press **Z**: first person is back. Try it again from the front view.
+2. While piloting, press **F5** a few times. Leaving still restores the view from before boarding.
+3. In third person, put the crosshair on a block some way off and press **V**: the shot hits that block. Switch to fly mode and do the same with the circle off to one side.
+4. Back the ghast against a wall, and fly under a low ceiling. The camera comes closer instead of going into the blocks.
+5. Throw an egg and shoot an arrow while hovering in third person: they fly toward the crosshair.
+6. Build a house, a tall tower and a long plank on the ghast and pilot it. Each time the whole build is in view and the crosshair is free. The tower stands beside the crosshair. Look up and down, change the field of view, and fly.
+7. Hover without moving, with a block in hand, and turn round to look down at your ghast. The square under the crosshair is outlined, and a click places there. Mine a block and open a chest the same way. Take your time: the ghast keeps its heading.
+8. Set `pilotThirdPerson` to `false` in `run/config/superhappyghast.json` and board again: the view stays. Set `pilotCamera` to `false`: third person is vanilla's, without a crosshair.
+
+The [camera client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastCameraClientGameTest.java) and the [test with builds](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastCameraBuildClientGameTest.java) cover these with real keys and take screenshots.
 
 ## Verify rocket boosts
 

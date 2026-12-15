@@ -132,6 +132,34 @@ public class GhastFireballsGameTest {
     }
 
     @GameTest
+    public void hoverShotFollowsTheCrosshairsAimButNotNonsense(GameTestHelper test) {
+        // In third person the client says what the crosshair covers. Its direction decides the block, not the look.
+        Player pilot = MockPlayers.survival(test);
+        HappyGhast ghast = mount(test, pilot);
+        Vec3 aim = Vec3.directionFromRotation(60.0F, 0.0F);
+        Vec3 hit = GhastFireballs.aimPoint(test.getLevel(), pilot.getEyePosition(), aim, GhastFireballs.AIM_RANGE);
+        if (hit == null) {
+            throw test.assertionException("Expected the aim to meet the arena's floor or wall");
+        }
+        GhastFireballs.fire(pilot, HALF_CHARGE, aim, null, GhastFireballs.AIM_RANGE);
+        ChargedFireball shot = onlyShot(test);
+        Vec3 expected = hit.subtract(HappyGhastMouth.worldPosition(ghast)).normalize();
+        test.assertTrue(shot.getDeltaMovement().normalize().dot(expected) > 0.99999, "Shot missed the aimed point");
+        shot.discard();
+
+        // A direction that isn't one counts as none, so the shot follows the look.
+        for (Vec3 nonsense : new Vec3[] {Vec3.ZERO, new Vec3(Double.NaN, 0.0, 1.0), new Vec3(0.0, 1.0E9, 0.0)}) {
+            ghast.tickCount++;
+            GhastFireballs.fire(pilot, HALF_CHARGE, nonsense, null, NO_AIM);
+            shot = onlyShot(test);
+            test.assertTrue(shot.getDeltaMovement().normalize().dot(pilot.getLookAngle()) > 0.99999,
+                    "Shot followed " + nonsense);
+            shot.discard();
+        }
+        test.succeed();
+    }
+
+    @GameTest
     public void noBlockOnRayUsesRiderFacingAndClearsMount(GameTestHelper test) {
         Player pilot = MockPlayers.survival(test);
         HappyGhast ghast = mount(test, pilot);

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 18:25:15 UTC
+**Last modified** 2026-12-15 19:08:29 UTC
 
 # Development journal
 
@@ -8,6 +8,29 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 19:08:29 UTC — Building and the pilot's camera merged
+
+- **Request.** The owner asked for both worktrees to be merged, tested, documented and committed. `feat/deck-grid` and `feat/pilot-camera` are now in `feat/flee-mode`. The entries below describe each phase.
+- **Merge.** Only documents and two lists conflicted, in `superhappyghast.mixins.json` and the test mod's `fabric.mod.json`. Both sides were kept.
+- **Checks on the merged code.**
+  - The full offline build passed with 101 server game tests, and all seventeen client game tests passed. The dedicated server test ran in single player.
+  - The deck, collision, camera, hover and seat client tests passed with Sodium, Iris, Lithium, ImmediatelyFast, EntityCulling, MoreCulling and Complementary shaders. All server tests passed with Lithium, C2ME, FerriteCore and Krypton.
+- **Open.**
+  - Multiplayer is untested. The [dedicated server test](code-base-setup.md#test-on-a-dedicated-server) waits for the owner to accept the Minecraft EULA.
+  - A pilot who boards by clicking the ghast's face starts out looking back at it. Whether to turn them forward is the owner's choice.
+
+## 2026-12-15 18:46:56 UTC — A hovering ghast keeps its heading
+
+- **Request.** The owner decided: "make it so that ghast hold its head while player aren't pressing movement key, ghast turn toward player facing direction whilst movement key is pressed in hover mode." This gives pilots time to build from their seat. Updated [FR-10](requirement/functional-requirement.md#fr-10--hover-and-fly-modes), [FR-13](requirement/functional-requirement.md#fr-13--pilots-third-person-view) and the [rider controls report](research/rider-controls-design-2026-12-15.md#hover-steering).
+- **My defaults.** Going up and down doesn't turn the ghast. When the pilot presses a key, the ghast flies along their look at once, even while it still has to turn, and the turn starts gently.
+- **Change.** `HoverSteering` steers on the pilot's client. The server and other players' clients now only follow the heading that client sends. Vanilla turned the ghast there too, which put its body up to 14 degrees off.
+- **Camera.** The crosshair stays on the ghast for as long as a hovering pilot looks round at it. Moving off and stopping ease between the two camera places.
+- **Checks.**
+  - The full offline build passed with 79 server game tests, one of them new, and all fifteen client game tests passed. The new hover test uses real keys in first and third person and compares the server's heading every tick.
+  - From the pilot's seat in survival, a test places three blocks, mines one by hand for almost four seconds and opens a chest.
+- **For tests.** Vanilla's plain mock player leaves a ghast's movement to the server. Use `makeMockServerPlayerInLevel` to test a ghast that a client steers.
+- **Open.** Another player's client is untested. A pilot who boards by clicking the ghast's face starts out looking at it, because the ghast no longer turns round by itself. Rocket boosts in hover mode still go the way the ghast faces, even if the pilot looks behind.
 
 ## 2026-12-15 18:25:15 UTC — Review of building on the ghast
 
@@ -24,6 +47,22 @@ flaky tests, workarounds, or open issues relevant to the next contributor.
   - The deck, collision, seats and new server client tests passed.
 - **Not run.** The new client test can join a dedicated server, but that needs the Minecraft EULA accepted, which is the owner's choice. See [Test on a dedicated server](code-base-setup.md#test-on-a-dedicated-server). It ran in single player instead.
 - **Open.** Two players together are untested.
+
+## 2026-12-15 18:18:35 UTC — The pilot's camera fits the build
+
+- **Request.** Second phase of the owner's request: the camera adjusts by itself, so that the crosshair has its own space and the view tries to cover the whole ghast. It now also has to cover what is built on it. Updated [FR-13](requirement/functional-requirement.md#fr-13--pilots-third-person-view) and the [design report](research/pilot-camera-design-2026-12-15.md).
+- **Merge.** This branch first took in free building (`c3b3c89`). The deck client test clicks from the pilot's own eyes, so it now opens `ClientOptions.ownView()`.
+- **Change.**
+  - `PilotFraming` works out the nearest place from which the ghast, its pilot and every block are on screen, above the hotbar and clear of the crosshair. Tall builds go beside the crosshair. The camera goes at most 64 blocks back, and then the free middle comes first.
+  - The pilot can place and mine on their own ghast in this view: what the crosshair covers is outlined and clicked. They have to look round at it without moving, and the ghast turns after them within about a second.
+  - Arrows, eggs and other used items now go to what the crosshair covers while hovering too.
+- **Bug fixed.** Looking steeply up put the ghast in front of the crosshair.
+- **Checks.**
+  - The full offline build passed with 78 server game tests, and all fourteen client game tests passed. A new one checks seven builds at five angles, in flight and on other screens, through the game's own camera.
+  - Both camera tests and the deck test also passed with Sodium, Iris and Complementary shaders.
+  - The screenshots of every build were compared by eye. One showed a house filling the screen at a narrow field of view, which is fixed.
+- **Lesson.** A pilot's click lands a little after they aim, while the ghast turns. Tests should click at once, without a screenshot in between.
+- **Open.** Pilots have little time to build, because the ghast turns to where they look. Changing that is the owner's choice. Multiplayer and other camera mods are untested.
 
 ## 2026-12-15 18:04:33 UTC — Solid blocks on the ghast
 
@@ -50,6 +89,17 @@ flaky tests, workarounds, or open issues relevant to the next contributor.
   - The deck client test passed alone and with Sodium, Iris, Lithium, MoreCulling, ImmediatelyFast, EntityCulling and Complementary shaders. The seats, rider controls, forms, flight and shields client tests passed without other mods. I looked through the screenshots of the deck test.
 - **For tests.** EntityCulling stops ghasts that are out of view, so a test that turns a ghast must look at it and wait for the client's body to turn.
 - **Open.** Collision. A pilot can hardly build, because the ghast turns to where they look. Multiplayer is untested.
+
+## 2026-12-15 17:14:24 UTC — A third-person camera for the pilot
+
+- **Request.** The owner asked for third person whenever a player takes the pilot's seat, with the earlier view back on leaving, and a camera further back and slightly higher, so that the player sees where the crosshair points. It had to be possible to turn it off. This is the first of two phases: later the camera will fit what is built on the ghast. Added [FR-13](requirement/functional-requirement.md#fr-13--pilots-third-person-view) and the [design report](research/pilot-camera-design-2026-12-15.md).
+- **Change.**
+  - `PilotCamera` switches the view and places the camera 18 blocks behind the pilot's eyes and 2.5 above. The crosshair also shows while hovering.
+  - Shots, clicks and attacks go to what the crosshair covers. The server now accepts an aim direction while hovering too, checked as in fly mode.
+  - `ClientConfig` has two more options, `pilotThirdPerson` and `pilotCamera`. A mistake in one option no longer affects the others.
+- **For tests.** Boarding now changes the view. Tests that need the player's own view open `ClientOptions.ownView()`.
+- **Checks.** The full offline build passed with 71 server game tests. All thirteen client game tests passed. A new one covers the camera. The screenshots were compared by eye.
+- **Open.** Looking steeply up puts the ghast in front of the crosshair. Arrows and thrown items follow the look while hovering, so they land below the crosshair. The camera's line of sight doesn't look for deck blocks. Multiplayer and other camera mods are untested.
 
 ## 2026-12-15 17:02:23 UTC — Two worktrees for building on the ghast and the pilot's camera
 

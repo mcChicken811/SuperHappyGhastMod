@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 18:25:15 UTC
+**Last modified** 2026-12-15 18:46:56 UTC
 
 # Fabric startup and fireballs
 
@@ -45,7 +45,8 @@ Only the game client applies the [client mixin config](../../src/client/resource
 - `HappyGhastDescendMixin` lowers the pilot's ghast while the descend key is held.
 - `LocalPlayerMixin`, `LevelRendererMixin`, `ClientLevelMixin`, `LevelEventHandlerMixin`, `ParticleMixin` and `ParticleEngineMixin` aim at, outline and sound [deck blocks](#deck) on the ghast, and show their particles. `MultiPlayerGameModeMixin`, `BlockStatePredictionHandlerMixin` and `MinecraftMixin` predict clicks on them.
 - `HappyGhastFlightMixin` flies the ghast this client's player pilots in fly mode.
-- `CameraMixin` and `LivingEntityRendererMixin` tilt the pilot's view, the ghast and its riders. `CameraMixin` also records where the pilot's eyes are, for aiming in third person.
+- `CameraMixin` and `LivingEntityRendererMixin` tilt the pilot's view, the ghast and its riders. `CameraMixin` also records where the pilot's eyes are, for aiming in third person, and places the [pilot's camera](#pilots-camera).
+- `HudMixin`, `MinecraftMixin`, `EntityViewMixin` and `PilotUseMixin` show the crosshair in the pilot's third-person view and make clicks and used items go to what it covers.
 - `EntityRendererMixin` draws the four ropes of a hanging boat or animal to the ghast's corners as drawn, and lights the ghast and its riders with deck blocks.
 - `MouseHandlerMixin` sends the mouse to the flight cursor in fly mode. It also moves the cursor toward its target every frame, and sends scrolling to the aiming circle.
 
@@ -53,7 +54,7 @@ The [compatibility mixin config](../../src/client/resources/superhappyghast.comp
 
 ## Firing a shot
 
-Each tick the front rider's client feeds the key's state to a `ChargeMeter`. On release it sends the charge as a power from 0 to 100. The server checks the rider in the front seat and ignores duplicate requests for that ghast in the same tick. It then casts a ray from the rider's eyes along their view, or through the cursor in [fly mode](#hover-and-fly-modes), up to 128 blocks. The ray stops at blocks that would stop a projectile, and at unloaded chunks so it never loads them. The server spawns a `ChargedFireball` whose `FireballStrength` comes from the charge. It starts at the ghast's mouth and aims at the hit point, or along the rider's look vector on a miss. The ghast owns the vanilla fireball, so its passengers are excluded from the initial collision check. A nearby explosion can still cause damage.
+Each tick the front rider's client feeds the key's state to a `ChargeMeter`. On release it sends the charge as a power from 0 to 100. The server checks the rider in the front seat and ignores duplicate requests for that ghast in the same tick. It then casts a ray from the rider's eyes along their view, or along the direction the client sends, up to 128 blocks. That points through the cursor in [fly mode](#hover-and-fly-modes), and at what the crosshair covers in the [pilot's third-person view](#pilots-camera). The ray stops at blocks that would stop a projectile, and at unloaded chunks so it never loads them. The server spawns a `ChargedFireball` whose `FireballStrength` comes from the charge. It starts at the ghast's mouth and aims at the hit point, or along the rider's look vector on a miss. The ghast owns the vanilla fireball, so its passengers are excluded from the initial collision check. A nearby explosion can still cause damage.
 
 After a shot, the server sends `ghast_shot` with the ghast's ID to modded players tracking it. Each client shows the ghast's shooting face for 10 ticks.
 
@@ -111,6 +112,7 @@ The [design report](../research/rider-controls-design-2026-12-15.md) explains wh
 - `client.RiderControls` registers **Descend** and **Leave** under the `RIDING_HAPPY_GHAST` key context. The context is active in game while riding a Happy Ghast on a server that advertises `leave_ghast`, and it conflicts only with itself.
 - Pressing Leave sends `LeaveGhastPayload`, after `FlightControls` has levelled and stopped the ghast if its pilot was in [fly mode](#hover-and-fly-modes). The server dismounts the sender if they ride a Happy Ghast.
 - `KeyboardInputMixin` clears the sneak flag in that context, so the server never dismounts the rider for sneaking. Unmodded clients and vanilla servers keep vanilla behaviour.
+- `client.HoverSteering` and `flight.HoverTurn` hold the hovering ghast's heading until its pilot moves it, through `HappyGhastHoverMixin`. Everywhere but on the pilot's client, `HappyGhastFollowMixin` keeps the heading that client sends. So the ghast's heading and its pilot's look can be far apart.
 - `HappyGhastDescendMixin` subtracts vanilla's jump lift from `getRiddenInput` for this client's pilot. The pilot's client moves the ghast, so descending needs no packet.
 
 ## Shields
@@ -146,7 +148,7 @@ The [free building report](../research/ghast-deck-grid-design-2026-12-15.md) des
 
 ## Hover and fly modes
 
-The `flight` package and its [design report](../research/ghast-flight-modes-design-2026-12-15.md) cover the feature. Hover mode is vanilla's movement plus the [rider controls](#rider-controls). Everything below is fly mode.
+The `flight` package and its [design report](../research/ghast-flight-modes-design-2026-12-15.md) cover the feature. Hover mode is vanilla's movement with the steering and keys of the [rider controls](#rider-controls). Everything below is fly mode.
 
 - Each side keeps a `FlightAttitude` per ghast, advanced at the end of its tick. It is a quaternion from the body frame to the world in fly mode and while levelling out, and inactive otherwise. `GhastFrame`, the seats, `client.FlightTilt` and `client.FlightCamera` all read it.
 - The pilot's client flies the ghast. `client.FlightControls` steps `FlightModel` from `HappyGhast.tickRidden` and moves it in `travel`. Vanilla's vehicle packet carries the position, and `FlyPayload` carries the attitude and boost each tick.
@@ -156,6 +158,15 @@ The `flight` package and its [design report](../research/ghast-flight-modes-desi
 - The boost and fly mode descend keys use the `FLYING` key context, separate from the riding keys, so they can share keys with them.
 - The pilot's client follows its own flight instead of the synced attitude, so it sees no delay.
 - Every frame, `client.FlightControls` turns the pilot's look to the cross, so vanilla aims items, reach and attacks there. The camera has its own rotation. Use `GhastFlight.face` for the way the ghast faces, not the pilot's look.
+
+## Pilot's camera
+
+See the [design report](../research/pilot-camera-design-2026-12-15.md).
+
+- `client.PilotCamera` switches the view when this client's player takes or leaves the front seat, with `flight.PilotViewSwitch`, and says where the camera stands.
+- `flight.PilotFraming` works out where the camera stands from the corners of the ghast, its pilot and its blocks, the field of view and the window. It knows nothing of Minecraft, so JUnit covers it.
+- The camera isn't at the pilot's eyes. To find what the crosshair covers, use `FlightAim.line` and `covered`, which follow the line of sight from the real camera.
+- `client.PilotPick` lends that direction to vanilla's search for what the crosshair hits and to using items. `GhastDeckClient.pick` searches the pilot's own ghast from the camera.
 
 ## Rocket boosts
 

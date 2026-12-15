@@ -1,6 +1,6 @@
 **Created** 2026-12-15 17:37:58 UTC
 
-**Last modified** 2026-12-15 18:25:15 UTC
+**Last modified** 2026-12-15 18:46:56 UTC
 
 # Building freely on a Happy Ghast
 
@@ -153,7 +153,7 @@ The pilot's client does this alone. The server sees the ghast turned slightly di
 - Mobs don't see builds when they look for a way.
 - Two builds pass through each other. A ghast's body stops at another ghast's build.
 - An open trapdoor above a ladder can't be climbed, and water on the ghast doesn't slow or wet anyone.
-- **The pilot can hardly build.** In hover mode the ghast turns to where its pilot looks, so the top moves out of view within about a second. Passengers can look around freely.
+- **The pilot builds while hovering still.** The ghast then [keeps its heading](rider-controls-design-2026-12-15.md#hover-steering), so they can look round at it. While they move, it turns after their look. Passengers can always look around freely.
 - Riders mine five times slower, as vanilla slows anyone who isn't standing on the ground.
 - An empty ghast's goggles sit on the front of its head and cover part of the front squares until something stands there.
 - Pistons don't push players or mobs, and shulker boxes may not.

@@ -1,12 +1,16 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 18:04:33 UTC
+**Last modified** 2026-12-15 18:46:56 UTC
 
 # SuperHappyGhastMod
 
 Ride in the front seat of a Happy Ghast, hold **V** to charge and release to fire. Rebind **Shoot Happy Ghast Fireball** under **Controls → Key Binds → Super Happy Ghast**, where all the mod's keys are.
 
 Hold **Space** to rise and **Left Shift** to sink. Press **Z** to leave the ghast from any seat, since Shift no longer dismounts. Rebind **Descend Happy Ghast** and **Leave Happy Ghast**. Without the mod on the server, vanilla controls apply.
+
+While you hold **W**, **A**, **S** or **D**, the ghast turns to where you look and flies that way. Let go, and it keeps facing the way it does while you look round, build on it or shoot.
+
+You see your ghast from behind while you pilot it, with everything you built on it, and shots, arrows and clicks go where the crosshair points. Press **F5** for another view. Leaving the seat brings your earlier view back.
 
 Press **X** to switch between **hover mode**, with the controls above, and **fly mode**, which flies the ghast like a spaceship:
 
@@ -29,11 +33,15 @@ The mod keeps your own options in `config/superhappyghast.json` in your game fol
 
 ```json
 {
-  "autoAim": false
+  "autoAim": false,
+  "pilotThirdPerson": true,
+  "pilotCamera": true
 }
 ```
 
 - **`autoAim`**: set to `true` to lock onto hostile mobs in fly mode. With `false`, the cross stays in the middle of the circle. A change applies the next time you press **X** to enter fly mode. It affects only you, on any server.
+- **`pilotThirdPerson`**: switches to third person when you take the pilot's seat, and back to your own view when you leave it. Set it to `false` to keep your view.
+- **`pilotCamera`**: keeps your whole ghast and what you built on it in view, beside a free crosshair, in the pilot's third-person view. Set it to `false` if another camera mod should decide. Changes to these two apply the next time you take the pilot's seat.
 
 ## More about your ghast
 

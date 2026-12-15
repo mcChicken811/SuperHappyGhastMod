@@ -1,6 +1,6 @@
 **Created** 2026-12-15 08:56:56 UTC
 
-**Last modified** 2026-12-15 09:19:56 UTC
+**Last modified** 2026-12-15 19:08:29 UTC
 
 # Compatibility with popular Fabric mods
 
@@ -30,6 +30,10 @@
 | Jade | 26.4.1 | Deck client test |
 
 **Shaders.** The whole client suite ran with Iris and Complementary Reimagined r5.10.1, and the deck test also with BSL 10.1.9 and MakeUp UltraFast 9.6b. Fly mode's tilted camera, shields, rockets, ropes and menus looked right. In all three packs, lights on the deck brighten the ghast at night, which the owner asked for. The packs light an entity from its block light, so the mod needs no code for Iris.
+
+**Pilot's camera.** Added later. Its two client tests and the deck test passed with Sodium, Iris and Complementary at once. Other camera mods are untested. `pilotCamera` turns it off ([design](pilot-camera-design-2026-12-15.md)).
+
+**Building, collision and hover steering.** Added later. The deck, collision, camera, hover and seat client tests passed with Sodium, Iris, Lithium, ImmediatelyFast, EntityCulling, MoreCulling and Complementary at once. All 101 server tests passed with Lithium, C2ME, FerriteCore and Krypton.
 
 **Together.** With all fifteen mods and Complementary at once, the deck, flight, shield and armour client tests passed, and so did every server test.
 

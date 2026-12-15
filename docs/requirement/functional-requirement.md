@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 18:04:33 UTC
+**Last modified** 2026-12-15 18:46:56 UTC
 
 # Functional requirements
 
@@ -17,7 +17,7 @@ and the observable result that confirms it works. Link any associated
 - The shot starts at the centre of the ghast's mouth. The mouth is a fixed point in the ghast's body frame, carried through the ghast's position, rotation and scale. A turned ghast therefore still fires from its mouth.
 - When the rider fires, the server casts a ray from the rider's eyes along their view, up to 128 blocks. The shot flies from the mouth toward the first point where the ray meets a block that would stop a projectile. Entities and fluids do not stop the ray, and it ends at unloaded chunks.
 - If the ray meets no block, the shot follows the rider's yaw and pitch.
-- In fly mode the ray follows the cursor instead of the view ([FR-10](#fr-10--hover-and-fly-modes)).
+- In fly mode the ray follows the cursor instead of the view ([FR-10](#fr-10--hover-and-fly-modes)). In the pilot's third-person view it goes to what the crosshair covers ([FR-13](#fr-13--pilots-third-person-view)).
 - Players on foot or in other seats cannot fire. Riders keep their seats ([FR-8](#fr-8--choosing-a-seat)), so when the front rider dismounts nobody can fire until someone sits in front. A dismounted rider's delayed request must have no effect.
 - The server owns spawning and validates the seat. A successful shot plays the ghast shooting sound and collides and explodes like a vanilla fireball.
 - For half a second (10 ticks) after a shot, every player with the mod who can see the ghast sees its shooting face. The face is the vanilla Ghast's shooting texture, with red eyes and an open mouth. Players without the mod see the normal face.
@@ -114,7 +114,10 @@ and the observable result that confirms it works. Link any associated
 ### FR-10 — Hover and fly modes
 
 - The pilot of a harnessed adult Happy Ghast presses **Switch Hover/Fly Mode** (default **X**) to switch modes. Every ride starts in hover mode.
-- **Hover mode** has the normal controls: steer by looking, ascend, and descend ([FR-6](#fr-6--descend-and-leave-keys)).
+- **Hover mode** has the normal controls: move, ascend and descend ([FR-6](#fr-6--descend-and-leave-keys)).
+  - While the pilot holds forward, back, left or right, the ghast turns toward where they look, at vanilla's speed. It moves along their look from the start, even while it is still turning.
+  - With none of those held, the ghast keeps its heading, body and head, however the pilot looks. Ascending and descending don't turn it.
+  - This holds in every view, and everyone sees the same heading.
 - **Fly mode** flies the ghast like a spaceship.
   - The mouse drags a cursor away from the screen's centre, and the ghast keeps turning toward it. The cursor is a circle joined to the centre by a thin line, in place of the crosshair.
   - The cursor follows the mouse with some damping: smoothly for small corrections, quickly for large movements, and never past where it was dragged. It feels the same at any frame rate.
@@ -159,10 +162,12 @@ and the observable result that confirms it works. Link any associated
 | Option | Default | Effect |
 | --- | --- | --- |
 | `autoAim` | `false` | Whether fly mode locks onto hostile mobs inside the circle ([FR-10](#fr-10--hover-and-fly-modes)) |
+| `pilotThirdPerson` | `true` | Whether taking the pilot's seat switches to third person, until the pilot leaves it ([FR-13](#fr-13--pilots-third-person-view)) |
+| `pilotCamera` | `true` | Whether the pilot's third-person camera keeps the ghast and its build in view and clear of the crosshair. With `false`, the mod leaves the camera to vanilla and other mods. |
 
-- The file is read when the game starts and each time the player enters fly mode, so a change needs no restart.
-- If the file or the option is missing, it is added with its default, and anything else in the file stays.
-- If the file has a mistake, the defaults apply, the log says what is wrong, and the file is left unchanged.
+- The file is read when the game starts, and each time the player takes the pilot's seat or enters fly mode, so a change needs no restart.
+- If the file or an option is missing, it is added with its default, and anything else in the file stays.
+- If an option has a mistake, its default applies and the other options still work. If the file can't be read at all, every default applies. Either way the log says what is wrong, and the file is left unchanged.
 
 ### FR-12 — Rocket boost
 
@@ -178,4 +183,16 @@ and the observable result that confirms it works. Link any associated
 - The boost starts as soon as the key is pressed and lasts its full time, even while the server lags.
 - The boost ends if the pilot leaves the front seat.
 
-See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), the [deck](../research/ghast-deck-design-2026-12-15.md) and its [working blocks](../research/ghast-deck-blocks-design-2026-12-15.md), the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).
+### FR-13 — Pilot's third-person view
+
+- When a player takes the pilot's seat, their view switches to third person from behind. When they leave the seat in any way, the view they had before comes back. Passengers keep their own view.
+- F5 works as usual while piloting. It doesn't change which view comes back.
+- In third person from behind, the pilot's camera shows the whole ghast and everything built on it, above the hotbar, and keeps the middle of the screen free for the crosshair. It allows for the field of view, the window's shape and any angle of view. In fly mode it tilts with the ghast.
+  - The ghast is below the crosshair. With a tall build that would need a distant camera, it goes beside the crosshair.
+  - The camera goes at most 64 blocks back. If a build still doesn't fit, the middle stays free and its far ends leave the screen.
+  - It moves smoothly when the build changes. Walls and ceilings stop it, as in vanilla.
+- In that view the crosshair also shows while hovering. Shots, clicks, attacks, arrows and thrown items go to what it covers, within the usual reach. The pilot's own build never catches a shot.
+- A hovering pilot who looks round at their ghast without moving can place, mine and use blocks under the crosshair for as long as they like.
+- Both parts can be turned off ([FR-11](#fr-11--client-options)).
+
+See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [pilot's camera](../research/pilot-camera-design-2026-12-15.md), [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), the [deck](../research/ghast-deck-design-2026-12-15.md) and its [working blocks](../research/ghast-deck-blocks-design-2026-12-15.md), the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

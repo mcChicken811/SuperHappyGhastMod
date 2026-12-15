@@ -24,7 +24,7 @@ public class GhastRiderControlsClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
-        try (var world = context.worldBuilder().create()) {
+        try (var ownView = ClientOptions.ownView(); var world = context.worldBuilder().create()) {
             var connection = world.getConnection();
             connection.waitForChunksDownload();
             var server = world.getServer();

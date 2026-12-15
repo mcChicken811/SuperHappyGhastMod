@@ -9,9 +9,12 @@
     "ClientLevelMixin",
     "ClientPacketListenerMixin",
     "EntityRendererMixin",
+    "EntityViewMixin",
     "HappyGhastDescendMixin",
     "HappyGhastFlightMixin",
+    "HappyGhastHoverMixin",
     "HappyGhastRendererMixin",
+    "HudMixin",
     "KeyboardInputMixin",
     "LevelEventHandlerMixin",
     "LevelRendererMixin",
@@ -21,7 +24,8 @@
     "MouseHandlerMixin",
     "MultiPlayerGameModeMixin",
     "ParticleEngineMixin",
-    "ParticleMixin"
+    "ParticleMixin",
+    "PilotUseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

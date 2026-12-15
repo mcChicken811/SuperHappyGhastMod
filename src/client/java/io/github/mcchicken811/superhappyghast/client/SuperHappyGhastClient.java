@@ -77,6 +77,7 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
         RiderControls.register();
         ClientConfig.load();
         FlightControls.register();
+        PilotCamera.register();
         FlightCrosshair.register();
         ChargeBarHud.register(() -> {
             // Stamina takes the shot charge's place in fly mode, except during a shot.

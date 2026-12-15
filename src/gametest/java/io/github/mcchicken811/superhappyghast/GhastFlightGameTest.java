@@ -14,6 +14,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Leashable;
@@ -24,6 +25,7 @@ import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
@@ -53,6 +55,30 @@ public class GhastFlightGameTest {
 
     private static FlyPayload fly(Quaterniond attitude, boolean boost) {
         return new FlyPayload(true, new Quaternionf(attitude), boost);
+    }
+
+    @GameTest
+    public void hoveringServerKeepsTheHeadingThePilotsClientSends(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        // Vanilla's other mock player leaves the ghast to the server.
+        ServerPlayer pilot = test.makeMockServerPlayerInLevel();
+        pilot.setGameMode(GameType.SURVIVAL);
+        test.assertTrue(pilot.startRiding(ghast, true, false), "Player could not mount");
+        // The pilot looks behind. Their client holds the ghast and sends its heading.
+        pilot.setYRot(170.0F);
+        test.runAfterDelay(5, () -> {
+            test.assertTrue(ghast.getYRot() == 0.0F && ghast.yBodyRot == 0.0F && ghast.yHeadRot == 0.0F,
+                    "The server turned the ghast to " + ghast.getYRot());
+            // As a vehicle packet sets it.
+            ghast.absSnapTo(ghast.getX(), ghast.getY(), ghast.getZ(), 40.0F, 0.0F);
+        });
+        test.runAfterDelay(8, () -> {
+            test.assertTrue(ghast.getYRot() == 40.0F && ghast.yBodyRot == 40.0F && ghast.yHeadRot == 40.0F,
+                    "Body and head should follow the heading, but are at " + ghast.yBodyRot);
+            test.assertTrue(ghast.getControllingPassenger() == pilot, "The player should pilot the ghast");
+            test.getLevel().getServer().getPlayerList().remove(pilot);
+            test.succeed();
+        });
     }
 
     @GameTest
