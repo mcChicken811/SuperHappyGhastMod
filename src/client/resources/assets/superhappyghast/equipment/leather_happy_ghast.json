@@ -6,6 +6,9 @@
           "color_when_undyed": -6265536
         },
         "texture": "superhappyghast:leather"
+      },
+      {
+        "texture": "superhappyghast:leather_overlay"
       }
     ]
   }

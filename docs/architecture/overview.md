@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 09:19:56 UTC
+**Last modified** 2026-12-15 09:30:46 UTC
 
 # Fabric startup and fireballs
 
@@ -100,7 +100,7 @@ The `armor` package and its [design report](../research/ghast-armor-design-2026-
 - `GhastArmor` registers one item per `GhastArmorMaterial`, with horse armour stats bound to the chest slot, since the body slot holds the harness.
 - `HappyGhastMixin` implements `HasCustomInventoryScreen`, so the inventory key opens the screen while riding. It also wears the chest slot down in `hurtArmor`.
 - The screen reuses vanilla's mount screen packet and `AbstractMountInventoryMenu`. `HappyGhastInventoryScreen` draws the horse layout with a smaller portrait.
-- `GhastArmorClient` draws worn armour with vanilla's `SimpleEquipmentLayer` on the `happy_ghast_body` layer. Its textures are painted at run time by `GhastArmorPainter`.
+- `GhastArmorClient` draws worn armour with vanilla's `SimpleEquipmentLayer` on the `happy_ghast_body` layer. `scripts/GhastArmorArt.java` draws its textures and the item icons, which are checked in.
 
 ## Rider controls
 

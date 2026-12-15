@@ -1,6 +1,6 @@
 **Created** 2026-12-15 00:22:26 UTC
 
-**Last modified** 2026-12-15 00:22:26 UTC
+**Last modified** 2026-12-15 09:30:46 UTC
 
 # Happy Ghast armour and equipment screen
 
@@ -8,7 +8,7 @@
 
 **Happy Ghasts can now wear armour in seven materials, and riders open a horse-style equipment screen with the inventory key.** Each piece gives the material's vanilla horse armour stats, so vanilla's armour formula reduces the ghast's damage as it does for horses and players. Pieces wear down like player armour, are repaired with their material, and always drop when the ghast dies.
 
-The feature reuses vanilla wherever it can: `HasCustomInventoryScreen` and the mount screen packet to open the screen, `AbstractMountInventoryMenu` for its slots, the `happy_ghast_body` equipment layer to draw worn armour, and the armour item components for stats, wear and repair. The only new art is original 16 by 16 item icons. Worn textures are painted at run time from each material's vanilla armour colours.
+The feature reuses vanilla wherever it can: `HasCustomInventoryScreen` and the mount screen packet to open the screen, `AbstractMountInventoryMenu` for its slots, the `happy_ghast_body` equipment layer to draw worn armour, and the armour item components for stats, wear and repair. The only new art is original 16 by 16 item icons. The worn textures are original too.
 
 ## Decisions
 
@@ -36,8 +36,24 @@ The feature reuses vanilla wherever it can: `HasCustomInventoryScreen` and the m
   - marks player-given armour as a guaranteed drop.
 - **`ServerPlayerMixin`** opens the screen as `ServerPlayer.openHorseInventory` does: it sends `ClientboundMountScreenOpenPacket` and sets up `HappyGhastInventoryMenu`, a subclass of `AbstractMountInventoryMenu`. **`ClientPacketListenerMixin`** builds the same menu and `HappyGhastInventoryScreen` when that packet names a Happy Ghast.
 - **Drawing.** `GhastArmorClient` adds vanilla's `SimpleEquipmentLayer` for the `happy_ghast_body` layer type, on a copy of the ghast's body model inflated by 0.1 model pixels. A harnessed body shrinks to 93.75%, so the armour sits between the body and the unshrunk harness, and the harness stays visible on top.
-- **Textures.** `GhastArmorPainter` paints a plated cap with rivets in five tones: a top plate, upper side and back plates, and a brow and cheek guards that leave the face open. The tones come from the material's vanilla humanoid armour texture: its median, light and brightest colours, plus darker shades of the median. Chainmail gets a mesh. The tentacles' corner of the sheet and the underside stay clear.
-- **Icons.** Original pixel art from a small generator: a boxy shell with an open visor and rivets, in a hand-picked five-tone palette per material. The leather icon is grey so the dye tint colours it.
+- **Textures.** Original art, drawn by [scripts/GhastArmorArt.java](../../scripts/GhastArmorArt.java) and checked in as PNG files. See [The art](#the-art).
+- **Icons.** Original pixel art from the same script. Leather has a grey layer that the dye colours, and a brown strap that keeps its colour.
+
+### The art
+
+The first textures were painted at run time in five flat tones, at half the resolution of vanilla's ghast and harness. Most of the plating was hidden under the harness. The owner asked for more detail in the style of Minecraft's textures since 1.14. Vanilla's helmets, horse armour, nautilus armour and harness served as references, and nothing was copied from them.
+
+| Aspect | Before | Now |
+| --- | --- | --- |
+| Worn texture | 64 × 64 | 128 × 128, like vanilla's ghast and harness |
+| Tones | Five, darkened evenly | Seven per material, lit from the top left, with the hue shifting toward the shadows |
+| Shape | A flat cap with a straight edge | Bevelled plates, a ridge from back to brow, a point between the eyes, cheek guards, and a scalloped skirt that shows below the harness |
+| Materials | Only the colours differed, with a checker for chainmail | Rings with gaps for chainmail, verdigris on copper, a red gem on gold, facets on diamond, and straps and stitches on leather |
+| Icons | A square frame seen from the front | A rounded helmet seen from its corner, like nautilus armour. Netherite has a heavier rim. |
+
+The eyes and mouth stay clear, in the idle and shooting faces. These choices were all mine.
+
+**Trade-off.** The worn colours no longer follow a resource pack's armour. Packs can replace the PNG files instead.
 
 ## Verification
 
@@ -55,6 +71,8 @@ The feature reuses vanilla wherever it can: `HasCustomInventoryScreen` and the m
   - Real shift-clicks moved diamond armour on, swapped it off, and put dyed leather on.
   - A command put netherite on.
   - Screenshots show the screen with harness, armour and the whole ghast in the portrait; teal diamond plates under the harness goggles; red dyed leather; and dark netherite.
+
+- **Line-up.** The client test also photographs all seven materials from the front, the back and without a harness.
 
 ## Limits
 

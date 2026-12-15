@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "superhappyghast:item/leather_happy_ghast_armor"
+    "layer0": "superhappyghast:item/leather_happy_ghast_armor",
+    "layer1": "superhappyghast:item/leather_happy_ghast_armor_overlay"
   }
 }

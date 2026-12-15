@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 09:19:56 UTC
+**Last modified** 2026-12-15 09:30:46 UTC
 
 # Codebase setup
 
@@ -302,12 +302,12 @@ If a boost seems to be missing, look for `Can't keep up!` in `run/logs/latest.lo
 - The shared `deck` package holds the working blocks on the ghast: `DeckSpot`, the positions block code sees in `DeckCell`, each `DeckBlock`, and `GhastDeck` for placing and taking back. `GhastDeckClient` draws them. The rules are block tags under `data/superhappyghast/tags/block/`.
 - The shared `seat` package holds chosen seats: `SeatChoice` picks the clicked side, and `GhastSeats` stores each rider's seat and boards players.
 - The shared `shield` package holds the mounted shields, raising, coverage and deflection, with the `happy_ghast_shields` item tag. `GhastShieldsClient` draws them.
-- The shared `armor` package holds the armour items, materials and the equipment menu. Original item icons live in [client textures](../src/client/resources/assets/superhappyghast/textures/item/). Equipment assets, recipes and the `happy_ghast_armor` tag sit under each source set's resources.
+- The shared `armor` package holds the armour items, materials and the equipment menu. Original item icons and worn textures live in [client textures](../src/client/resources/assets/superhappyghast/textures/item/). Equipment assets, recipes and the `happy_ghast_armor` tag sit under each source set's resources.
 - The shared `form` package holds feeding, forms, ride history and the following goal. The [food tag](../src/main/resources/data/superhappyghast/tags/item/happy_ghast_food.json) lists what Happy Ghasts eat. Data packs can extend it.
 - [fabric.mod.json](../src/main/resources/fabric.mod.json) declares the mod ID `superhappyghast`, entry points and dependencies. Gradle fills in versions during resource processing.
 - [Client resources](../src/client/resources/) hold assets such as the English translation file.
 - [Tests](../src/test/java/) check that Fabric discovers the mod, Minecraft and Fabric API, and cover the charge meter, fireball strengths, form rules and ride history. [Game tests](../src/gametest/java/) exercise front-seat changes, the mouth position, view-ray targeting, duplicate requests, the key binding, the shooting face, feeding, transformations and the form projectiles. Their separate test mod stays out of the release JAR.
-- [scripts/](../scripts/) holds developer tooling, such as the hotswap JBR installer.
+- [scripts/](../scripts/) holds developer tooling: the hotswap JBR installer, the [compatibility mods](#test-with-other-mods) installer and the armour art. After changing the art, run `java scripts/GhastArmorArt.java` and check the armour client test's line-up screenshots.
 - `build/`, `.gradle/`, `.vscode/` and `run/` are local outputs. `.gradle/jbr/` holds the hotswap runtime. Keep the wrapper scripts and JAR in version control.
 - Keep Markdown and Mermaid source in Git. Generated sites and archives stay under `build/`. For manual exports, `javadoc/` at the repository root, `docs/javadoc/`, `docs/generated/` and `*-javadoc.jar` files are also ignored. `./gradlew clean` removes the Gradle outputs, including the optional UML preview. `genSources` generates local game sources only.
 

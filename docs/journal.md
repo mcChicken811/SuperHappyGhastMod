@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 09:19:56 UTC
+**Last modified** 2026-12-15 09:30:46 UTC
 
 # Development journal
 
@@ -8,6 +8,16 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 09:30:46 UTC — Detailed armour textures
+
+- **Request.** The owner asked for more detailed Happy Ghast armour textures in the style of Minecraft since 1.14, with vanilla's armour as a reference. Updated the [armour design report](research/ghast-armor-design-2026-12-15.md#the-art).
+- **Change.** New original item icons and worn textures for all seven materials, drawn by `scripts/GhastArmorArt.java`. The worn textures now match the resolution of vanilla's ghast, and a skirt of plates shows below the harness. `GhastArmorPainter`, which painted them at run time, is gone.
+- **Trade-off.** The worn colours no longer follow a resource pack's armour. Packs can replace the files.
+- **Checks.**
+  - The full offline build passed with 70 server game tests.
+  - All twelve client game tests passed without other mods. The armour test now photographs every material from the front, the back and without a harness.
+- **Open.** The look is the owner's to judge. The art script makes changes easy.
 
 ## 2026-12-15 09:19:56 UTC — Shaders checked, and LambDynamicLights support
 
