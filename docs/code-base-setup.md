@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 02:06:52 UTC
+**Last modified** 2026-12-15 02:15:21 UTC
 
 # Codebase setup
 
@@ -57,7 +57,8 @@ Git ignores `.vscode/` and `run/`. Each checkout has its own editor settings, la
 | `./gradlew classes clientClasses` | Compile shared and client sources and process resources. |
 | `./gradlew test` | Run [Fabric Loader JUnit tests](https://docs.fabricmc.net/develop/automatic-testing). Open `build/reports/tests/test/index.html` for results. |
 | `./gradlew runGameTest` | Run Fabric server game tests in an isolated test world. These also run during `build`. |
-| `./gradlew -PclientGameTests runClientGameTest` | Launch the graphical client test in a temporary world to exercise V and the server response. Requires a graphical session. |
+| `./gradlew -PclientGameTests runClientGameTest` | Launch the graphical client tests in temporary worlds, with real key presses and screenshots. Requires a graphical session. |
+| `./gradlew -PgameTests=shields runGameTest` | Run only some game test sections, on the server or, with `-PclientGameTests runClientGameTest`, the client. See [Run selected game tests](#run-selected-game-tests). |
 | `./gradlew javadoc` | Generate the combined `main` and `client` API reference at `build/docs/javadoc/index.html`. Test and game sources are excluded. |
 | `open build/docs/uml/index.html` | View [UMLDoclet diagrams](#generate-and-view-umldoclet-documentation) on macOS after generating the site. |
 | `./gradlew clean build` | Rebuild from scratch, run checks and package the mod, sources and Javadoc in `build/libs/`. |
@@ -75,6 +76,44 @@ The current installable artifact is `build/libs/superhappyghast-0.1.0-SNAPSHOT.j
 A local development client can log HTTP 401 responses for profile, Realms and signaling services. Check for `Super Happy Ghast initialized` and `Super Happy Ghast client initialized` to verify local startup. These messages do not verify online play.
 
 Run one development client at a time. Every client task uses `run/`, so a second client rotates the first one's `latest.log`, writes to the same `debug.log` and rewrites `options.txt` when it exits.
+
+## Run selected game tests
+
+The full client suite takes about two minutes, because each test class builds its own world. To check a change in one area, run only that area's sections.
+
+```sh
+./gradlew -PgameTests=seats runGameTest                          # server tests for seats
+./gradlew -PclientGameTests -PgameTests=seats runClientGameTest  # client tests for seats, about 30 seconds
+./gradlew -PclientGameTests -PgameTests=shields,seats runClientGameTest
+```
+
+`-PgameTests` takes a comma-separated list of sections. A section matches every game test class whose name contains it, ignoring case and dashes. The same list filters both server and client tests:
+
+| Section | Server class | Client class |
+| --- | --- | --- |
+| `fireball` | `GhastFireballsGameTest` | `FireballKeyGameTest` |
+| `forms` | `GhastFormsGameTest` | `GhastFormsClientGameTest` |
+| `armor` | `GhastArmorGameTest` | `GhastArmorClientGameTest` |
+| `rider-controls` | `GhastRiderControlsGameTest` | `GhastRiderControlsClientGameTest` |
+| `shields` | `GhastShieldsGameTest` | `GhastShieldsClientGameTest` |
+| `seats` | `GhastSeatsGameTest` | `GhastSeatsClientGameTest` |
+
+To pick one class, use its whole name, such as `-PgameTests=GhastShieldsClientGameTest`. New test classes join a section automatically when their name contains its word. Name them `Ghast<Feature>GameTest` and `Ghast<Feature>ClientGameTest`, and register them in [the test mod's fabric.mod.json](../src/gametest/resources/fabric.mod.json) as usual.
+
+To run single server tests, pass vanilla's test selector, which accepts `*` and `?`. A test's ID is `superhappyghast-test:` followed by its class and method names joined by `_`. Fabric adds an underscore only where a lower-case letter meets a capital, then lower-cases everything, so `shieldsShareACooldown` becomes `shields_share_acooldown`.
+
+```sh
+./gradlew -PgameTests=shields -PgameTestFilter='superhappyghast-test:ghast_shields_game_test_raised_shield_bounces_an_arrow_and_wears' runGameTest
+./gradlew -PgameTestFilter='superhappyghast-test:ghast_seats_*' runGameTest
+```
+
+How it works and what to expect:
+
+- **The filter.** Fabric finds game tests through the `fabric-gametest` and `fabric-client-gametest` entrypoints in the test mod's `fabric.mod.json`. With `-PgameTests`, [build.gradle](../build.gradle) removes the unselected classes from the processed copy under `build/`, so they never load. The source file is unchanged. The build prints the classes it kept, such as `Game test sections [seats]: [GhastSeatsGameTest, GhastSeatsClientGameTest]`.
+- **Errors.** If no class matches, the build stops with an error. `-PgameTestFilter` sets Fabric's `fabric-api.gametest.filter` property. If it matches nothing, the server exits with "Test selection matcher found no tests".
+- **The extra vanilla test.** Every server run also includes one built-in `minecraft:` test, so `-PgameTests=seats` reports 5 tests for the 4 seat tests.
+- **Screenshots.** Fabric empties `build/run/clientGameTest/screenshots/` at the start of each client run, so a filtered run leaves only that section's screenshots.
+- **`build`.** `./gradlew build` honours `-PgameTests` too. Run it without the property before committing, so the whole server suite runs.
 
 ## Hotswap code changes
 

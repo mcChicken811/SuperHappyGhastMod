@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 02:06:52 UTC
+**Last modified** 2026-12-15 02:15:21 UTC
 
 # Development journal
 
@@ -8,6 +8,26 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 02:15:21 UTC — Run selected game test sections
+
+- **Request.** The owner asked for in-game tests to run by section, because every run went through the whole suite. The client suite takes about two minutes.
+- **Change.**
+  - `-PgameTests=<sections>` filters the test mod's processed `fabric.mod.json`, keeping only game test classes whose names contain a section word. Unselected classes never load. It works for `runGameTest`, `runClientGameTest` and `build`.
+  - `-PgameTestFilter=<selector>` passes vanilla's selector through Fabric's `fabric-api.gametest.filter` property, for single server tests.
+  - Both are declared task inputs, so changing them reruns the right tasks.
+  - Fabric's client runner only filters by mod ID, and all our tests share one test mod, so filtering the entrypoints was the one approach that covers both sides without changing the tests. Documented under [Run selected game tests](code-base-setup.md#run-selected-game-tests).
+- **Checks.**
+  - `-PgameTests=seats runGameTest` loaded only the seat classes and ran 5 server tests, the 4 seat tests plus one built-in `minecraft:` test that every run includes.
+  - `-PgameTests=fireball,armor` ran 12.
+  - `-PgameTestFilter='superhappyghast-test:*'` with seats ran 4, and `'minecraft:*'` ran the 1 vanilla test.
+  - A section that matches nothing stops the build with a message.
+  - A single server test ran by its ID. My first documented example used the wrong ID, because Fabric adds underscores only between a lower-case letter and a capital, so `shareACooldown` becomes `share_acooldown`. The guide now states the rule, and every example in it was run.
+  - `-PclientGameTests -PgameTests=seats runClientGameTest` passed in 31 seconds, against about 1 minute 50 seconds for the full client suite.
+  - A full `build` without the property still ran all 35 server tests.
+- **Notes.**
+  - Fabric empties the client screenshot folder at the start of each run, so a filtered run leaves only that section's screenshots.
+  - The source `fabric.mod.json` is unchanged.
 
 ## 2026-12-15 02:06:52 UTC — Choose a seat by clicking
 

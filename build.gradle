@@ -60,6 +60,48 @@ fabricApi {
     }
 }
 
+// Run only some game test sections: -PgameTests=shields,seats. A section matches every test class whose name
+// contains it, ignoring case and dashes, on both the server (runGameTest) and the client (runClientGameTest).
+// Fabric finds game tests through the test mod's entrypoints, so unselected classes are left out of its
+// fabric.mod.json and never load.
+def gameTestSections = providers.gradleProperty('gameTests').orElse('')
+tasks.named('processGametestResources') {
+    inputs.property('gameTests', gameTestSections)
+    def sections = gameTestSections
+    doLast {
+        def selected = sections.get().split(',')*.trim()*.toLowerCase()*.replace('-', '').findAll { it }
+        if (selected.empty) {
+            return
+        }
+        def metadata = new File(destinationDir, 'fabric.mod.json')
+        def json = new groovy.json.JsonSlurper().parse(metadata)
+        def kept = []
+        ['fabric-gametest', 'fabric-client-gametest'].each { key ->
+            json.entrypoints[key] = (json.entrypoints[key] ?: []).findAll { String className ->
+                def name = className.substring(className.lastIndexOf('.') + 1).toLowerCase()
+                selected.any { name.contains(it) }
+            }
+            kept.addAll(json.entrypoints[key])
+        }
+        if (kept.empty) {
+            throw new GradleException("No game test classes match -PgameTests=${sections.get()}. "
+                    + 'Use a word from a test class name, such as shields or seats.')
+        }
+        logger.lifecycle("Game test sections ${selected}: ${kept.collect { it.substring(it.lastIndexOf('.') + 1) }}")
+        metadata.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json))
+    }
+}
+
+// Run server game tests matching vanilla's selector, such as
+// -PgameTestFilter='superhappyghast-test:ghast_shields_game_test_*'. Combine with -PgameTests to load fewer classes.
+def gameTestFilter = providers.gradleProperty('gameTestFilter')
+tasks.matching { it.name == 'runGameTest' }.configureEach { JavaExec task ->
+    task.inputs.property('gameTestFilter', gameTestFilter.orElse(''))
+    if (gameTestFilter.present) {
+        task.systemProperty('fabric-api.gametest.filter', gameTestFilter.get())
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
