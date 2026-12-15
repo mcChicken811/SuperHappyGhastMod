@@ -1,12 +1,12 @@
 **Created** 2026-12-15 08:56:56 UTC
 
-**Last modified** 2026-12-15 09:01:22 UTC
+**Last modified** 2026-12-15 09:19:56 UTC
 
 # Compatibility with popular Fabric mods
 
 ## Abstract
 
-**The mod works with Sodium, Iris, Lithium and nine other popular performance and visual mods for Minecraft 26.4.** All server and client game tests pass with them loaded. Comparing screenshots found problems that the tests don't check. This report lists each one and its fix.
+**The mod works with Sodium, Iris, Lithium and eleven other popular performance and visual mods for Minecraft 26.4.** All server and client game tests pass with them loaded. Comparing screenshots found problems that the tests don't check. This report lists each one and its fix.
 
 ## How it was tested
 
@@ -24,6 +24,18 @@
 | ImmediatelyFast | 1.18.0 | Client tests |
 | EntityCulling | 1.12.3 | Client tests |
 | MoreCulling | 1.10.0-beta.1 | Client tests |
+| LambDynamicLights | 4.14.1 | Deck client test |
+| Not Enough Animations | 1.12.8 | Flight client tests |
+| 3D Skin Layers | 1.12.0 | Flight client tests |
+| Jade | 26.4.1 | Deck client test |
+
+**Shaders.** The whole client suite ran with Iris and Complementary Reimagined r5.10.1, and the deck test also with BSL 10.1.9 and MakeUp UltraFast 9.6b. Fly mode's tilted camera, shields, rockets, ropes and menus looked right. In all three packs, lights on the deck brighten the ghast at night, which the owner asked for. The packs light an entity from its block light, so the mod needs no code for Iris.
+
+**Together.** With all fifteen mods and Complementary at once, the deck, flight, shield and armour client tests passed, and so did every server test.
+
+## Support added
+
+**LambDynamicLights** lets moving things light the world. With it installed, deck blocks also light the ground and walls around the ghast, with or without shaders. `LambDynamicLightsSupport` tells it how bright the ghast is. Only that mod loads the class, and the mod is not needed otherwise.
 
 ## Problems found and fixed
 
@@ -35,3 +47,6 @@
 ## Limits
 
 - Only the versions above were tested, on one Mac with an Apple M2.
+- The tests never showed Jade's tooltip, so how it labels deck blocks is unknown.
+- Multiplayer with other mods is untested.
+- ModernFix, Continuity and AppleSkin had no version for 26.4 on 2026-12-15.

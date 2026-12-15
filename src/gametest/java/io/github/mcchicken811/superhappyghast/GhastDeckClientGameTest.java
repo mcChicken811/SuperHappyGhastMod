@@ -242,6 +242,10 @@ public class GhastDeckClientGameTest implements FabricClientGameTest {
             put(server, spot, Blocks.AIR.defaultBlockState());
         }
         server.runCommand("time set midnight");
+        // The platforms of the earlier steps would hide the ghast's face.
+        server.runOnServer(mc -> BlockPos.betweenClosedStream(ghast(mc).getBoundingBox().inflate(6.0, 4.0, 6.0))
+                .filter(pos -> mc.overworld().getBlockState(pos).is(Blocks.STONE))
+                .forEach(pos -> mc.overworld().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState())));
         standAt(context, server, new Vec3(0.0, 6.0, 8.5), 180.0F);
         context.getInput().lookAt(180.0F, 25.0F);
         context.waitTicks(20);

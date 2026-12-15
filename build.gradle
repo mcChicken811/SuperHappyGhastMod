@@ -102,6 +102,21 @@ tasks.matching { it.name == 'runGameTest' }.configureEach { JavaExec task ->
     }
 }
 
+repositories {
+    // LambDynamicLights' API, only to compile the optional support for it.
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Gegy'
+                url = 'https://maven.gegy.dev/releases/'
+            }
+        }
+        filter {
+            includeGroupAndSubgroups 'dev.lambdaurora'
+        }
+    }
+}
+
 // Load other mods into any run, to test compatibility: -PcompatMods=sodium,iris or -PcompatMods=all, after
 // scripts/install-compat-mods.sh. -PshaderPack=complementary also turns a shader pack on in the client game tests.
 def compatDir = layout.projectDirectory.dir('.gradle/compat').asFile
@@ -147,6 +162,7 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    clientCompileOnly "dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:${project.lambdynamiclights_version}"
     testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
     errorprone "com.google.errorprone:error_prone_core:${project.errorprone_version}"
     errorprone "com.uber.nullaway:nullaway:${project.nullaway_version}"

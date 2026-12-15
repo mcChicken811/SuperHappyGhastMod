@@ -1,4 +1,4 @@
-package io.github.mcchicken811.superhappyghast.client.compat;
+package io.github.mcchicken811.superhappyghast.client.compat.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.mcchicken811.superhappyghast.deck.DeckCell;

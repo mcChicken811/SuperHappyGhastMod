@@ -7,7 +7,8 @@
   "environment": "*",
   "entrypoints": {
     "main": ["io.github.mcchicken811.superhappyghast.SuperHappyGhast"],
-    "client": ["io.github.mcchicken811.superhappyghast.client.SuperHappyGhastClient"]
+    "client": ["io.github.mcchicken811.superhappyghast.client.SuperHappyGhastClient"],
+    "lambdynlights:initializer": ["io.github.mcchicken811.superhappyghast.client.compat.LambDynamicLightsSupport"]
   },
   "mixins": [
     "superhappyghast.mixins.json",

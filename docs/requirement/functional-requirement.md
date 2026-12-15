@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 08:40:39 UTC
+**Last modified** 2026-12-15 09:19:56 UTC
 
 # Functional requirements
 
@@ -95,7 +95,7 @@ and the observable result that confirms it works. Link any associated
   - signs can be written on, and a jukebox's music follows the ghast;
   - attacking one breaks it, with the usual speed, cracks and drops.
 - Blocks that would act on the world around them are only for show and can't be used: TNT, hoppers, spawners, vaults, beehives and sculk blocks, among others. Redstone, crops and bookshelves have no effect on their neighbours.
-- Blocks that give off light brighten the ghast, its riders and the other deck blocks, with shaders too.
+- Blocks that give off light brighten the ghast, its riders and the other deck blocks, with shaders too. With LambDynamicLights installed, they also light the world around it.
 - While something stands at the front, the harness's goggles stay down over the ghast's eyes, even without a rider.
 - Sneaking and using an empty hand on a block takes it back into the inventory and drops its contents.
 - Blocks and their contents drop when the ghast dies.

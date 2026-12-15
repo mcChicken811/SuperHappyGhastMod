@@ -1,7 +1,7 @@
 {
   "required": false,
   "minVersion": "0.8",
-  "package": "io.github.mcchicken811.superhappyghast.client.compat",
+  "package": "io.github.mcchicken811.superhappyghast.client.compat.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
     "MoreCullingMixin"

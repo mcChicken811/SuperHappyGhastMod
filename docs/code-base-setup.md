@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 08:56:56 UTC
+**Last modified** 2026-12-15 09:19:56 UTC
 
 # Codebase setup
 
@@ -137,7 +137,7 @@ Run `./scripts/install-compat-mods.sh` once. It downloads pinned mods and shader
 - **Look at the screenshots** in `build/run/clientGameTest/screenshots/`. Rendering problems rarely fail a test.
 - To test a new version, change its line in the script and delete the old file.
 
-The [compatibility report](research/mod-compatibility-2026-12-15.md) lists what was tested and fixed. Mixins into other mods go in the `client.compat` package and [their own config](../src/client/resources/superhappyghast.compat.mixins.json), which does nothing when the mod is missing.
+The [compatibility report](research/mod-compatibility-2026-12-15.md) lists what was tested and fixed. Mixins into other mods go in the `client.compat.mixin` package and [their own config](../src/client/resources/superhappyghast.compat.mixins.json), which does nothing when the mod is missing.
 
 ## Hotswap code changes
 

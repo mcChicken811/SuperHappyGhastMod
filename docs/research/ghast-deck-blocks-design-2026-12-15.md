@@ -1,6 +1,6 @@
 **Created** 2026-12-15 08:32:36 UTC
 
-**Last modified** 2026-12-15 08:40:39 UTC
+**Last modified** 2026-12-15 09:19:56 UTC
 
 # Working blocks on a Happy Ghast's deck
 
@@ -99,5 +99,5 @@ The mixins, all acting only above height 2032:
 - No redstone between blocks, and no random ticks, so crops don't grow and copper doesn't age.
 - A button pressed or a repeater switching when the ghast is unloaded stays that way until it is used again.
 - Nothing can be placed against a deck block, and players can't stand on one.
-- Lights don't brighten the ground or mobs nearby.
+- Lights brighten the ground and mobs nearby only with [LambDynamicLights](mod-compatibility-2026-12-15.md#support-added) installed.
 - Mods that work out a block's place in their own way, without the level's methods, may put effects in the wrong place.

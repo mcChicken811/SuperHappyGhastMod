@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 09:01:22 UTC
+**Last modified** 2026-12-15 09:19:56 UTC
 
 # Development journal
 
@@ -8,6 +8,18 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 09:19:56 UTC — Shaders checked, and LambDynamicLights support
+
+- **Request.** The owner asked that lights on the ghast brighten it with shaders. They also agreed to my looking into LambDynamicLights for lighting the world around it. Updated the [compatibility report](research/mod-compatibility-2026-12-15.md) and [FR-9](requirement/functional-requirement.md#fr-9--blocks-on-the-deck).
+- **Result.** With Iris, the ghast lights up in Complementary, BSL and MakeUp. No change was needed, because shader packs light entities from the same value that the mod raises.
+- **Change.** `LambDynamicLightsSupport` makes deck blocks light the world when LambDynamicLights is installed. Its API comes from `maven.gegy.dev`, is only needed to compile, and isn't in the release JAR. The first build after this change needs network access.
+- **Bug found.** Classes beside mixins can't be loaded, so optional mixins moved to `client.compat.mixin`.
+- **Checks.**
+  - All twelve client game tests passed with Sodium, Iris, Lithium, ImmediatelyFast, EntityCulling and Complementary.
+  - The deck, flight, shield and armour client tests passed with all fifteen mods and Complementary, as did all 70 server game tests with all fifteen.
+  - The full offline build passed without other mods.
+- **Open.** Multiplayer with other mods is untested.
 
 ## 2026-12-15 09:01:22 UTC — Sign text with MoreCulling
 

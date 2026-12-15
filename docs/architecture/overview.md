@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 09:01:22 UTC
+**Last modified** 2026-12-15 09:19:56 UTC
 
 # Fabric startup and fireballs
 
@@ -48,7 +48,7 @@ Only the game client applies the [client mixin config](../../src/client/resource
 - `EntityRendererMixin` draws the four ropes of a hanging boat or animal to the ghast's corners as drawn, and lights the ghast and its riders with deck blocks.
 - `MouseHandlerMixin` sends the mouse to the flight cursor in fly mode. It also moves the cursor toward its target every frame, and sends scrolling to the aiming circle.
 
-The [compatibility mixin config](../../src/client/resources/superhappyghast.compat.mixins.json) holds optional mixins into other mods, in the `client.compat` package. They do nothing when those mods are missing.
+The [compatibility mixin config](../../src/client/resources/superhappyghast.compat.mixins.json) holds optional mixins into other mods, in the `client.compat.mixin` package. They do nothing when those mods are missing. `client.compat.LambDynamicLightsSupport` is an entry point that only LambDynamicLights calls.
 
 ## Firing a shot
 

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 08:40:39 UTC
+**Last modified** 2026-12-15 09:19:56 UTC
 
 # SuperHappyGhastMod
 
@@ -46,7 +46,7 @@ The mod keeps your own options in `config/superhappyghast.json` in your game fol
 
 Fireballs can cause explosion and fire damage, including to nearby riders.
 
-Sneak and use a block on a harnessed Happy Ghast to place it on top, on one of seven spots around the edge, facing you. It works as it does in the world, even in flight: chests store items, furnaces smelt, crafting tables craft, and a jukebox's music comes along. Lanterns, glowstone and other lights brighten the whole ghast.
+Sneak and use a block on a harnessed Happy Ghast to place it on top, on one of seven spots around the edge, facing you. It works as it does in the world, even in flight: chests store items, furnaces smelt, crafting tables craft, and a jukebox's music comes along. Lanterns, glowstone and other lights brighten the whole ghast, with shaders too. With LambDynamicLights installed, they also light the world around it.
 
 - Small decorations, such as lanterns, torches, skulls, flower pots, candles and flowers, also fit in the gaps between blocks and on either side of the pilot.
 - Sneak-use an empty hand to take a block back, or mine it.
@@ -63,6 +63,8 @@ Feed your Happy Ghast by right-clicking with food while riding, or by right-clic
 - **64 snow blocks in a row:** back to a normal Happy Ghast.
 
 Feeding a different food restarts the count. Particles grow as the ghast gets close, and it turns a full circle in a cloud of smoke as it changes.
+
+The mod is tested with Sodium, Iris, Lithium and other [popular mods](docs/research/mod-compatibility-2026-12-15.md).
 
 Install the mod and Fabric API on the client and server for Minecraft Java Edition 26.4. Use JDK 25 and run `./gradlew build` from the project root. See [codebase setup](docs/code-base-setup.md) for launch and debug instructions.
 
