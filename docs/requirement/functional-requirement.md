@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 09:19:56 UTC
+**Last modified** 2026-12-15 09:30:46 UTC
 
 # Functional requirements
 
@@ -13,7 +13,7 @@ and the observable result that confirms it works. Link any associated
 
 ### FR-1 — Front-seat fireball
 
-- A player in the front seat of a Happy Ghast can press and release **Shoot Happy Ghast Fireball** (default **V**, rebindable under Gameplay) to fire one explosive fireball from the ghast. Its size and harm depend on the charge ([FR-2](#fr-2--charged-shot)). Holding the key never fires more than once.
+- A player in the front seat of a Happy Ghast can press and release **Shoot Happy Ghast Fireball** (default **V**, rebindable) to fire one explosive fireball from the ghast. Its size and harm depend on the charge ([FR-2](#fr-2--charged-shot)). Holding the key never fires more than once.
 - The shot starts at the centre of the ghast's mouth. The mouth is a fixed point in the ghast's body frame, carried through the ghast's position, rotation and scale. A turned ghast therefore still fires from its mouth.
 - When the rider fires, the server casts a ray from the rider's eyes along their view, up to 128 blocks. The shot flies from the mouth toward the first point where the ray meets a block that would stop a projectile. Entities and fluids do not stop the ray, and it ends at unloaded chunks.
 - If the ray meets no block, the shot follows the rider's yaw and pitch.
@@ -57,14 +57,14 @@ and the observable result that confirms it works. Link any associated
 - While riding a Happy Ghast on a server with the mod, sneaking no longer dismounts. Any rider leaves by pressing **Leave Happy Ghast** (default **Z**). A pilot in fly mode gets off once the ghast has levelled out and stopped ([FR-10](#fr-10--hover-and-fly-modes)). Riders of other vehicles are unaffected.
 - On boarding, the prompt above the hotbar reads "Press <key> to leave Happy Ghast" and names the current leave key.
 - In hover mode ([FR-10](#fr-10--hover-and-fly-modes)), the pilot holds **Descend Happy Ghast** (default **Left Shift**) to descend. It mirrors holding Jump to ascend: the same vertical input, downward. Holding both cancels out.
-- Both keys are under **Controls → Key Binds → Movement**. Shift is not flagged as a conflict with Sneak.
+- All the mod's keys are in their own group, **Controls → Key Binds → Super Happy Ghast**. Shift is not flagged as a conflict with Sneak.
 - Players without the mod, and players on servers without it, keep vanilla controls: Shift dismounts and there is no descend key.
 
 ### FR-7 — Mounted shields
 
 - The equipment screen has eleven shield slots around the ghast's portrait: three per side, except the front, whose middle position in front of the mouth has no slot so shots and the face stay clear. They are laid out like a map with the ghast facing up: front above, back below, left and right beside it. Empty slots show a shield outline and name their side when hovered. They accept only items in the `superhappyghast:happy_ghast_shields` tag (vanilla shields), one per slot. Shift-clicking a shield fills the first free slot.
 - Mounted shields show on adult ghasts with their patterns, hanging around the bottom of the body below the armour, tilted slightly upward.
-- The pilot holds **Raise Happy Ghast Shields** (default **B**, under **Gameplay**) to raise them. They slide up to just below the middle of each side and press flat over 5 ticks, and lower the same way on release. Only the front rider with at least one shield can raise them. They lower when that rider leaves the front seat or opens a screen.
+- The pilot holds **Raise Happy Ghast Shields** (default **B**) to raise them. They slide up to just below the middle of each side and press flat over 5 ticks, and lower the same way on release. Only the front rider with at least one shield can raise them. They lower when that rider leaves the front seat or opens a screen.
 - While fully raised, a projectile reaching a side whose shield covers that third of the side bounces back at half speed and does no damage. Projectiles steeper than 75° from horizontal hit the uncovered top or bottom. Each deflection:
   - plays the shield's block sound, as for a player;
   - wears the shield by 1 plus the projectile's impact damage, nothing below 3 damage;
@@ -140,7 +140,7 @@ and the observable result that confirms it works. Link any associated
   - Pilots in hover mode leave at once.
   - Passengers always leave at once. In fly mode they drop off the ghast, which is intended.
 - The ghast also hovers again if the pilot leaves the front seat in any other way.
-- The keys are under **Controls → Key Binds → Movement**. Shift is not flagged as a conflict with the hover mode descend key, nor Ctrl with Sprint.
+- Shift is not flagged as a conflict with the hover mode descend key, nor Ctrl with Sprint.
 
 ### FR-11 — Client options
 

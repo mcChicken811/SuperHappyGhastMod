@@ -6,10 +6,17 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingContext;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsList;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Arrays;
+import java.util.List;
 
 public class GhastRiderControlsClientGameTest implements FabricClientGameTest {
     private static final int HOLD_TICKS = 30;
@@ -68,6 +75,31 @@ public class GhastRiderControlsClientGameTest implements FabricClientGameTest {
             boolean serverLeft = server.computeOnServer(mc -> connection.getServerPlayer().getVehicle() == null);
             check(serverLeft, "The server should have dismounted the rider");
         }
+
+        // Every key of the mod is in its own group, which comes last in the key binds screen.
+        context.runOnClient(client -> {
+            List<KeyMapping> keys = Arrays.stream(client.options.keyMappings)
+                    .filter(key -> key.getName().startsWith("key.superhappyghast.")).toList();
+            check(keys.size() == 7, "Expected seven keys, found " + keys.size());
+            for (KeyMapping key : keys) {
+                check(key.getCategory().label().getString().equals("Super Happy Ghast"),
+                        key.getName() + " is under " + key.getCategory().label().getString());
+            }
+            client.gui.setScreen(new KeyBindsScreen(new TitleScreen(), client.options));
+        });
+        context.waitTicks(2);
+        context.runOnClient(client -> {
+            if (client.gui.screen() instanceof KeyBindsScreen screen) {
+                for (var child : screen.children()) {
+                    if (child instanceof KeyBindsList list) {
+                        list.setScrollAmount(list.maxScrollAmount());
+                    }
+                }
+            }
+        });
+        context.waitTicks(2);
+        context.takeScreenshot(TestScreenshotOptions.of("key_binds"));
+        context.setScreen(TitleScreen::new);
     }
 
     /** Holds a key and returns how far the ridden ghast moved vertically. */

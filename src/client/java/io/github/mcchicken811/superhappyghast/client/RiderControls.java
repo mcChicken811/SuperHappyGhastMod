@@ -52,11 +52,11 @@ public final class RiderControls {
     private static final float RIDDEN_INPUT_SCALE = 3.9F;
 
     private static final KeyMapping DESCEND = new KeyMapping("key.superhappyghast.descend", InputConstants.KEY_LSHIFT,
-            KeyMapping.Category.MOVEMENT);
+            ModKeys.CATEGORY);
     private static final KeyMapping LEAVE = new KeyMapping("key.superhappyghast.leave", InputConstants.KEY_Z,
-            KeyMapping.Category.MOVEMENT);
+            ModKeys.CATEGORY);
     private static final KeyMapping RAISE_SHIELDS = new KeyMapping("key.superhappyghast.raise_shields",
-            InputConstants.KEY_B, KeyMapping.Category.GAMEPLAY);
+            InputConstants.KEY_B, ModKeys.CATEGORY);
 
     // Client thread only. The last raise state sent, so the server hears only changes.
     private static boolean sentRaised;

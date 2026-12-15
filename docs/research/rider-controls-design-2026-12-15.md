@@ -1,6 +1,6 @@
 **Created** 2026-12-15 00:48:54 UTC
 
-**Last modified** 2026-12-15 07:34:40 UTC
+**Last modified** 2026-12-15 09:30:46 UTC
 
 # Descend and leave keys for Happy Ghast riders
 
@@ -18,7 +18,7 @@ The design leaves vanilla alone wherever the mod isn't installed on both sides. 
 | Prompt | Boarding shows "Press %s to leave Happy Ghast" with the leave key's current name | Owner |
 | Descent | Mirrors Space: the same vertical input, downward | Owner |
 | Defaults | Left Shift descends, as in creative flight. Z leaves, since vanilla doesn't bind Z. | Owner, from a recommended option |
-| Category | Both keys under **Movement**, beside Jump and Sneak. The shoot key stays under **Gameplay**. | **My choice** |
+| Category | Every key of the mod in its own group, **Super Happy Ghast**, so they are easy to find. At first they were spread over Movement and Gameplay. | Owner |
 | Seats | The leave key works from any seat. Only the pilot can descend, since only the pilot steers. | **My choice** |
 | Unsupported servers | The new keys do nothing and vanilla controls apply, including Shift-to-dismount | **My choice** |
 | Conflicts | Shift is not flagged in the controls screen for being bound to both descend and sneak | **My choice** |

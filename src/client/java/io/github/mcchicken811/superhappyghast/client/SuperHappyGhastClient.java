@@ -56,7 +56,7 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
                 SuperHappyGhastEntities.CHARGED_DRAGON_FIREBALL, context -> new BillboardProjectileRenderer<>(context,
                         Identifier.withDefaultNamespace("textures/entity/enderdragon/dragon_fireball.png"), 2.0F));
         KeyMapping shoot = KeyMappingHelper.registerKeyMapping(
-                new KeyMapping("key.superhappyghast.shoot_fireball", InputConstants.KEY_V, KeyMapping.Category.GAMEPLAY),
+                new KeyMapping("key.superhappyghast.shoot_fireball", InputConstants.KEY_V, ModKeys.CATEGORY),
                 KeyMappingContext.IN_GAME);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             // A press and release within one tick leaves only a queued click. Count it as held for this tick,

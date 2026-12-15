@@ -106,6 +106,7 @@ The `armor` package and its [design report](../research/ghast-armor-design-2026-
 
 The [design report](../research/rider-controls-design-2026-12-15.md) explains why sneak is withheld on the client rather than ignored on the server.
 
+- `client.ModKeys` holds the controls screen group that every key of the mod belongs to.
 - `client.RiderControls` registers **Descend** and **Leave** under the `RIDING_HAPPY_GHAST` key context. The context is active in game while riding a Happy Ghast on a server that advertises `leave_ghast`, and it conflicts only with itself.
 - Pressing Leave sends `LeaveGhastPayload`, after `FlightControls` has levelled and stopped the ghast if its pilot was in [fly mode](#hover-and-fly-modes). The server dismounts the sender if they ride a Happy Ghast.
 - `KeyboardInputMixin` clears the sneak flag in that context, so the server never dismounts the rider for sneaking. Unmodded clients and vanilla servers keep vanilla behaviour.

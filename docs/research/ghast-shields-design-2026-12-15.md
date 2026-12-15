@@ -1,6 +1,6 @@
 **Created** 2026-12-15 01:28:51 UTC
 
-**Last modified** 2026-12-15 02:06:52 UTC
+**Last modified** 2026-12-15 09:30:46 UTC
 
 # Happy Ghast shields
 
@@ -32,7 +32,7 @@ The feature reuses vanilla throughout:
 | Top and bottom | Projectiles steeper than 75° from horizontal hit the top or bottom, which no shield covers | **My choice** |
 | Deflection | Vanilla's `REVERSE`: the projectile flies back at half speed, keeping its owner. A reflected ghast fireball can hit its shooter. | **My choice** |
 | Who raises | Only the front rider, and only with at least one shield mounted. A new pilot doesn't inherit raised shields. | **My choice** |
-| Key category | Gameplay, beside the shoot key | **My choice** |
+| Key category | The mod's own group, with its other keys | Owner |
 | Recoil | The deflecting shield swings out on its top edge and back over 6 ticks. The server adds 10 crit particles at the projectile. | **My choice** |
 | Items | Shields are listed in the `superhappyghast:happy_ghast_shields` item tag, which data packs can extend. They always drop when the ghast dies. | **My choice** |
 

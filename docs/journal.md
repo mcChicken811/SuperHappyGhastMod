@@ -9,6 +9,12 @@
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
 
+## 2026-12-15 09:30:46 UTC — The mod's own key group
+
+- **Request.** The owner asked for the mod's keys to be in a group of their own, so players can find them. All seven are now under **Controls → Key Binds → Super Happy Ghast**, last in the list. They were spread over Movement and Gameplay. Updated FR-1, FR-6, FR-7 and FR-10.
+- **Existing settings.** Keys that a player has rebound keep their binding, because only the group changed.
+- **Checks.** The rider controls client test checks the group of every key and photographs the screen. The full build and all twelve client game tests passed with this change.
+
 ## 2026-12-15 09:30:46 UTC — Detailed armour textures
 
 - **Request.** The owner asked for more detailed Happy Ghast armour textures in the style of Minecraft since 1.14, with vanilla's armour as a reference. Updated the [armour design report](research/ghast-armor-design-2026-12-15.md#the-art).
@@ -326,7 +332,7 @@ flaky tests, workarounds, or open issues relevant to the next contributor.
   - seat blocking both ways;
   - placing code general enough for other things later.
 
-  They first described 16 edge positions with three under the pilot (13 usable), then reduced it to 8 with one under the pilot (7 usable). In answer to questions, they chose real storage, and taking a chest back by sneak-using an empty hand, which drops its contents. Added [FR-9](requirement/functional-requirement.md#fr-9--chests-on-the-deck) and the [design report](research/ghast-deck-design-2026-12-15.md).
+  They first described 16 edge positions with three under the pilot (13 usable), then reduced it to 8 with one under the pilot (7 usable). In answer to questions, they chose real storage, and taking a chest back by sneak-using an empty hand, which drops its contents. Added [FR-9](requirement/functional-requirement.md#fr-9--blocks-on-the-deck) and the [design report](research/ghast-deck-design-2026-12-15.md).
 - **Design.**
   - A new `deck` package: `DeckSpot` (the seven spots), and `DeckFixtureType` as the extension point, with chest and ender chest types registered in `DeckFixtureTypes`.
   - A saved, synced `DECK` attachment and a saved, unsynced `STORAGE` attachment.

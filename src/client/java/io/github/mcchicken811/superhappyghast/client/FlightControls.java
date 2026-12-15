@@ -75,11 +75,11 @@ public final class FlightControls {
     private static final int LEAVE_TICKS = 60;
 
     private static final KeyMapping TOGGLE = new KeyMapping("key.superhappyghast.toggle_fly_mode",
-            InputConstants.KEY_X, KeyMapping.Category.MOVEMENT);
+            InputConstants.KEY_X, ModKeys.CATEGORY);
     private static final KeyMapping BOOST = new KeyMapping("key.superhappyghast.fly_boost",
-            InputConstants.KEY_LSHIFT, KeyMapping.Category.MOVEMENT);
+            InputConstants.KEY_LSHIFT, ModKeys.CATEGORY);
     private static final KeyMapping DESCEND = new KeyMapping("key.superhappyghast.fly_descend",
-            InputConstants.KEY_LCONTROL, KeyMapping.Category.MOVEMENT);
+            InputConstants.KEY_LCONTROL, ModKeys.CATEGORY);
 
     private static final FlightCursor CURSOR = new FlightCursor();
     // Keeps its size between flights.

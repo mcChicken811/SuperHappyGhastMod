@@ -1,12 +1,12 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 09:19:56 UTC
+**Last modified** 2026-12-15 09:30:46 UTC
 
 # SuperHappyGhastMod
 
-Ride in the front seat of a Happy Ghast, hold **V** to charge and release to fire. Rebind **Shoot Happy Ghast Fireball** under **Controls → Key Binds → Gameplay**.
+Ride in the front seat of a Happy Ghast, hold **V** to charge and release to fire. Rebind **Shoot Happy Ghast Fireball** under **Controls → Key Binds → Super Happy Ghast**, where all the mod's keys are.
 
-Hold **Space** to rise and **Left Shift** to sink. Press **Z** to leave the ghast from any seat, since Shift no longer dismounts. Rebind **Descend Happy Ghast** and **Leave Happy Ghast** under **Controls → Key Binds → Movement**. Without the mod on the server, vanilla controls apply.
+Hold **Space** to rise and **Left Shift** to sink. Press **Z** to leave the ghast from any seat, since Shift no longer dismounts. Rebind **Descend Happy Ghast** and **Leave Happy Ghast**. Without the mod on the server, vanilla controls apply.
 
 Press **X** to switch between **hover mode**, with the controls above, and **fly mode**, which flies the ghast like a spaceship:
 
@@ -21,7 +21,7 @@ Press **X** to switch between **hover mode**, with the controls above, and **fly
 
 **Rocket boost:** hold at least 5 firework rockets and right-click as the pilot, in either mode. It uses 5 rockets and pushes the ghast along for a moment, longer with more gunpowder in the rockets. In hover mode it pushes where your movement keys and your look point, or where you look if you hold none, and in fly mode straight ahead.
 
-Press **X** again and the ghast levels out. Press **Z** to leave: the ghast levels out and stops first, so you get off standing on top of it. Passengers who press **Z** drop off right away. Nobody can stand on a ghast in fly mode, so anyone on top falls through. Rebind **Switch Hover/Fly Mode**, **Boost in Fly Mode** and **Descend in Fly Mode** under **Movement**.
+Press **X** again and the ghast levels out. Press **Z** to leave: the ghast levels out and stops first, so you get off standing on top of it. Passengers who press **Z** drop off right away. Nobody can stand on a ghast in fly mode, so anyone on top falls through. Rebind **Switch Hover/Fly Mode**, **Boost in Fly Mode** and **Descend in Fly Mode** in the same place.
 
 ## Options
 
