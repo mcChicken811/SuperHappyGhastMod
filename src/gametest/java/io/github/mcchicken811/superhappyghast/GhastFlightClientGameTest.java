@@ -44,8 +44,11 @@ public class GhastFlightClientGameTest implements FabricClientGameTest {
             });
             input.lookAt(0, 0);
             context.waitTicks(40);
-            check(!context.computeOnClient(client -> KeyMappingContext.conflicts(FlightControls.BOOSTING,
+            check(!context.computeOnClient(client -> KeyMappingContext.conflicts(FlightControls.FLYING,
                     KeyMappingContext.of(client.options.keyShift))), "The controls screen would flag Shift for the boost");
+
+            double hoverRise = verticalSpeed(context, InputConstants.KEY_SPACE, 60);
+            context.waitTicks(40);
 
             // A press of X switches to fly mode, which stays on. The ghast cruises slowly ahead.
             input.pressKey(InputConstants.KEY_X);
@@ -175,6 +178,38 @@ public class GhastFlightClientGameTest implements FabricClientGameTest {
             input.releaseKey(InputConstants.KEY_LSHIFT);
             input.releaseKey(InputConstants.KEY_W);
 
+            // Space and Ctrl move along the ghast's own up and down. Upside down, Ctrl climbs.
+            context.waitTicks(20);
+            double rise = verticalSpeed(context, InputConstants.KEY_SPACE, 60);
+            double sink = verticalSpeed(context, InputConstants.KEY_LCONTROL, 60);
+            server.runOnServer(mc -> serverGhast(connection.getServerPlayer()).setAttached(GhastFlight.STAMINA,
+                    FlightStamina.FULL));
+            context.waitTicks(5);
+            input.holdKey(InputConstants.KEY_LSHIFT);
+            double boostedRise = verticalSpeed(context, InputConstants.KEY_SPACE, 60);
+            double boostedSpeed = speed(context);
+            input.releaseKey(InputConstants.KEY_LSHIFT);
+            SuperHappyGhast.LOGGER.info("Fly test: rising at {} in hover mode, {} in fly mode and {} while boosting at "
+                    + "{}", hoverRise, rise, boostedRise, boostedSpeed);
+            input.holdKey(InputConstants.KEY_D);
+            for (int i = 0; i < 60 && context.computeOnClient(client -> up(attitude(client))) > -0.97; i++) {
+                context.waitTicks(1);
+            }
+            input.releaseKey(InputConstants.KEY_D);
+            context.waitTicks(15);
+            double flipped = context.computeOnClient(client -> up(attitude(client)));
+            double flippedSink = verticalSpeed(context, InputConstants.KEY_LCONTROL, 60);
+            SuperHappyGhast.LOGGER.info("Fly test: Space rose at {}, Ctrl sank at {}, and upside down (up at {}) Ctrl "
+                    + "moved at {}", rise, sink, flipped, flippedSink);
+            context.takeScreenshot(TestScreenshotOptions.of("fly_upside_down"));
+            check(Math.abs(rise / hoverRise - FlightModel.RISE_OVER_HOVER) < 0.03 && Math.abs(sink + rise) < 0.01,
+                    "Fly mode should rise and sink 20% faster than hovering rises at " + hoverRise + ", got " + rise
+                            + " and " + sink);
+            check(Math.abs(boostedRise - rise) < 0.01 && boostedSpeed > 0.9, "The boost changed rising to "
+                    + boostedRise + " at speed " + boostedSpeed);
+            check(flipped < -0.95 && Math.abs(flippedSink - rise) < 0.02, "Upside down, Ctrl should climb, got "
+                    + flippedSink);
+
             // Z from a fast, rolled ghast first levels it out and stops it. X calls that off.
             input.holdKey(InputConstants.KEY_W);
             input.holdKey(InputConstants.KEY_D);
@@ -238,6 +273,21 @@ public class GhastFlightClientGameTest implements FabricClientGameTest {
         Vec3 from = context.computeOnClient(client -> ghast(client).position());
         context.waitTicks(1);
         return context.computeOnClient(client -> ghast(client).position()).distanceTo(from);
+    }
+
+    /** Holds a key and returns the ghast's vertical speed in the world. */
+    private static double verticalSpeed(ClientGameTestContext context, int key, int ticks) {
+        context.getInput().holdKey(key);
+        context.waitTicks(ticks);
+        double from = context.computeOnClient(client -> ghast(client).getY());
+        context.waitTicks(1);
+        double speed = context.computeOnClient(client -> ghast(client).getY()) - from;
+        context.getInput().releaseKey(key);
+        return speed;
+    }
+
+    private static double up(Quaterniond attitude) {
+        return attitude.transform(new Vector3d(0, 1, 0)).y;
     }
 
     private static double rightSide(Quaterniond attitude) {

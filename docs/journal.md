@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 07:18:45 UTC
+**Last modified** 2026-12-15 07:34:40 UTC
 
 # Development journal
 
@@ -8,6 +8,16 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-15 07:34:40 UTC — Ascend and descend in fly mode
+
+- **Request.** The owner asked that the ascend and descend keys work in fly mode along the ghast's own up and down, so that descending climbs when it is upside down. They set the speed at 20% more than in hover mode, unaffected by the boost or anything else. Updated [FR-10](requirement/functional-requirement.md#fr-10--hover-and-fly-modes) and the [design report](research/ghast-flight-modes-design-2026-12-15.md).
+- **Decision.** Left Shift was both the boost and the descend key. The owner chose to keep it as the boost and to give fly mode its own descend key, Left Ctrl by default. Both can be rebound.
+- **Change.** `FlightInput` carries the keys, and `FlightModel.riseSpeed` derives the speed from vanilla's hover formula.
+- **Checks.**
+  - The full offline build passed with 58 server game tests, JUnit (2 new), NullAway and DocLint.
+  - All eleven client game tests passed. The flight test compares rising in both modes and while boosting, and descends upside down.
+- **Open.** Multiplayer is untested.
 
 ## 2026-12-15 07:18:45 UTC — Hover boosts follow the pilot's keys and look
 

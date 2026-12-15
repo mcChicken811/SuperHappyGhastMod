@@ -1,6 +1,6 @@
 **Created** 2026-12-15 00:48:54 UTC
 
-**Last modified** 2026-12-15 04:50:56 UTC
+**Last modified** 2026-12-15 07:34:40 UTC
 
 # Descend and leave keys for Happy Ghast riders
 
@@ -60,7 +60,7 @@ The design leaves vanilla alone wherever the mod isn't installed on both sides. 
 
 ## Limits
 
-- The descend key works only in hover mode. In [fly mode](ghast-flight-modes-design-2026-12-15.md), added later, Left Shift is the boost key by default. The leave key works in both, but in fly mode the pilot gets off only once the ghast has levelled out and stopped.
+- This descend key works only in hover mode. [Fly mode](ghast-flight-modes-design-2026-12-15.md), added later, has its own, Left Ctrl by default, because Left Shift is its boost key. The leave key works in both, but in fly mode the pilot gets off only once the ghast has levelled out and stopped.
 - **Multiplayer and dedicated servers are untested.**
 - The leave and descend keys need the mod on both sides. On a vanilla server, Shift still dismounts and descend does nothing, even if rebound.
 - A modded client on an older mod version that lacks the `leave_ghast` channel falls back to vanilla, as intended. Mixed versions are still unsupported for the other features.

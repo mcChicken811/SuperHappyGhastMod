@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 07:18:45 UTC
+**Last modified** 2026-12-15 07:34:40 UTC
 
 # SuperHappyGhastMod
 
@@ -12,6 +12,7 @@ Press **X** to switch between **hover mode**, with the controls above, and **fly
 
 - Drag the circle away from the centre with the mouse, and the ghast keeps turning toward it. The circle follows your mouse smoothly, so small corrections are precise. The ghast can loop and roll all the way over.
 - **W** and **S** fly forward and backward, and **A** and **D** roll.
+- **Space** and **Left Ctrl** move up and down as the ghast sees it. Upside down, **Left Ctrl** climbs.
 - **Left Shift** boosts. The blue bar is the ghast's stamina: only boosting uses it, it lasts about 6 seconds, and it refills in a minute.
 - You can still shoot with **V** and raise shields with **B**. Shots fly to the small cross: whatever block it covers, or straight ahead if there is none. A second ring around the circle means there is something to hit.
 - Scroll to make the circle larger or smaller.
@@ -20,7 +21,7 @@ Press **X** to switch between **hover mode**, with the controls above, and **fly
 
 **Rocket boost:** hold at least 5 firework rockets and right-click as the pilot, in either mode. It uses 5 rockets and pushes the ghast along for a moment, longer with more gunpowder in the rockets. In hover mode it pushes where your movement keys and your look point, or where you look if you hold none, and in fly mode straight ahead.
 
-Press **X** again and the ghast levels out. Press **Z** to leave: the ghast levels out and stops first, so you get off standing on top of it. Passengers who press **Z** drop off right away. Nobody can stand on a ghast in fly mode, so anyone on top falls through. Rebind **Switch Hover/Fly Mode** and **Boost in Fly Mode** under **Movement**.
+Press **X** again and the ghast levels out. Press **Z** to leave: the ghast levels out and stops first, so you get off standing on top of it. Passengers who press **Z** drop off right away. Nobody can stand on a ghast in fly mode, so anyone on top falls through. Rebind **Switch Hover/Fly Mode**, **Boost in Fly Mode** and **Descend in Fly Mode** under **Movement**.
 
 ## Options
 

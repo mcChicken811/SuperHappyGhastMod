@@ -31,17 +31,18 @@ import org.jspecify.annotations.Nullable;
 /**
  * Fly mode for this client's player. The mode key switches the piloted ghast between hovering, with vanilla's controls,
  * and fly mode, which flies it like a spaceship: the mouse drags a cursor the ghast turns toward, forward and back set
- * the speed, left and right roll, and a held key boosts while the stamina lasts.
+ * the speed, left and right roll, jump and a descend key move along the ghast's own up and down, and a held key boosts
+ * while the stamina lasts.
  *
  * <p>This client flies the ghast itself, as vanilla does for any ridden mount, and tells the server the attitude each
  * tick. The server owns the stamina. The client works out the same drain ahead of it, so the bar doesn't lag.
  */
 public final class FlightControls {
     /**
-     * Active with the riding keys but separate from them, so the controls screen doesn't flag the boost for sharing
-     * Shift with the descend key. Descending does nothing in fly mode, and boosting nothing while hovering.
+     * The keys that only work in fly mode. They are active with the riding keys but separate from them, so the controls
+     * screen doesn't flag the boost for sharing Shift with the hover mode descend key, which does nothing in fly mode.
      */
-    public static final KeyMappingContext BOOSTING = new KeyMappingContext() {
+    public static final KeyMappingContext FLYING = new KeyMappingContext() {
         @Override
         public boolean isActive(Minecraft client) {
             return RiderControls.RIDING_HAPPY_GHAST.isActive(client);
@@ -77,6 +78,8 @@ public final class FlightControls {
             InputConstants.KEY_X, KeyMapping.Category.MOVEMENT);
     private static final KeyMapping BOOST = new KeyMapping("key.superhappyghast.fly_boost",
             InputConstants.KEY_LSHIFT, KeyMapping.Category.MOVEMENT);
+    private static final KeyMapping DESCEND = new KeyMapping("key.superhappyghast.fly_descend",
+            InputConstants.KEY_LCONTROL, KeyMapping.Category.MOVEMENT);
 
     private static final FlightCursor CURSOR = new FlightCursor();
     // Keeps its size between flights.
@@ -95,10 +98,11 @@ public final class FlightControls {
 
     private FlightControls() {}
 
-    /** Registers the mode and boost keys and switches modes. */
+    /** Registers the mode, boost and descend keys and switches modes. */
     static void register() {
         KeyMappingHelper.registerKeyMapping(TOGGLE, RiderControls.RIDING_HAPPY_GHAST);
-        KeyMappingHelper.registerKeyMapping(BOOST, BOOSTING);
+        KeyMappingHelper.registerKeyMapping(BOOST, FLYING);
+        KeyMappingHelper.registerKeyMapping(DESCEND, FLYING);
         // Before the ghast ticks, so a change of mode applies to the whole tick.
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
             if (!client.isPaused()) {
@@ -294,8 +298,9 @@ public final class FlightControls {
     public static void move(HappyGhast ghast) {
         Flight current = flight;
         if (current != null) {
-            double scale = ghast.getAttributeValue(Attributes.FLYING_SPEED) / NORMAL_FLYING_SPEED;
-            ghast.setDeltaMovement(current.model.velocity(ghast.getDeltaMovement(), current.input, scale,
+            double flyingSpeed = ghast.getAttributeValue(Attributes.FLYING_SPEED);
+            ghast.setDeltaMovement(current.model.velocity(ghast.getDeltaMovement(), current.input,
+                    flyingSpeed / NORMAL_FLYING_SPEED, FlightModel.riseSpeed(flyingSpeed),
                     GhastRocketsClient.flyPush(ghast)));
             ghast.move(MoverType.SELF, ghast.getDeltaMovement());
         }
@@ -387,7 +392,7 @@ public final class FlightControls {
         }
         Options options = client.options;
         return new FlightInput(CURSOR.pitchInput(), CURSOR.yawInput(), axis(options.keyRight, options.keyLeft),
-                axis(options.keyUp, options.keyDown), boost);
+                axis(options.keyUp, options.keyDown), axis(options.keyJump, DESCEND), boost);
     }
 
     private static int axis(KeyMapping positive, KeyMapping negative) {

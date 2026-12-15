@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 07:18:45 UTC
+**Last modified** 2026-12-15 07:34:40 UTC
 
 # Fabric startup and fireballs
 
@@ -20,7 +20,7 @@ sequenceDiagram
     opt Game client only
         Loader->>Client: onInitializeClient()
         Client->>Client: Register projectile renderers
-        Client->>Keys: Register Shoot, Descend, Leave, Raise Shields, Switch Mode and Boost keys and tick listeners
+        Client->>Keys: Register Shoot, Descend, Leave, Raise Shields, Switch Mode, Boost and fly mode Descend keys and tick listeners
         Client->>Client: Replace the HUD info bar with the charge or stamina bar, and the crosshair in fly mode
         Client->>Net: Register the ghast_shot receiver
         Client->>Client: Register the shooting-face texture when the client starts
@@ -149,6 +149,7 @@ The `flight` package and its [design report](../research/ghast-flight-modes-desi
 - Shots aim through the cursor. `client.FlightAim` works out its direction from the field of view and camera, and `ShootFireballPayload` carries it. The server casts the ray, and falls back to the ghast's face.
 - With auto-aim on in `client.ClientConfig`, `FlightAim` also locks onto a hostile mob inside the `AimCircle`. The option is the player's own and never reaches the server. `ShotFlight` works out where to aim ahead of it and `AimSway` unsteadies the aim. The shot carries the mob's ID and the aim's offset from it, and the server checks the mob before using them. `client.FlightCrosshair` draws the circle, the second ring when there is a target, and the cross where the shot goes.
 - `GhastFlight` checks the pilot, drains the saved `STAMINA` attachment during a boost and syncs the `ATTITUDE` attachment. Removing `ATTITUDE` ends fly mode, and each side then levels out on its own.
+- The boost and fly mode descend keys use the `FLYING` key context, separate from the riding keys, so they can share keys with them.
 - The pilot's client follows its own flight instead of the synced attitude, so it sees no delay.
 - Every frame, `client.FlightControls` turns the pilot's look to the cross, so vanilla aims items, reach and attacks there. The camera has its own rotation. Use `GhastFlight.face` for the way the ghast faces, not the pilot's look.
 

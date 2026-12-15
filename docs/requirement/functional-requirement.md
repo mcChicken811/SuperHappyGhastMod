@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 07:18:45 UTC
+**Last modified** 2026-12-15 07:34:40 UTC
 
 # Functional requirements
 
@@ -97,11 +97,12 @@ and the observable result that confirms it works. Link any associated
 
 - The pilot of a harnessed adult Happy Ghast presses **Switch Hover/Fly Mode** (default **X**) to switch modes. Every ride starts in hover mode.
 - **Hover mode** has the normal controls: steer by looking, ascend, and descend ([FR-6](#fr-6--descend-and-leave-keys)).
-- **Fly mode** flies the ghast like a spaceship. Ascending and descending stop working.
+- **Fly mode** flies the ghast like a spaceship.
   - The mouse drags a cursor away from the screen's centre, and the ghast keeps turning toward it. The cursor is a circle joined to the centre by a thin line, in place of the crosshair.
   - The cursor follows the mouse with some damping: smoothly for small corrections, quickly for large movements, and never past where it was dragged. It feels the same at any frame rate.
   - With no keys held the ghast flies slowly forward. The forward and back keys fly it forward and backward.
   - The left and right keys roll it. It can turn all the way round in every axis.
+  - Jump and **Descend in Fly Mode** (default **Left Ctrl**) move it along its own up and down directions. Upside down, descending climbs. The speed is fixed at 20% more than ascending in hover mode, about 2.2 blocks a second. The boost, rockets and forward speed don't change it. Holding both cancels out.
   - **Boost in Fly Mode** (default **Left Shift**) speeds it up while the stamina lasts.
 - The ghast, its riders, equipment and deck chests tilt together, and the pilot's view tilts with them. Switching to hover returns the ghast to level in one second by a smooth quaternion turn, with normal controls at once.
 - Boosting is the only thing that uses stamina.
@@ -130,7 +131,7 @@ and the observable result that confirms it works. Link any associated
   - Pilots in hover mode leave at once.
   - Passengers always leave at once. In fly mode they drop off the ghast, which is intended.
 - The ghast also hovers again if the pilot leaves the front seat in any other way.
-- Both keys are under **Controls → Key Binds → Movement**. Shift is not flagged as a conflict.
+- The keys are under **Controls → Key Binds → Movement**. Shift is not flagged as a conflict with the hover mode descend key, nor Ctrl with Sprint.
 
 ### FR-11 — Client options
 

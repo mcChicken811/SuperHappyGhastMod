@@ -31,6 +31,9 @@ public final class FlightModel {
     /** Backward speed with the back key held, in blocks per tick. */
     public static final double REVERSE_SPEED = 0.25;
 
+    /** How many times faster the ghast rises and sinks than in hover mode. */
+    public static final double RISE_OVER_HOVER = 1.2;
+
     /** How many times faster thrust and reverse are with the boost held. */
     public static final double BOOST = 2.4;
 
@@ -96,16 +99,34 @@ public final class FlightModel {
     }
 
     /**
-     * Eases a velocity toward the controls' speed along the ghast's face.
+     * Returns how fast a ghast rises or sinks in fly mode: {@link #RISE_OVER_HOVER} times the speed it settles at in
+     * hover mode with the ascend key held.
+     *
+     * @param flyingSpeed the ghast's flying speed attribute
+     * @return blocks per tick
+     */
+    public static double riseSpeed(double flyingSpeed) {
+        // Vanilla's HappyGhast turns a held jump into this input, gains this much speed from it each tick, and then
+        // keeps 91% of its speed.
+        double input = 0.5 * 3.9 * flyingSpeed;
+        double gain = input * flyingSpeed * 5.0 / 3.0;
+        return RISE_OVER_HOVER * gain / (1.0 - 0.91);
+    }
+
+    /**
+     * Eases a velocity toward what the controls ask for: speed along the ghast's face, and rising or sinking along its
+     * own up direction, which points down when it is upside down.
      *
      * @param current the current velocity
      * @param input the controls
-     * @param scale multiplies the speed, for ghasts with a changed flying speed
+     * @param scale multiplies the forward speed, for ghasts with a changed flying speed
+     * @param riseSpeed the speed of rising and sinking from {@link #riseSpeed}, which nothing else changes
      * @param rockets speed added by burning rockets, in the ghast's frame: left, up and forward
      * @return the velocity for this tick
      */
-    public Vec3 velocity(Vec3 current, FlightInput input, double scale, Vec3 rockets) {
-        Vector3d forward = attitude.transform(new Vector3d(rockets.x, rockets.y,
+    public Vec3 velocity(Vec3 current, FlightInput input, double scale, double riseSpeed, Vec3 rockets) {
+        Vector3d forward = attitude.transform(new Vector3d(rockets.x,
+                input.rise() * riseSpeed + rockets.y,
                 speed(input.throttle(), input.boost()) * scale + rockets.z));
         return current.lerp(new Vec3(forward.x, forward.y, forward.z),
                 rockets.lengthSqr() > 0.0 ? ROCKET_RESPONSE : SPEED_RESPONSE);

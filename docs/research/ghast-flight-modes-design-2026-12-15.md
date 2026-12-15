@@ -1,6 +1,6 @@
 **Created** 2026-12-15 03:32:46 UTC
 
-**Last modified** 2026-12-15 06:05:20 UTC
+**Last modified** 2026-12-15 07:34:40 UTC
 
 # Hover and fly modes: flying a Happy Ghast like a spaceship
 
@@ -57,6 +57,9 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 | Which mob | The one nearest the circle's centre, kept until it is 25% past the edge, so the lock doesn't flicker | **My choice** |
 | Aim in third person | What the cursor covers on screen, although the camera is behind the ghast. The front view faces the pilot, so there it aims as in first person. | **My choice** |
 | Boost key | Its own key, Left Shift by default, so descend can be rebound separately | **My choice** |
+| Ascending and descending | They work in fly mode too, along the ghast's own up and down, so they swap in the world when it is upside down | Owner |
+| Their speed | Always 20% faster than in hover mode, whatever the boost or anything else does | Owner |
+| Their keys | Jump, and a separate descend key for fly mode, Left Ctrl by default, because the boost has Left Shift | Owner, from an offered option |
 | View | Fixed to the ghast like a cockpit, so the horizon rolls. Passengers keep their own upright view. | **My choice** |
 | Heading on levelling out | The way the ghast was flying, so an upside-down ghast rolls upright instead of turning back | **My choice** |
 | Suffocation | Riders take no damage from being inside blocks while the ghast is tilted, because their seats swing outside its hitbox | **My choice** |
@@ -69,7 +72,7 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 
 ## How it works
 
-- **`FlightModel`** is the flight model, in plain Java. It turns the attitude about the body's own axes and eases the velocity toward the wanted speed along the face.
+- **`FlightModel`** is the flight model, in plain Java. It turns the attitude about the body's own axes and eases the velocity toward the wanted speed along the face and along the body's own up direction. `riseSpeed` works out the hover mode speed from vanilla's formula and the ghast's flying speed, so the 20% holds for ghasts with another flying speed.
 - **`FlightCursor`** holds the cursor and the target the mouse drags, and moves the cursor toward the target every frame. It turns the cursor's offset into pitch and yaw input.
 - **`FlightStamina`** stores a level and the time it was measured. The refill is worked out from the time passed, so only boosting needs updates. It is saved in the `STAMINA` attachment.
 - **`FlightAttitude`** is each side's attitude for one ghast, held by `HappyGhastMixin`. After fly mode it keeps the tilt relative to the yaw and slerps that tilt to level over 20 ticks, so hover controls work at once.
@@ -94,7 +97,7 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 
 ## Verification
 
-- **JUnit** (29 tests) covers turn directions, a full loop through upside down, speeds, the return to level, the boost's drain and refill, the cursor's damping and limits, the direction it points in, the circle's growth and limits, the sway, and aiming ahead against a tick-by-tick simulation of a fireball.
+- **JUnit** (32 tests) covers turn directions, a full loop through upside down, speeds, rising and sinking at any attitude and speed, the return to level, the boost's drain and refill, the cursor's damping and limits, the direction it points in, the circle's growth and limits, the sway, and aiming ahead against a tick-by-tick simulation of a fireball.
 - **Server game tests** (`GhastFlightGameTest`, 12 tests) cover:
   - the seat, mouth and frame on a rolled ghast, and levelling out;
   - who can switch modes, and broken requests;
@@ -109,6 +112,7 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
   - X toggled both ways, and fly mode stayed on without holding it;
   - cruise, thrust and boost reached 0.14, 0.49 and 1.15 blocks a tick, and only the boost used stamina;
   - a shot fired at full boost stayed ahead of the ghast;
+  - Space rose at 0.090 blocks a tick in hover mode and 0.108 in fly mode, also while boosting at 1.2, Ctrl sank as fast, and on an upside-down ghast Ctrl climbed;
   - B raised the shields, Q dropped an item and E opened the equipment screen;
   - the cursor turned the ghast and D rolled it on both sides;
   - chat kept fly mode on and the ghast straight;
@@ -121,6 +125,7 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 
 ## Limits
 
+- Holding the default fly mode descend key, Ctrl, changes two other controls. The drop key then drops the whole stack. On a Mac, a left click counts as a right click, unless the player turns off Minecraft's own option for that in the Controls screen.
 - **Multiplayer is untested.** Nobody has yet seen another player's ghast in fly mode. Other clients smooth the attitude they receive, and that path has no automated test.
 - A pilot removed by anything other than the leave key, such as a command, gets off at once and can fall.
 - The hitbox stays an upright 4-block cube. A tilted ghast's corners and riders can pass into walls.
