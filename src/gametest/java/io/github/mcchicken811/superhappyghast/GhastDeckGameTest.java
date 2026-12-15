@@ -3,10 +3,8 @@ package io.github.mcchicken811.superhappyghast;
 import io.github.mcchicken811.superhappyghast.deck.Deck;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlock;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlocks;
-import io.github.mcchicken811.superhappyghast.deck.DeckCell;
-import io.github.mcchicken811.superhappyghast.deck.DeckPreview;
-import io.github.mcchicken811.superhappyghast.deck.DeckRules;
-import io.github.mcchicken811.superhappyghast.deck.DeckSpot;
+import io.github.mcchicken811.superhappyghast.deck.DeckGrid;
+import io.github.mcchicken811.superhappyghast.deck.DeckRegion;
 import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
 import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
 import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
@@ -17,18 +15,23 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -38,20 +41,28 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-public class GhastDeckGameTest {
+/** Building on a Happy Ghast, with the server's own click, placing, mining and menu code. */
+public final class GhastDeckGameTest {
+    private static final BlockPos FRONT_LEFT = new BlockPos(1, 0, 1);
+    private static final BlockPos FRONT_RIGHT = new BlockPos(-2, 0, 1);
+    private static final BlockPos BACK_RIGHT = new BlockPos(-2, 0, -2);
+    private static final BlockPos INNER = new BlockPos(0, 0, 0);
+
     private static HappyGhast ghast(GameTestHelper test, boolean harnessed) {
         HappyGhast ghast = test.spawnWithNoFreeWill(EntityTypes.HAPPY_GHAST, 3, 1, 2);
         ghast.setYRot(0.0F);
@@ -62,48 +73,39 @@ public class GhastDeckGameTest {
         return ghast;
     }
 
-    /** A sneaking survival player standing in front of the ghast, holding some of an item. */
-    private static Player sneaker(GameTestHelper test, HappyGhast ghast, Item item) {
-        Player player = MockPlayers.survival(test);
-        Vec3 front = GhastFrame.toWorld(ghast, new Vec3(0.0, 0.0, 5.0));
-        player.snapTo(front.x, front.y, front.z, 180.0F, 0.0F);
-        player.setShiftKeyDown(true);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item, 4));
-        return player;
+    private static BlockPos anchor(HappyGhast ghast, BlockPos cell) {
+        return new DeckRegion(ghast).anchor(cell);
     }
 
-    /** A point on the ghast's top above a spot, where a player aims to place there. */
-    private static Vec3 topOf(HappyGhast ghast, double left, double forward) {
-        return GhastFrame.toWorld(ghast, new Vec3(left, DeckSpot.TOP, forward));
-    }
-
-    private static Vec3 topOf(HappyGhast ghast, DeckSpot spot) {
-        return topOf(ghast, spot.left(), spot.forward());
-    }
-
-    private static InteractionResult place(Player player, HappyGhast ghast, Item item, Vec3 aimed) {
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item, 4));
-        return GhastDeck.place(player, InteractionHand.MAIN_HAND, ghast, aimed);
-    }
-
-    private static DeckBlock block(GameTestHelper test, HappyGhast ghast, DeckSpot spot) {
-        DeckBlock block = DeckBlocks.of(ghast).get(spot);
+    private static DeckBlock block(GameTestHelper test, HappyGhast ghast, BlockPos cell) {
+        DeckBlock block = DeckBlocks.of(ghast).get(cell);
         if (block == null) {
-            throw test.assertionException("Nothing stands on " + spot);
+            throw test.assertionException("Nothing stands at " + cell);
         }
         return block;
     }
 
-    private static void put(GameTestHelper test, HappyGhast ghast, DeckSpot spot, Block block) {
-        test.assertTrue(test.getLevel().setBlockAndUpdate(new DeckCell(ghast, spot).anchor(),
-                block.defaultBlockState()), "Could not put " + block + " on " + spot);
+    private static void put(GameTestHelper test, HappyGhast ghast, BlockPos cell, BlockState state) {
+        test.assertTrue(test.getLevel().setBlockAndUpdate(anchor(ghast, cell), state),
+                "Could not put " + state + " at " + cell);
     }
 
-    /** Runs a check with a player who is really on the server, standing in front of the ghast's top. */
+    private static void put(GameTestHelper test, HappyGhast ghast, BlockPos cell, Block block) {
+        put(test, ghast, cell, block.defaultBlockState());
+    }
+
+    private static Container container(GameTestHelper test, HappyGhast ghast, BlockPos cell) {
+        if (block(test, ghast, cell).entity() instanceof Container container) {
+            return container;
+        }
+        throw test.assertionException("No container at " + cell);
+    }
+
+    /** Runs a check with a player who is really on the server, level with the ghast's top, in front and facing it. */
     private static void withServerPlayer(GameTestHelper test, HappyGhast ghast, Consumer<ServerPlayer> check) {
         ServerPlayer player = test.makeMockServerPlayerInLevel();
         try {
-            Vec3 front = GhastFrame.toWorld(ghast, new Vec3(0.0, 3.0, 4.0));
+            Vec3 front = GhastFrame.toWorld(ghast, new Vec3(0.0, 4.0, 4.0));
             player.snapTo(front.x, front.y, front.z, 180.0F, 0.0F);
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             player.setGameMode(GameType.SURVIVAL);
@@ -114,12 +116,22 @@ public class GhastDeckGameTest {
         }
     }
 
-    /** Uses the held item on a deck block as a click on it does, through vanilla's own code and Fabric's events. */
-    private static InteractionResult use(ServerPlayer player, DeckBlock block) {
-        BlockPos anchor = block.anchor();
-        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(anchor), Direction.UP, anchor, false);
+    /** Clicks a face of a cell's block, or of the ghast's body, as the server handles a click from the client. */
+    private static InteractionResult click(ServerPlayer player, HappyGhast ghast, BlockPos cell, Direction face) {
+        BlockPos anchor = anchor(ghast, cell);
+        Vec3 at = Vec3.atCenterOf(anchor).add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5));
         return player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
-                hit);
+                new BlockHitResult(at, face, anchor, false));
+    }
+
+    private static InteractionResult use(ServerPlayer player, HappyGhast ghast, BlockPos cell) {
+        return click(player, ghast, cell, Direction.SOUTH);
+    }
+
+    /** Clicks the ghast's top under a cell of the first layer, holding four of an item. */
+    private static InteractionResult place(ServerPlayer player, HappyGhast ghast, Item item, BlockPos cell) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item, 4));
+        return click(player, ghast, cell.below(), Direction.UP);
     }
 
     private static int dropped(GameTestHelper test, Item item) {
@@ -128,199 +140,390 @@ public class GhastDeckGameTest {
     }
 
     @GameTest
-    public void sneakUsingABlockPlacesItOnTheAimedSpot(GameTestHelper test) {
+    public void blocksGoOnTheAimedSquareAndOnEachOther(GameTestHelper test) {
         HappyGhast ghast = ghast(test, true);
-        Player player = sneaker(test, ghast, Items.CHEST);
-        // Aim a little off the corner: the nearest spot wins.
-        test.assertTrue(place(player, ghast, Items.CHEST, topOf(ghast, 1.2, 1.1)) == InteractionResult.SUCCESS,
-                "Placing failed");
-        BlockState chest = block(test, ghast, DeckSpot.FRONT_LEFT).state();
-        test.assertTrue(chest.is(Blocks.CHEST), "No chest on the front-left corner");
-        test.assertTrue(chest.getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.SOUTH,
-                "The chest should face the player in front");
-        test.assertTrue(player.getMainHandItem().getCount() == 3, "Placing should use one chest");
-        test.assertTrue(GhastDeck.deck(ghast).get(DeckSpot.FRONT_LEFT) != null, "The chest should be synced");
+        withServerPlayer(test, ghast, player -> {
+            test.assertTrue(place(player, ghast, Items.CHEST, FRONT_LEFT).consumesAction(), "Placing failed");
+            BlockState chest = block(test, ghast, FRONT_LEFT).state();
+            test.assertTrue(chest.is(Blocks.CHEST) && chest.getValue(BlockStateProperties.HORIZONTAL_FACING)
+                    == Direction.SOUTH, "The chest should face the player in front, but is " + chest);
+            test.assertTrue(player.getMainHandItem().getCount() == 3, "Placing should use one chest");
+            test.assertTrue(GhastDeck.deck(ghast).get(FRONT_LEFT) != null, "The chest should be synced");
 
-        // Any block places. A taken spot and the pilot's seat don't take one.
-        place(player, ghast, Items.DIRT, topOf(ghast, DeckSpot.BACK));
-        test.assertTrue(block(test, ghast, DeckSpot.BACK).state().is(Blocks.DIRT), "Dirt should place");
-        test.assertTrue(place(player, ghast, Items.CHEST, topOf(ghast, 0.0, 1.5)) == InteractionResult.FAIL,
-                "The pilot's seat at the front middle takes no block");
-        test.assertTrue(place(player, ghast, Items.CHEST, topOf(ghast, DeckSpot.FRONT_LEFT))
-                == InteractionResult.FAIL, "A taken spot takes no second block");
-        test.assertTrue(place(player, ghast, Items.STICK, topOf(ghast, DeckSpot.LEFT)) == InteractionResult.PASS,
-                "A stick is not a block");
-        test.assertTrue(GhastDeck.deck(ghast).fixtures().size() == 2, "Expected two blocks");
-        test.succeed();
-    }
+            // On top of a block, against its side past the ghast's edge, and down from there.
+            place(player, ghast, Items.STONE, INNER);
+            click(player, ghast, INNER, Direction.UP);
+            test.assertTrue(block(test, ghast, INNER.above()).state().is(Blocks.STONE), "Stone should stack");
+            place(player, ghast, Items.STONE, FRONT_RIGHT);
+            click(player, ghast, FRONT_RIGHT, Direction.WEST);
+            click(player, ghast, FRONT_RIGHT.west(), Direction.DOWN);
+            test.assertTrue(DeckBlocks.of(ghast).get(new BlockPos(-3, -1, 1)) != null,
+                    "Blocks should hang beside the ghast");
+            test.assertTrue(player.getMainHandItem().getCount() == 1, "Three stones should be used");
 
-    @GameTest
-    public void heavyAndLargeBlocksAreRefused(GameTestHelper test) {
-        HappyGhast ghast = ghast(test, true);
-        Player player = sneaker(test, ghast, Items.CHEST);
-        for (Item item : List.of(Items.OBSIDIAN, Items.CRYING_OBSIDIAN, Items.BEDROCK, Items.NETHERITE_BLOCK,
-                Items.RESPAWN_ANCHOR, Items.REINFORCED_DEEPSLATE, Items.OAK_DOOR, Items.BED.red(), Items.SUNFLOWER,
-                Items.DRAGON_EGG, Items.HEAVY_CORE)) {
-            test.assertTrue(place(player, ghast, item, topOf(ghast, DeckSpot.LEFT)) == InteractionResult.FAIL,
-                    item + " should be refused");
-            test.assertTrue(player.getMainHandItem().getCount() == 4, item + " should not be used up");
-        }
-        test.assertTrue(GhastDeck.deck(ghast).fixtures().isEmpty(), "Nothing should be placed");
-        test.succeed();
-    }
-
-    @GameTest(maxTicks = 200)
-    public void everyBlockThatFitsCanBePlacedTickedAndTakenBack(GameTestHelper test) {
-        HappyGhast ghast = ghast(test, true);
-        Player player = sneaker(test, ghast, Items.CHEST);
-        int placed = 0;
-        List<String> decorations = new ArrayList<>();
-        for (Item item : BuiltInRegistries.ITEM) {
-            if (!(item instanceof BlockItem)) {
-                continue;
-            }
-            // The outline shown beforehand is of exactly what the click then places, if anything.
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item, 4));
-            DeckPreview preview = GhastDeck.preview(player, InteractionHand.MAIN_HAND, ghast,
-                    topOf(ghast, DeckSpot.BACK_LEFT));
-            test.assertTrue(GhastDeck.deck(ghast).fixtures().isEmpty(), "The preview of " + item + " changed the deck");
-            if (place(player, ghast, item, topOf(ghast, DeckSpot.BACK_LEFT)) != InteractionResult.SUCCESS) {
-                test.assertTrue(preview == null, item + " was refused, but its preview was " + preview);
-                continue;
-            }
-            placed++;
-            BlockState stands = block(test, ghast, DeckSpot.BACK_LEFT).state();
-            // Vines that grow from their tip start at a random age, which doesn't show in their outline.
-            boolean same = preview != null && (preview.state() == stands
-                    || stands.hasProperty(BlockStateProperties.AGE_25) && preview.state().is(stands.getBlock()));
-            if (preview == null || preview.cell().spot() != DeckSpot.BACK_LEFT || !same) {
-                throw test.assertionException("Placed " + stands + " after previewing " + preview);
-            }
-            test.assertFalse(preview.outline(CollisionContext.empty()).isEmpty(), item + " has no outline");
-            if (DeckRules.isDecoration(Block.byItem(item).defaultBlockState())) {
-                decorations.add(item.toString());
-            }
-            DeckBlock block = block(test, ghast, DeckSpot.BACK_LEFT);
-            for (int i = 0; i < 3; i++) {
-                GhastDeck.tick(ghast);
-            }
-            test.assertFalse(block.isBroken(), item + " failed to tick");
-            // It survives a save.
-            CompoundTag saved = save(test, ghast);
-            test.assertFalse(saved.isEmpty(), item + " failed to save");
-            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            player.getInventory().clearContent();
-            GhastDeck.takeBack(player, block);
-            test.assertTrue(GhastDeck.deck(ghast).get(DeckSpot.BACK_LEFT) == null, item + " should be gone");
-            test.assertTrue(player.getInventory().countItem(item) == 1, item + " should come back, but the player has "
-                    + player.getInventory().getNonEquipmentItems().stream().filter(stack -> !stack.isEmpty()).toList());
-        }
-        SuperHappyGhast.LOGGER.info("{} block items can stand on the deck, {} of them in the gaps: {}", placed,
-                decorations.size(), String.join(", ", decorations));
-        test.assertTrue(placed > 700, "Only " + placed + " blocks could be placed");
-        test.succeed();
-    }
-
-    @GameTest
-    public void smallDecorationsFitBetweenBlocks(GameTestHelper test) {
-        HappyGhast ghast = ghast(test, true);
-        Player player = sneaker(test, ghast, Items.LANTERN);
-        // Full blocks on every spot leave the gaps free, and the gaps don't affect seats.
-        for (DeckSpot spot : DeckSpot.values()) {
-            Item item = !spot.small() ? Items.GLASS : switch (spot) {
-                case GAP_FRONT_LEFT -> Items.LANTERN;
-                case GAP_FRONT_RIGHT -> Items.TORCH;
-                case GAP_LEFT_FRONT -> Items.SKELETON_SKULL;
-                case GAP_LEFT_BACK -> Items.FLOWER_POT;
-                case GAP_BACK_LEFT -> Items.PLAYER_HEAD;
-                case GAP_BACK_RIGHT -> Items.CANDLE;
-                case GAP_RIGHT_BACK -> Items.POPPY;
-                default -> Items.PIGLIN_HEAD;
-            };
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item, 4));
-            DeckPreview preview = GhastDeck.preview(player, InteractionHand.MAIN_HAND, ghast, topOf(ghast, spot));
-            test.assertTrue(preview != null && preview.cell().spot() == spot, "Wrong preview for " + spot);
-            test.assertTrue(place(player, ghast, item, topOf(ghast, spot)) == InteractionResult.SUCCESS,
-                    item + " should go on " + spot);
-            test.assertTrue(GhastDeck.preview(player, InteractionHand.MAIN_HAND, ghast, topOf(ghast, spot)) == null,
-                    spot + " is taken, so it should have no preview");
-            test.assertTrue(block(test, ghast, spot).state().is(Block.byItem(item)), "Wrong block on " + spot);
-        }
-        test.assertTrue(GhastSeats.isOpen(ghast, SeatChoice.FRONT), "The pilot's seat should stay open");
-        // The skull looks at the player in front, and torches stand instead of leaning on a wall.
-        test.assertTrue(block(test, ghast, DeckSpot.GAP_FRONT_RIGHT).state().is(Blocks.TORCH), "The torch should stand");
-
-        // A plant goes into the pot, and both come back.
-        withServerPlayer(test, ghast, potter -> {
-            potter.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DANDELION));
-            use(potter, block(test, ghast, DeckSpot.GAP_LEFT_BACK));
+            // The body's sides take nothing.
+            test.assertFalse(click(player, ghast, new BlockPos(1, -2, 0), Direction.EAST).consumesAction(),
+                    "Only the top can be built on");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SHOVEL));
+            test.assertFalse(click(player, ghast, BACK_RIGHT.below(), Direction.UP).consumesAction(),
+                    "The body isn't ground to dig");
+            player.gameMode.destroyBlock(anchor(ghast, BACK_RIGHT.below()));
+            test.assertTrue(dropped(test, Items.DIRT) == 0, "The body can't be mined");
+            test.assertTrue(DeckBlocks.of(ghast).count() == 6, "Expected six blocks");
         });
-        DeckBlock pot = block(test, ghast, DeckSpot.GAP_LEFT_BACK);
-        test.assertTrue(pot.state().is(Blocks.POTTED_DANDELION), "The dandelion should be in the pot");
-        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        player.getInventory().clearContent();
-        GhastDeck.takeBack(player, pot);
-        test.assertTrue(player.getInventory().countItem(Items.FLOWER_POT) == 1
-                && player.getInventory().countItem(Items.DANDELION) == 1, "The pot and the plant should come back");
-
-        // A full block aimed at a gap goes to the spot beside it, which is taken here.
-        test.assertTrue(place(player, ghast, Items.STONE, topOf(ghast, DeckSpot.GAP_LEFT_BACK))
-                == InteractionResult.FAIL, "Stone should not fit in a gap");
-        // A block in a gap can't turn into a larger one.
-        test.assertFalse(test.getLevel().setBlockAndUpdate(new DeckCell(ghast, DeckSpot.GAP_LEFT_BACK).anchor(),
-                Blocks.STONE.defaultBlockState()), "Nothing should put stone in a gap");
         test.succeed();
     }
 
     @GameTest
-    public void theDeckFollowsTheDrawnBodyNotTheYaw(GameTestHelper test) {
+    public void blocksTurnToThePlayerInTheGhastsFrame(GameTestHelper test) {
         // An empty ghast's body lags its yaw. Here the yaw faces south and the body west (yaw 90).
         HappyGhast ghast = ghast(test, true);
         ghast.yBodyRot = 90.0F;
-        Vec3 corner = GhastDeck.spotPosition(ghast, DeckSpot.FRONT_LEFT).subtract(ghast.position());
+        Vec3 corner = new DeckRegion(ghast).centre(anchor(ghast, FRONT_LEFT)).subtract(ghast.position());
         // Facing west, the body's front is -x and its left is +z.
-        Vec3 expected = new Vec3(-DeckSpot.EDGE, DeckSpot.TOP + 0.5, DeckSpot.EDGE);
-        test.assertTrue(corner.distanceTo(expected) < 1.0E-6, "Front-left should follow the body: " + corner);
-
-        Player player = sneaker(test, ghast, Items.CHEST);
-        Vec3 aimed = ghast.position().add(-1.4, DeckSpot.TOP, 1.2);
-        test.assertTrue(place(player, ghast, Items.CHEST, aimed) == InteractionResult.SUCCESS, "Placing failed");
-        test.assertTrue(GhastDeck.deck(ghast).get(DeckSpot.FRONT_LEFT) != null,
-                "Aiming at the body's front-left corner should place there");
+        test.assertTrue(corner.distanceTo(new Vec3(-1.5, 4.5, 1.5)) < 1.0E-6, "Front-left should follow the body: "
+                + corner);
+        withServerPlayer(test, ghast, player -> {
+            // East, from in front of the ghast toward its back.
+            player.snapTo(player.getX(), player.getY(), player.getZ(), -90.0F, 20.0F);
+            place(player, ghast, Items.FURNACE, FRONT_LEFT);
+            place(player, ghast, Items.OAK_LOG, INNER);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.PISTON, 4));
+            player.snapTo(player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F);
+            click(player, ghast, BACK_RIGHT.below(), Direction.UP);
+            test.assertTrue(player.getYRot() == 0.0F && player.getXRot() == 0.0F, "The player should still look south");
+        });
+        test.assertTrue(block(test, ghast, FRONT_LEFT).state().getValue(BlockStateProperties.HORIZONTAL_FACING)
+                == Direction.SOUTH, "The furnace should face out of the ghast's face");
+        // South is toward the ghast's left, so the piston faces back to its right.
+        test.assertTrue(block(test, ghast, BACK_RIGHT).state().getValue(BlockStateProperties.FACING)
+                == Direction.WEST, "The piston should face the player, but is "
+                + block(test, ghast, BACK_RIGHT).state());
         test.succeed();
     }
 
     @GameTest
-    public void onlyAHarnessedGhastAndASneakingPlayerPlace(GameTestHelper test) {
-        HappyGhast bare = ghast(test, false);
-        Player player = sneaker(test, bare, Items.CHEST);
-        test.assertTrue(place(player, bare, Items.CHEST, topOf(bare, DeckSpot.LEFT)) == InteractionResult.PASS,
-                "A ghast without a harness has no deck");
-        bare.setItemSlot(EquipmentSlot.BODY, new ItemStack(Items.HARNESS.white()));
-        player.setShiftKeyDown(false);
-        test.assertTrue(place(player, bare, Items.CHEST, topOf(bare, DeckSpot.LEFT)) == InteractionResult.PASS,
-                "Without sneaking the click is left to boarding");
-        test.assertTrue(GhastDeck.deck(bare).fixtures().isEmpty(), "Nothing should be placed");
+    public void heavyAndForbiddenBlocksAreRefused(GameTestHelper test) {
+        HappyGhast ghast = ghast(test, true);
+        withServerPlayer(test, ghast, player -> {
+            for (Item item : List.of(Items.OBSIDIAN, Items.CRYING_OBSIDIAN, Items.BEDROCK, Items.NETHERITE_BLOCK,
+                    Items.RESPAWN_ANCHOR, Items.REINFORCED_DEEPSLATE, Items.HEAVY_CORE, Items.DRAGON_EGG)) {
+                test.assertFalse(place(player, ghast, item, INNER).consumesAction(), item + " should be refused");
+                test.assertTrue(player.getMainHandItem().getCount() == 4, item + " should not be used up");
+            }
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+            click(player, ghast, INNER.below(), Direction.UP);
+            test.assertTrue(player.getMainHandItem().is(Items.WATER_BUCKET), "Water should stay in its bucket");
+        });
+        test.assertTrue(GhastDeck.deck(ghast).fixtures().isEmpty(), "Nothing should be placed");
+        test.assertTrue(refusal(ghast, INNER, Blocks.OBSIDIAN).contains("too_heavy"), "Obsidian needs the weight hint");
+        test.assertTrue(refusal(ghast, INNER, Blocks.DRAGON_EGG).contains("cannot_place"), "The egg needs a hint");
+        test.succeed();
+    }
+
+    private static String refusal(HappyGhast ghast, BlockPos cell, Block block) {
+        Component refusal = GhastDeck.refusal(ghast, cell, block.defaultBlockState(), Component.literal("It"));
+        return refusal != null && refusal.getContents() instanceof TranslatableContents message ? message.getKey() : "";
+    }
+
+    @GameTest
+    public void aGhastCarriesFiftyBlocks(GameTestHelper test) {
+        HappyGhast ghast = ghast(test, true);
+        // Three layers of sixteen and one more make 49.
+        for (int i = 0; i < 49; i++) {
+            put(test, ghast, new BlockPos(i % 4 - 2, i / 16, i / 4 % 4 - 2), Blocks.GLASS);
+        }
+        withServerPlayer(test, ghast, player -> {
+            BlockPos high = new BlockPos(1, 3, 1);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.OAK_DOOR, 2));
+            test.assertFalse(click(player, ghast, high.below(), Direction.UP).consumesAction(),
+                    "A door is two blocks, and only one fits");
+            test.assertTrue(DeckBlocks.of(ghast).get(high) == null, "Half a door should not be placed");
+            test.assertTrue(refusal(ghast, high, Blocks.OAK_DOOR).contains("full"), "The limit needs a hint");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CANDLE, 4));
+            test.assertTrue(click(player, ghast, high.below(), Direction.UP).consumesAction(), "The 50th should fit");
+            test.assertTrue(click(player, ghast, high, Direction.UP).consumesAction(),
+                    "A second candle in the same place isn't another block");
+            test.assertTrue(block(test, ghast, high).state().getValue(BlockStateProperties.CANDLES) == 2,
+                    "Two candles should stand there");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE));
+            test.assertFalse(click(player, ghast, new BlockPos(-2, 2, 1), Direction.UP).consumesAction(),
+                    "The 51st should not fit");
+        });
+        test.assertTrue(DeckBlocks.of(ghast).count() == DeckGrid.LIMIT, "The ghast should be full");
+        test.assertFalse(test.getLevel().setBlockAndUpdate(anchor(ghast, new BlockPos(-2, 3, 1)),
+                Blocks.STONE.defaultBlockState()), "Nothing else can add a block either");
+        test.succeed();
+    }
+
+    @GameTest(maxTicks = 400)
+    public void everyBlockCanBePlacedTickedSavedAndDropped(GameTestHelper test) {
+        HappyGhast ghast = ghast(test, true);
+        withServerPlayer(test, ghast, player -> {
+            int placed = 0;
+            List<Item> refused = new ArrayList<>();
+            for (Item item : BuiltInRegistries.ITEM) {
+                if (!(item instanceof BlockItem)) {
+                    continue;
+                }
+                if (!place(player, ghast, item, INNER).consumesAction()) {
+                    test.assertTrue(GhastDeck.deck(ghast).fixtures().isEmpty(), item + " was refused but left a block");
+                    refused.add(item);
+                    continue;
+                }
+                placed++;
+                for (int i = 0; i < 3; i++) {
+                    GhastDeck.tick(ghast);
+                }
+                DeckBlock block = block(test, ghast, INNER);
+                test.assertFalse(block.isBroken(), item + " failed to tick");
+                BlockState state = block.state();
+                int expected = state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)
+                        || state.hasProperty(BlockStateProperties.BED_PART) ? 2 : 1;
+                test.assertTrue(DeckBlocks.of(ghast).count() == expected, item + " should fill " + expected
+                        + " cells, not " + GhastDeck.deck(ghast).fixtures());
+                test.assertFalse(save(test, ghast).isEmpty(), item + " failed to save");
+                GhastDeck.dropAll(ghast, test.getLevel());
+                test.assertTrue(GhastDeck.deck(ghast).fixtures().isEmpty(), item + " should be gone");
+                int back = dropped(test, item);
+                test.assertTrue(back == 1, item + " should drop once, not " + back + " times");
+                test.getEntities(EntityTypes.ITEM).forEach(Entity::discard);
+            }
+            SuperHappyGhast.LOGGER.info("{} block items can stand on a Happy Ghast. Not these: {}", placed, refused);
+            test.assertTrue(placed > 1000, "Only " + placed + " blocks could be placed");
+        });
+        test.succeed();
+    }
+
+    @GameTest
+    public void doorsAndBedsStandWhole(GameTestHelper test) {
+        HappyGhast ghast = ghast(test, true);
+        BlockPos inBed = new BlockPos(0, 0, -1);
+        withServerPlayer(test, ghast, player -> {
+            place(player, ghast, Items.OAK_DOOR, FRONT_LEFT);
+            test.assertTrue(block(test, ghast, FRONT_LEFT.above()).state().is(Blocks.OAK_DOOR), "No upper half");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            use(player, ghast, FRONT_LEFT.above());
+            test.assertTrue(block(test, ghast, FRONT_LEFT).state().getValue(BlockStateProperties.OPEN),
+                    "Opening one half should open the other");
+
+            place(player, ghast, Items.BED.red(), INNER);
+            test.assertTrue(block(test, ghast, inBed).state().getValue(BlockStateProperties.BED_PART) == BedPart.HEAD,
+                    "The bed should point away from the player");
+            Vec3 before = player.position();
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            use(player, ghast, INNER);
+            test.assertTrue(!player.isSleeping() && player.position().equals(before), "Nobody sleeps on a ghast");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.OAK_LEAVES));
+            click(player, ghast, inBed, Direction.WEST);
+            test.assertTrue(block(test, ghast, inBed.west()).state().is(Blocks.OAK_LEAVES),
+                    "Blocks should go against one that is only for show");
+
+            test.assertTrue(player.gameMode.destroyBlock(anchor(ghast, FRONT_LEFT)), "The door should break");
+            test.assertTrue(player.gameMode.destroyBlock(anchor(ghast, INNER)), "The bed should break");
+        });
+        test.assertTrue(DeckBlocks.of(ghast).count() == 1, "Both halves should go: " + GhastDeck.deck(ghast));
+        test.succeed();
+    }
+
+    @GameTest
+    public void neighboursJoinAndAffectEachOther(GameTestHelper test) {
+        HappyGhast ghast = ghast(test, true);
+        withServerPlayer(test, ghast, player -> {
+            place(player, ghast, Items.CHEST, new BlockPos(0, 0, 0));
+            place(player, ghast, Items.CHEST, new BlockPos(1, 0, 0));
+            test.assertTrue(block(test, ghast, new BlockPos(0, 0, 0)).state().getValue(BlockStateProperties.CHEST_TYPE)
+                    != ChestType.SINGLE, "The chests should join");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            use(player, ghast, new BlockPos(0, 0, 0));
+            test.assertTrue(player.containerMenu instanceof ChestMenu menu && menu.getRowCount() == 6,
+                    "A double chest should open");
+            player.closeContainer();
+
+            // A torch falls off a wall that goes.
+            put(test, ghast, new BlockPos(-2, 0, -2), Blocks.STONE);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.TORCH));
+            player.snapTo(player.getX(), player.getY(), player.getZ(), 90.0F, 0.0F);
+            click(player, ghast, new BlockPos(-2, 0, -2), Direction.EAST);
+            test.assertTrue(block(test, ghast, new BlockPos(-1, 0, -2)).state().is(Blocks.WALL_TORCH),
+                    "The torch should hang on the stone");
+            player.gameMode.destroyBlock(anchor(ghast, new BlockPos(-2, 0, -2)));
+            test.assertTrue(DeckBlocks.of(ghast).get(new BlockPos(-1, 0, -2)) == null, "The torch should fall off");
+        });
+        // Nothing of this shows in the world, and the world doesn't show here.
+        test.assertTrue(test.getLevel().getBlockState(ghast.blockPosition().above(4)).isAir(), "The world changed");
+        test.succeed();
+    }
+
+    @GameTest(maxTicks = 60)
+    public void redstoneAndPistonsWork(GameTestHelper test) {
+        HappyGhast ghast = ghast(test, true);
+        BlockPos lever = new BlockPos(1, 0, 0);
+        BlockPos lamp = new BlockPos(0, 0, 0);
+        BlockPos piston = new BlockPos(1, 0, -1);
+        put(test, ghast, lever, Blocks.LEVER.defaultBlockState().setValue(BlockStateProperties.ATTACH_FACE,
+                AttachFace.FLOOR));
+        put(test, ghast, lamp, Blocks.REDSTONE_LAMP);
+        put(test, ghast, piston, Blocks.STICKY_PISTON.defaultBlockState()
+                .setValue(BlockStateProperties.FACING, Direction.UP));
+        put(test, ghast, piston.above(), Blocks.CHISELED_STONE_BRICKS);
+        // Powered, but only for show.
+        put(test, ghast, new BlockPos(1, 0, 1), Blocks.TNT);
+        withServerPlayer(test, ghast, player -> use(player, ghast, lever));
+        test.assertTrue(block(test, ghast, lamp).state().getValue(BlockStateProperties.LIT), "The lamp should light");
+        test.assertTrue(block(test, ghast, new BlockPos(1, 0, 1)).state().is(Blocks.TNT), "TNT should not light");
+        test.runAfterDelay(8, () -> {
+            test.assertTrue(block(test, ghast, piston).state().getValue(BlockStateProperties.EXTENDED)
+                    && block(test, ghast, piston.above()).state().is(Blocks.PISTON_HEAD)
+                    && block(test, ghast, piston.above(2)).state().is(Blocks.CHISELED_STONE_BRICKS),
+                    "The piston should lift the bricks: " + GhastDeck.deck(ghast));
+            test.assertTrue(DeckBlocks.of(ghast).count() == 5, "The piston's head isn't another block");
+            withServerPlayer(test, ghast, player -> use(player, ghast, lever));
+        });
+        test.runAfterDelay(20, () -> {
+            test.assertFalse(block(test, ghast, lamp).state().getValue(BlockStateProperties.LIT),
+                    "The lamp should go out");
+            test.assertTrue(block(test, ghast, piston.above()).state().is(Blocks.CHISELED_STONE_BRICKS)
+                    && DeckBlocks.of(ghast).get(piston.above(2)) == null,
+                    "The sticky piston should pull the bricks back: " + GhastDeck.deck(ghast));
+            test.succeed();
+        });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void pistonsWorkOnAFullGhastAndLeaveItsBodyAlone(GameTestHelper test) {
+        HappyGhast ghast = ghast(test, true);
+        for (int i = 0; i < 47; i++) {
+            put(test, ghast, new BlockPos(i % 4 - 2, i / 16, i / 4 % 4 - 2), Blocks.GLASS);
+        }
+        // Out from the side, one pushes a block and the other would push the body.
+        put(test, ghast, new BlockPos(2, 0, 0), Blocks.PISTON.defaultBlockState()
+                .setValue(BlockStateProperties.FACING, Direction.EAST));
+        put(test, ghast, new BlockPos(3, 0, 0), Blocks.STONE);
+        put(test, ghast, new BlockPos(2, -1, 0), Blocks.PISTON.defaultBlockState()
+                .setValue(BlockStateProperties.FACING, Direction.WEST));
+        withServerPlayer(test, ghast, player -> {
+            player.gameMode.destroyBlock(anchor(ghast, new BlockPos(1, 0, 0)));
+            put(test, ghast, new BlockPos(1, 0, 0), Blocks.REDSTONE_BLOCK);
+        });
+        test.assertTrue(DeckBlocks.of(ghast).count() == DeckGrid.LIMIT, "The ghast should be full");
+        test.runAfterDelay(8, () -> {
+            test.assertTrue(block(test, ghast, new BlockPos(4, 0, 0)).state().is(Blocks.STONE),
+                    "The piston should push the stone: " + GhastDeck.deck(ghast));
+            test.assertFalse(block(test, ghast, new BlockPos(2, -1, 0)).state()
+                    .getValue(BlockStateProperties.EXTENDED), "The body should not move");
+            test.succeed();
+        });
+    }
+
+    @GameTest(maxTicks = 100)
+    public void hoppersFillChests(GameTestHelper test) {
+        HappyGhast ghast = ghast(test, true);
+        put(test, ghast, INNER, Blocks.CHEST);
+        put(test, ghast, INNER.above(), Blocks.HOPPER);
+        put(test, ghast, INNER.above(2), Blocks.BARREL);
+        container(test, ghast, INNER.above(2)).setItem(0, new ItemStack(Items.DIAMOND, 3));
+        test.succeedWhen(() -> test.assertTrue(container(test, ghast, INNER).countItem(Items.DIAMOND) == 3,
+                "The diamonds should pass through the hopper into the chest"));
+    }
+
+    @GameTest
+    public void bookshelvesHelpAnEnchantingTable(GameTestHelper test) {
+        HappyGhast ghast = ghast(test, true);
+        int best = 0;
+        for (boolean shelves : new boolean[] {false, true}) {
+            if (shelves) {
+                for (int i = -2; i <= 2; i++) {
+                    for (int y = 0; y <= 1; y++) {
+                        put(test, ghast, new BlockPos(i, y, -2), Blocks.BOOKSHELF);
+                        put(test, ghast, new BlockPos(i, y, 2), Blocks.BOOKSHELF);
+                    }
+                }
+            } else {
+                put(test, ghast, INNER, Blocks.ENCHANTING_TABLE);
+            }
+            int[] cost = {0};
+            withServerPlayer(test, ghast, player -> {
+                use(player, ghast, INNER);
+                if (!(player.containerMenu instanceof EnchantmentMenu menu)) {
+                    throw test.assertionException("No enchanting menu");
+                }
+                // The offers depend on the player's seed, so try some.
+                for (int seed = 0; seed < 20; seed++) {
+                    menu.getSlot(0).set(ItemStack.EMPTY);
+                    menu.getSlot(0).set(new ItemStack(Items.DIAMOND_SWORD));
+                    cost[0] = Math.max(cost[0], menu.costs[2]);
+                }
+                menu.getSlot(0).set(ItemStack.EMPTY);
+            });
+            test.assertTrue(cost[0] > best, "Enchanting should cost more with shelves: " + best + ", " + cost[0]);
+            best = cost[0];
+        }
+        test.assertTrue(best >= 15, "Fifteen shelves should offer strong enchantments, not " + best);
+        test.succeed();
+    }
+
+    @GameTest
+    public void buildingNeedsAHarnessAndRoom(GameTestHelper test) {
+        HappyGhast ghast = ghast(test, false);
+        withServerPlayer(test, ghast, player -> {
+            test.assertFalse(place(player, ghast, Items.STONE, INNER).consumesAction(), "No harness, no building");
+            ghast.setItemSlot(EquipmentSlot.BODY, new ItemStack(Items.HARNESS.white()));
+            Pig pig = test.spawnWithNoFreeWill(EntityTypes.PIG, 1, 1, 1);
+            Vec3 on = GhastFrame.toWorld(ghast, new Vec3(0.5, DeckGrid.TOP, 0.5));
+            pig.snapTo(on.x, on.y, on.z, 0.0F, 0.0F);
+            test.assertFalse(place(player, ghast, Items.STONE, INNER).consumesAction(), "A pig stands there");
+            test.assertTrue(place(player, ghast, Items.STONE, INNER.west(2)).consumesAction(),
+                    "Beside the pig there is room");
+            pig.discard();
+            test.assertTrue(place(player, ghast, Items.STONE, INNER).consumesAction(), "The pig is gone");
+        });
+        test.succeed();
+    }
+
+    @GameTest
+    public void boardingNeedsAnEmptyHand(GameTestHelper test) {
+        HappyGhast ghast = ghast(test, true);
+        Player player = MockPlayers.survival(test);
+        Vec3 front = GhastFrame.toWorld(ghast, new Vec3(0.0, 0.0, 4.0));
+        player.snapTo(front.x, front.y, front.z, 180.0F, 0.0F);
+        for (Item item : List.of(Items.STONE, Items.IRON_SWORD)) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+            ghast.mobInteract(player, InteractionHand.MAIN_HAND);
+            ghast.mobInteract(player, InteractionHand.OFF_HAND);
+            test.assertFalse(player.isPassenger(), "Nobody boards with " + item + " in hand");
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
+        ghast.mobInteract(player, InteractionHand.MAIN_HAND);
+        test.assertTrue(player.getVehicle() == ghast, "An empty main hand boards");
         test.succeed();
     }
 
     @GameTest
     public void blocksAndRidersKeepEachOtherOffSeats(GameTestHelper test) {
         HappyGhast ghast = ghast(test, true);
-        Player player = sneaker(test, ghast, Items.CHEST);
-        place(player, ghast, Items.CHEST, topOf(ghast, DeckSpot.LEFT));
-        test.assertFalse(GhastSeats.isOpen(ghast, SeatChoice.LEFT), "A chest on the left seat should block it");
+        // Either square closes a seat, and so does the space for the rider's head.
+        put(test, ghast, new BlockPos(1, 0, -1), Blocks.CHEST);
+        test.assertFalse(GhastSeats.isOpen(ghast, SeatChoice.LEFT), "A chest on one of its squares closes a seat");
+        put(test, ghast, new BlockPos(-3, 1, 0), Blocks.STONE);
+        test.assertTrue(GhastSeats.isOpen(ghast, SeatChoice.RIGHT), "A block past the edge closes nothing");
+        put(test, ghast, new BlockPos(-2, 1, 0), Blocks.STONE);
+        test.assertFalse(GhastSeats.isOpen(ghast, SeatChoice.RIGHT), "A block at head height closes the seat");
 
-        // A rider in the back seat blocks a chest there.
         Player rider = MockPlayers.survival(test);
         Vec3 behind = ghast.getBoundingBox().getCenter().add(0, -rider.getEyeHeight(), -4);
         rider.snapTo(behind.x, behind.y, behind.z, 0.0F, 0.0F);
         test.assertTrue(GhastSeats.board(ghast, rider), "Rider could not board the back seat");
-        test.assertTrue(place(player, ghast, Items.CHEST, topOf(ghast, DeckSpot.BACK)) == InteractionResult.FAIL,
-                "A chest should not go under a rider");
+        withServerPlayer(test, ghast, player -> {
+            test.assertFalse(place(player, ghast, Items.CHEST, new BlockPos(-1, 0, -2)).consumesAction(),
+                    "A chest should not go under a rider");
+            test.assertTrue(refusal(ghast, new BlockPos(0, 1, -2), Blocks.STONE).contains("seat_taken"),
+                    "The taken seat needs a hint");
+            test.assertTrue(place(player, ghast, Items.CHEST, new BlockPos(0, 0, -1)).consumesAction(),
+                    "A chest should go beside a rider");
+        });
 
-        // With the front taken and chests on the right, nobody else can board.
-        place(player, ghast, Items.CHEST, topOf(ghast, DeckSpot.RIGHT));
         Player pilot = MockPlayers.survival(test);
         test.assertTrue(pilot.startRiding(ghast, true, false), "Pilot should take the open front seat");
         test.assertTrue(GhastSeats.seatOf(ghast, pilot) == SeatChoice.FRONT, "Pilot should sit in front");
@@ -332,16 +535,14 @@ public class GhastDeckGameTest {
     @GameTest
     public void chestsStoreItemsAndEnderChestsOpenThePlayersOwn(GameTestHelper test) {
         HappyGhast ghast = ghast(test, true);
-        put(test, ghast, DeckSpot.FRONT_LEFT, Blocks.CHEST);
-        put(test, ghast, DeckSpot.FRONT_RIGHT, Blocks.ENDER_CHEST);
+        put(test, ghast, FRONT_LEFT, Blocks.CHEST);
+        put(test, ghast, FRONT_RIGHT, Blocks.ENDER_CHEST);
         withServerPlayer(test, ghast, player -> {
-            DeckBlock chest = block(test, ghast, DeckSpot.FRONT_LEFT);
-            test.assertTrue(use(player, chest).consumesAction(), "Opening failed");
+            test.assertTrue(use(player, ghast, FRONT_LEFT).consumesAction(), "Opening failed");
             test.assertTrue(player.containerMenu instanceof ChestMenu, "A chest menu should open");
             test.assertTrue(player.containerMenu.stillValid(player), "The menu should stay open");
             player.containerMenu.getSlot(0).set(new ItemStack(Items.DIAMOND, 5));
-            test.assertTrue(chest.entity() instanceof Container container
-                    && container.getItem(0).is(Items.DIAMOND) && container.getItem(0).getCount() == 5,
+            test.assertTrue(container(test, ghast, FRONT_LEFT).countItem(Items.DIAMOND) == 5,
                     "The chest should store the diamonds");
             // Carried out of reach, the menu closes.
             Vec3 near = ghast.position();
@@ -351,7 +552,7 @@ public class GhastDeckGameTest {
             player.closeContainer();
 
             player.getEnderChestInventory().setItem(0, new ItemStack(Items.EMERALD));
-            use(player, block(test, ghast, DeckSpot.FRONT_RIGHT));
+            use(player, ghast, FRONT_RIGHT);
             test.assertTrue(player.containerMenu instanceof ChestMenu menu
                     && menu.getSlot(0).getItem().is(Items.EMERALD), "The ender chest should show the player's own");
         });
@@ -361,9 +562,9 @@ public class GhastDeckGameTest {
     @GameTest
     public void craftingTablesCraft(GameTestHelper test) {
         HappyGhast ghast = ghast(test, true);
-        put(test, ghast, DeckSpot.FRONT_LEFT, Blocks.CRAFTING_TABLE);
+        put(test, ghast, FRONT_LEFT, Blocks.CRAFTING_TABLE);
         withServerPlayer(test, ghast, player -> {
-            use(player, block(test, ghast, DeckSpot.FRONT_LEFT));
+            use(player, ghast, FRONT_LEFT);
             test.assertTrue(player.containerMenu instanceof CraftingMenu, "A crafting menu should open");
             test.assertTrue(player.containerMenu.stillValid(player), "The menu should stay open");
             player.containerMenu.getSlot(1).set(new ItemStack(Items.OAK_LOG));
@@ -377,18 +578,14 @@ public class GhastDeckGameTest {
     @GameTest(maxTicks = 300)
     public void furnacesSmeltWhileTheGhastMoves(GameTestHelper test) {
         HappyGhast ghast = ghast(test, true);
-        put(test, ghast, DeckSpot.BACK, Blocks.FURNACE);
-        if (!(block(test, ghast, DeckSpot.BACK).entity() instanceof Container furnace)) {
-            throw test.assertionException("The furnace should have a container");
-        }
+        put(test, ghast, INNER, Blocks.FURNACE);
+        Container furnace = container(test, ghast, INNER);
         furnace.setItem(0, new ItemStack(Items.RAW_IRON));
         furnace.setItem(1, new ItemStack(Items.COAL));
         test.runAfterDelay(5, () -> {
-            test.assertTrue(block(test, ghast, DeckSpot.BACK).state().getValue(BlockStateProperties.LIT),
-                    "The furnace should burn");
-            var synced = GhastDeck.deck(ghast).get(DeckSpot.BACK);
+            var synced = GhastDeck.deck(ghast).get(INNER);
             test.assertTrue(synced != null && synced.state().getValue(BlockStateProperties.LIT),
-                    "Clients should see it burn");
+                    "The furnace should burn, and clients should see it");
             ghast.setPos(ghast.position().add(0.0, 1.0, 0.0));
         });
         test.succeedWhen(() -> test.assertTrue(furnace.getItem(2).is(Items.IRON_INGOT), "No ingot yet"));
@@ -397,28 +594,24 @@ public class GhastDeckGameTest {
     @GameTest
     public void itemsWorkOnBlocksAndChangeThem(GameTestHelper test) {
         HappyGhast ghast = ghast(test, true);
-        put(test, ghast, DeckSpot.LEFT, Blocks.CAULDRON);
-        put(test, ghast, DeckSpot.RIGHT, Blocks.OAK_LOG);
-        put(test, ghast, DeckSpot.BACK, Blocks.TNT);
+        BlockPos log = new BlockPos(-1, 0, 0);
+        put(test, ghast, INNER, Blocks.CAULDRON);
+        put(test, ghast, log, Blocks.OAK_LOG);
+        put(test, ghast, BACK_RIGHT, Blocks.TNT);
         withServerPlayer(test, ghast, player -> {
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
-            use(player, block(test, ghast, DeckSpot.LEFT));
-            BlockState cauldron = block(test, ghast, DeckSpot.LEFT).state();
+            use(player, ghast, INNER);
+            BlockState cauldron = block(test, ghast, INNER).state();
             test.assertTrue(cauldron.is(Blocks.WATER_CAULDRON) && cauldron.getValue(LayeredCauldronBlock.LEVEL) == 3,
                     "The cauldron should fill, but is " + cauldron);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
-            use(player, block(test, ghast, DeckSpot.RIGHT));
-            test.assertTrue(block(test, ghast, DeckSpot.RIGHT).state().is(Blocks.STRIPPED_OAK_LOG),
+            use(player, ghast, log);
+            test.assertTrue(block(test, ghast, log).state().is(Blocks.STRIPPED_OAK_LOG),
                     "The axe should strip the log");
             // TNT is only for show.
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.FLINT_AND_STEEL));
-            use(player, block(test, ghast, DeckSpot.BACK));
-            test.assertTrue(block(test, ghast, DeckSpot.BACK).state().is(Blocks.TNT), "TNT should not light");
-            // A block used on a deck block has nowhere to go.
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE, 3));
-            test.assertFalse(use(player, block(test, ghast, DeckSpot.RIGHT)).consumesAction(),
-                    "Nothing should place beside a deck block");
-            test.assertTrue(player.getMainHandItem().getCount() == 3, "The stone should not be used up");
+            use(player, ghast, BACK_RIGHT);
+            test.assertTrue(block(test, ghast, BACK_RIGHT).state().is(Blocks.TNT), "TNT should not light");
         });
         test.succeed();
     }
@@ -426,28 +619,36 @@ public class GhastDeckGameTest {
     @GameTest(maxTicks = 60)
     public void scheduledTicksRun(GameTestHelper test) {
         HappyGhast ghast = ghast(test, true);
-        Player placer = sneaker(test, ghast, Items.STONE_BUTTON);
-        test.assertTrue(place(placer, ghast, Items.STONE_BUTTON, topOf(ghast, DeckSpot.LEFT))
-                == InteractionResult.SUCCESS, "A button should stand on the ghast");
-        withServerPlayer(test, ghast, player -> use(player, block(test, ghast, DeckSpot.LEFT)));
-        test.assertTrue(block(test, ghast, DeckSpot.LEFT).state().getValue(ButtonBlock.POWERED),
+        withServerPlayer(test, ghast, player -> {
+            test.assertTrue(place(player, ghast, Items.STONE_BUTTON, INNER).consumesAction(),
+                    "A button should stand on the ghast");
+            use(player, ghast, INNER);
+        });
+        // Sand that loses its support falls off as a falling block, past the ghast.
+        put(test, ghast, new BlockPos(3, 0, 0), Blocks.SAND);
+        test.assertTrue(block(test, ghast, INNER).state().getValue(ButtonBlock.POWERED),
                 "The button should be pressed");
+        test.runAfterDelay(5, () -> test.assertTrue(DeckBlocks.of(ghast).get(new BlockPos(3, 0, 0)) == null,
+                "Sand should fall"));
         test.runAfterDelay(25, () -> {
-            test.assertFalse(block(test, ghast, DeckSpot.LEFT).state().getValue(ButtonBlock.POWERED),
+            test.assertFalse(block(test, ghast, INNER).state().getValue(ButtonBlock.POWERED),
                     "The button should come back up");
             test.succeed();
         });
     }
 
     @GameTest
-    public void breakingABlockDropsItAtTheGhast(GameTestHelper test) {
+    public void minedBlocksDropAtTheGhast(GameTestHelper test) {
         HappyGhast ghast = ghast(test, true);
-        put(test, ghast, DeckSpot.LEFT, Blocks.BARREL);
-        if (block(test, ghast, DeckSpot.LEFT).entity() instanceof Container barrel) {
-            barrel.setItem(3, new ItemStack(Items.APPLE, 6));
-        }
-        withServerPlayer(test, ghast, player -> test.assertTrue(
-                player.gameMode.destroyBlock(block(test, ghast, DeckSpot.LEFT).anchor()), "Breaking failed"));
+        put(test, ghast, INNER, Blocks.BARREL);
+        container(test, ghast, INNER).setItem(3, new ItemStack(Items.APPLE, 6));
+        withServerPlayer(test, ghast, player -> {
+            // Sneaking with an empty hand no longer takes a block back.
+            player.setShiftKeyDown(true);
+            use(player, ghast, INNER);
+            test.assertTrue(DeckBlocks.of(ghast).get(INNER) != null, "Only mining removes a block");
+            test.assertTrue(player.gameMode.destroyBlock(anchor(ghast, INNER)), "Breaking failed");
+        });
         test.assertTrue(GhastDeck.deck(ghast).fixtures().isEmpty(), "The barrel should be gone");
         test.runAfterDelay(1, () -> {
             test.assertTrue(dropped(test, Items.BARREL) == 1, "The barrel should drop");
@@ -457,38 +658,17 @@ public class GhastDeckGameTest {
     }
 
     @GameTest
-    public void takingAChestBackDropsItsContents(GameTestHelper test) {
-        HappyGhast ghast = ghast(test, true);
-        Player player = sneaker(test, ghast, Items.CHEST);
-        put(test, ghast, DeckSpot.BACK_RIGHT, Blocks.CHEST);
-        DeckBlock chest = block(test, ghast, DeckSpot.BACK_RIGHT);
-        if (chest.entity() instanceof Container container) {
-            container.setItem(0, new ItemStack(Items.GOLD_INGOT, 7));
-        }
-        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        player.getInventory().clearContent();
-        GhastDeck.takeBack(player, chest);
-        test.assertTrue(GhastDeck.deck(ghast).get(DeckSpot.BACK_RIGHT) == null, "The chest should be gone");
-        test.assertTrue(player.getInventory().countItem(Items.CHEST) == 1, "The chest should come back");
-        test.runAfterDelay(1, () -> {
-            int gold = dropped(test, Items.GOLD_INGOT);
-            test.assertTrue(gold == 7, "The contents should drop, found " + gold);
-            test.succeed();
-        });
-    }
-
-    @GameTest
     public void blocksAndContentsDropOnDeath(GameTestHelper test) {
         HappyGhast ghast = ghast(test, true);
-        put(test, ghast, DeckSpot.LEFT, Blocks.CHEST);
-        put(test, ghast, DeckSpot.BACK, Blocks.GLASS);
-        if (block(test, ghast, DeckSpot.LEFT).entity() instanceof Container container) {
-            container.setItem(0, new ItemStack(Items.APPLE, 3));
-        }
+        put(test, ghast, INNER, Blocks.CHEST);
+        put(test, ghast, BACK_RIGHT, Blocks.GLASS);
+        put(test, ghast, BACK_RIGHT.above(), Blocks.TORCH);
+        container(test, ghast, INNER).setItem(0, new ItemStack(Items.APPLE, 3));
         ghast.kill(test.getLevel());
         test.runAfterDelay(1, () -> {
             test.assertTrue(dropped(test, Items.CHEST) == 1, "The chest should drop");
             test.assertTrue(dropped(test, Items.GLASS) == 1, "The glass should drop");
+            test.assertTrue(dropped(test, Items.TORCH) == 1, "The torch should drop once");
             test.assertTrue(dropped(test, Items.APPLE) == 3, "The contents should drop");
             test.succeed();
         });
@@ -510,34 +690,26 @@ public class GhastDeckGameTest {
     @GameTest
     public void blocksAndContentsAreSaved(GameTestHelper test) {
         HappyGhast ghast = ghast(test, true);
-        put(test, ghast, DeckSpot.FRONT_LEFT, Blocks.SMOKER);
-        if (block(test, ghast, DeckSpot.FRONT_LEFT).entity() instanceof Container container) {
-            container.setItem(0, new ItemStack(Items.BEEF, 9));
-        }
+        BlockPos far = new BlockPos(4, -2, 0);
+        put(test, ghast, far, Blocks.SMOKER);
+        container(test, ghast, far).setItem(0, new ItemStack(Items.BEEF, 9));
+        // Saved at once, before the ghast ticks.
         CompoundTag tag = save(test, ghast);
         ghast.discard();
         tag.remove("UUID");
         HappyGhast loaded = load(test, tag);
-        DeckBlock smoker = block(test, loaded, DeckSpot.FRONT_LEFT);
-        test.assertTrue(smoker.state().is(Blocks.SMOKER), "The smoker should load");
-        test.assertTrue(smoker.entity() instanceof Container container && container.getItem(0).is(Items.BEEF)
-                && container.getItem(0).getCount() == 9, "Its beef should load");
+        test.assertTrue(block(test, loaded, far).state().is(Blocks.SMOKER), "The smoker should load");
+        test.assertTrue(container(test, loaded, far).countItem(Items.BEEF) == 9, "Its beef should load");
         // Saving twice without a tick in between keeps the contents.
         HappyGhast again = load(test, save(test, loaded));
-        test.assertTrue(block(test, again, DeckSpot.FRONT_LEFT).entity() instanceof Container container
-                && container.getItem(0).getCount() == 9, "Its beef should load again");
+        test.assertTrue(container(test, again, far).countItem(Items.BEEF) == 9, "Its beef should load again");
         test.succeed();
     }
 
-    @GameTest
-    public void chestsFromEarlierVersionsKeepTheirContents(GameTestHelper test) {
-        CompoundTag tag;
+    private static HappyGhast loadOld(GameTestHelper test, String attachments) {
+        CompoundTag old;
         try {
-            tag = TagParser.parseCompoundFully("""
-                    {"fabric:attachments":{
-                      "superhappyghast:deck":{LEFT:{type:"superhappyghast:chest",
-                        item:{id:"minecraft:trapped_chest",count:1},facing:1}},
-                      "superhappyghast:deck_storage":{LEFT:[{id:"minecraft:emerald",count:12}]}}}""");
+            old = TagParser.parseCompoundFully("{\"fabric:attachments\":" + attachments + "}");
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
             throw new IllegalStateException(e);
         }
@@ -545,30 +717,76 @@ public class GhastDeckGameTest {
         CompoundTag whole = save(test, ghast);
         ghast.discard();
         whole.remove("UUID");
-        whole.merge(tag);
-        DeckBlock chest = block(test, load(test, whole), DeckSpot.LEFT);
-        test.assertTrue(chest.state().is(Blocks.TRAPPED_CHEST)
-                && chest.state().getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.EAST,
-                "The old chest should load facing left, but is " + chest.state());
-        test.assertTrue(chest.entity() instanceof ChestBlockEntity container
-                && container.getItem(0).is(Items.EMERALD) && container.getItem(0).getCount() == 12,
-                "Its emeralds should load");
+        whole.merge(old);
+        return load(test, whole);
+    }
+
+    @GameTest
+    public void theFirstChestsKeepTheirContents(GameTestHelper test) {
+        HappyGhast ghast = loadOld(test, """
+                {"superhappyghast:deck":{LEFT:{type:"superhappyghast:chest",
+                   item:{id:"minecraft:trapped_chest",count:1},facing:1}},
+                 "superhappyghast:deck_storage":{LEFT:[{id:"minecraft:emerald",count:12}]}}""");
+        BlockPos left = new BlockPos(1, 0, 0);
+        BlockState chest = block(test, ghast, left).state();
+        test.assertTrue(chest.is(Blocks.TRAPPED_CHEST)
+                && chest.getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.EAST,
+                "The old chest should load facing left, but is " + chest);
+        test.assertTrue(container(test, ghast, left).countItem(Items.EMERALD) == 12, "Its emeralds should load");
         test.succeed();
     }
 
     @GameTest
-    public void cellsAreEmptyWithoutABlock(GameTestHelper test) {
+    public void blocksFromTheFifteenSpotsMoveToSquares(GameTestHelper test) {
+        HappyGhast ghast = loadOld(test, """
+                {"superhappyghast:deck":{
+                   BACK_RIGHT:{state:{id:"minecraft:barrel"},placed_by:{id:"minecraft:barrel",count:1}},
+                   BACK:{state:{id:"minecraft:barrel"},placed_by:{id:"minecraft:barrel",count:1}},
+                   GAP_FRONT_LEFT:{state:{id:"minecraft:lantern"}},
+                   GAP_BACK_RIGHT:{state:{id:"minecraft:decorated_pot"}}},
+                 "superhappyghast:deck_data":{
+                   BACK_RIGHT:{Items:[{Slot:0b,id:"minecraft:gold_ingot",count:1}]},
+                   BACK:{Items:[{Slot:0b,id:"minecraft:gold_ingot",count:2}]},
+                   GAP_BACK_RIGHT:{item:{id:"minecraft:gold_ingot",count:3}}}}""");
+        test.assertTrue(container(test, ghast, BACK_RIGHT).countItem(Items.GOLD_INGOT) == 1,
+                "The corner's barrel should stay, with its gold");
+        test.assertTrue(container(test, ghast, new BlockPos(0, 0, -2)).countItem(Items.GOLD_INGOT) == 2,
+                "The back's barrel should move half a block, with its gold");
+        test.assertTrue(container(test, ghast, new BlockPos(-1, 0, -2)).countItem(Items.GOLD_INGOT) == 3,
+                "The pot should take the square beside them, with its gold");
+        test.assertTrue(DeckBlocks.of(ghast).count() == 4 && GhastSeats.isOpen(ghast, SeatChoice.FRONT),
+                "The lantern beside the pilot should leave the seat open: " + GhastDeck.deck(ghast));
+        // The new places are saved.
+        HappyGhast again = load(test, save(test, ghast));
+        test.assertTrue(container(test, again, BACK_RIGHT).countItem(Items.GOLD_INGOT) == 1, "The gold should stay");
+        test.assertTrue(GhastDeck.deck(again).fixtures().keySet().equals(GhastDeck.deck(ghast).fixtures().keySet()),
+                "Blocks should not move again");
+        test.succeed();
+    }
+
+    @GameTest
+    public void regionsAreEmptyWithoutABlock(GameTestHelper test) {
         HappyGhast ghast = ghast(test, true);
-        for (DeckSpot spot : DeckSpot.values()) {
-            DeckCell cell = new DeckCell(ghast, spot);
-            DeckCell found = DeckCell.at(test.getLevel(), cell.anchor());
-            test.assertTrue(cell.equals(found), "The anchor of " + spot + " should lead back to it, not " + found);
-            test.assertTrue(test.getLevel().getBlockState(cell.anchor()).isAir(), "An empty spot should be air");
+        DeckRegion region = new DeckRegion(ghast);
+        for (BlockPos cell : List.of(INNER, new BlockPos(-52, -54, -52), new BlockPos(51, 49, 51))) {
+            BlockPos anchor = region.anchor(cell);
+            test.assertTrue(region.equals(DeckRegion.at(test.getLevel(), anchor)), cell + " should be in the region");
+            test.assertTrue(region.cell(anchor).equals(cell), "The anchor should lead back to " + cell);
+            test.assertTrue(test.getLevel().getBlockState(anchor).isAir(), "An empty cell should be air");
         }
-        BlockPos nowhere = new BlockPos(12, DeckCell.ANCHOR_Y, 12);
-        test.assertFalse(test.getLevel().setBlockAndUpdate(nowhere, Blocks.STONE.defaultBlockState()),
-                "Nothing can be built outside the cells");
+        test.assertTrue(test.getLevel().getBlockState(region.anchor(INNER.below())).is(Blocks.DIRT),
+                "The body should be ground");
+        test.assertFalse(test.getLevel().setBlockAndUpdate(region.anchor(INNER.below()),
+                Blocks.STONE.defaultBlockState()), "The body should not change");
+        test.assertFalse(test.getLevel().setBlockAndUpdate(new BlockPos(12, 1990, 12),
+                Blocks.STONE.defaultBlockState()), "Nothing can be built outside the regions");
         test.assertTrue(GhastDeck.deck(ghast) == Deck.EMPTY, "Nothing should be placed");
+        test.assertTrue(DeckBlocks.near(test.getLevel(), ghast.getBoundingBox().inflate(5.0)).stream()
+                .noneMatch(near -> near == ghast), "Only ghasts with blocks should be found");
+        put(test, ghast, new BlockPos(12, 0, 0), Blocks.STONE);
+        Vec3 far = region.centre(region.anchor(new BlockPos(12, 0, 0)));
+        test.assertTrue(DeckBlocks.near(test.getLevel(), AABB.ofSize(far, 0.1, 0.1, 0.1)).contains(ghast),
+                "A ghast should be found by a block far from it");
         test.succeed();
     }
 }

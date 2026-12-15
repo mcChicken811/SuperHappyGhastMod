@@ -4,14 +4,10 @@ import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -19,59 +15,58 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
- * One working block on a deck: its state, its block entity and its pending ticks. It does for a deck spot what a chunk
- * does for a position, so vanilla's and other mods' blocks run their own code there.
+ * One working block on a ghast, with its block entity. {@link DeckBlocks} changes it and runs its ticks, as a chunk
+ * does for a block in the world.
  */
 public final class DeckBlock {
     // Vanilla animates each block near the player about once in this many ticks.
     private static final int ANIMATION_INTERVAL = 44;
 
     private final DeckBlocks deck;
-    private final DeckCell cell;
+    private final DeckRegion region;
+    private final BlockPos cell;
     private final BlockPos anchor;
-    private final List<PendingTick> pendingTicks = new ArrayList<>();
-    private ItemStack item;
     private BlockState state = Blocks.AIR.defaultBlockState();
     private @Nullable BlockEntity entity;
     private CompoundTag clientData = new CompoundTag();
-    private boolean dirty;
+    private @Nullable DeckFixture published;
     private boolean broken;
 
-    DeckBlock(DeckBlocks deck, DeckCell cell, ItemStack item) {
+    DeckBlock(DeckBlocks deck, DeckRegion region, BlockPos cell) {
         this.deck = deck;
-        this.cell = cell;
-        this.anchor = cell.anchor();
-        this.item = item;
+        this.region = region;
+        this.cell = cell.immutable();
+        this.anchor = region.anchor(cell);
     }
 
     /**
      * Returns where the block stands.
      *
-     * @return the spot
+     * @return its {@link DeckGrid} cell
      */
-    public DeckSpot spot() {
-        return cell.spot();
+    public BlockPos cell() {
+        return cell;
     }
 
     /**
-     * Returns the block's cell of the level.
+     * Returns the ghast's region of the level.
      *
-     * @return the cell
+     * @return the region
      */
-    public DeckCell cell() {
-        return cell;
+    public DeckRegion region() {
+        return region;
     }
 
     /**
      * Returns the position block code sees.
      *
-     * @return the cell's anchor
+     * @return the cell's anchor in the region
      */
     public BlockPos anchor() {
         return anchor;
@@ -96,12 +91,12 @@ public final class DeckBlock {
     }
 
     /**
-     * Returns the item that placed the block.
+     * Returns the ghast carrying the block.
      *
-     * @return one of the item
+     * @return the ghast
      */
-    public ItemStack item() {
-        return item;
+    public HappyGhast ghast() {
+        return region.ghast();
     }
 
     /**
@@ -113,44 +108,63 @@ public final class DeckBlock {
         return broken;
     }
 
+    /**
+     * Returns the block's outline in the ghast's frame. Plants stand in the middle of their cell, where vanilla would
+     * shift them at random.
+     *
+     * @param context who looks at it
+     * @return the outline, as left, up and forward from the ghast's feet
+     */
+    public VoxelShape outline(CollisionContext context) {
+        return inFrame(state.getShape(level(), anchor, context));
+    }
+
+    /**
+     * Returns what the block collides with, in the ghast's frame. {@code GhastFrame} turns it into the world.
+     *
+     * @param context who touches it
+     * @return the shape, as left, up and forward from the ghast's feet. Empty for a block to walk through.
+     */
+    public VoxelShape collision(CollisionContext context) {
+        return inFrame(state.getCollisionShape(level(), anchor, context));
+    }
+
+    private VoxelShape inFrame(VoxelShape shape) {
+        Vec3 shift = state.getOffset(anchor);
+        return shape.move(cell.getX() - shift.x, cell.getY() + DeckGrid.TOP - shift.y, cell.getZ() - shift.z);
+    }
+
     private Level level() {
-        return cell.ghast().level();
+        return region.ghast().level();
     }
 
-    /** Remembers to send the block to clients at the end of the tick. */
+    /** Forgets what clients were last told about the block, so that they are told again. */
     public void markDirty() {
-        dirty = true;
-    }
-
-    boolean takeDirty() {
-        boolean wasDirty = dirty;
-        dirty = false;
-        return wasDirty;
+        published = null;
+        deck.markDirty();
     }
 
     // Sets the block without side effects, from loaded or synced data.
     void follow(DeckFixture fixture, @Nullable CompoundTag saved) {
-        if (!level().isClientSide()) {
-            item = fixture.item();
-        }
         if (state != fixture.state()) {
             state = fixture.state();
             updateEntity();
             broken = false;
         }
+        published = fixture;
         BlockEntity target = entity;
         if (target == null) {
             return;
         }
         if (saved != null) {
             load(target, saved);
-            dirty = true;
+            markDirty();
         } else if (level().isClientSide() && !fixture.clientData().equals(clientData)) {
             clientData = fixture.clientData();
             load(target, clientData);
         }
         if (target instanceof Container container && !level().isClientSide()) {
-            GhastDeck.moveOldStorage(cell, container);
+            GhastDeck.moveOldStorage(ghast(), cell, container);
         }
     }
 
@@ -161,59 +175,20 @@ public final class DeckBlock {
         }
     }
 
-    // Follows LevelChunk.setBlockState, so blocks see the same calls in the same order.
-    boolean change(BlockState next, int flags) {
-        BlockState old = state;
-        if (old == next) {
-            return false;
-        }
-        Level level = level();
-        boolean otherBlock = !old.is(next.getBlock());
-        if (otherBlock && old.hasBlockEntity() && !next.shouldChangedStateKeepBlockEntity(old)) {
-            BlockEntity leaving = entity;
-            if (leaving != null && !level.isClientSide() && (flags & Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS) == 0) {
-                leaving.preRemoveSideEffects(anchor, old);
-            }
-            dropEntity();
-        }
+    void setState(BlockState next) {
         state = next;
-        if (next.isAir()) {
-            deck.removed(this);
-        } else if (otherBlock && !old.isAir()) {
-            // A block that became another one, such as a stripped log, is taken back as that.
-            ItemStack became = new ItemStack(next.getBlock());
-            if (!became.is(Items.AIR) && !became.is(item.getItem())) {
-                item = became;
-            }
-        }
-        if (otherBlock && level instanceof ServerLevel server && (flags & Block.UPDATE_NEIGHBORS) != 0) {
-            old.affectNeighborsAfterRemoval(server, anchor, false);
-        }
-        if (!level.isClientSide() && (flags & Block.UPDATE_SKIP_ON_PLACE) == 0) {
-            next.onPlace(level, anchor, old, false);
-        }
-        if (state == next) {
-            updateEntity();
-        }
         broken = false;
-        dirty = true;
-        return true;
+        markDirty();
     }
 
-    private void updateEntity() {
+    /** Gives the block the block entity it needs, keeping the one it has if that still fits. */
+    void updateEntity() {
         BlockEntity current = entity;
         if (current != null && state.hasBlockEntity() && current.isValidBlockState(state)) {
             setEntityState(current, state);
             return;
         }
-        dropEntity();
-        if (state.getBlock() instanceof EntityBlock block) {
-            BlockEntity created = block.newBlockEntity(anchor, state);
-            if (created != null) {
-                created.setLevel(level());
-                entity = created;
-            }
-        }
+        setEntity(state.getBlock() instanceof EntityBlock block ? block.newBlockEntity(anchor, state) : null);
     }
 
     @SuppressWarnings("deprecation") // Vanilla's chunks call this too.
@@ -221,26 +196,41 @@ public final class DeckBlock {
         entity.setBlockState(state);
     }
 
-    private void dropEntity() {
+    /**
+     * Replaces the block's block entity, as {@code Level.setBlockEntity} and {@code removeBlockEntity} do.
+     *
+     * @param next the new one, or null for none
+     */
+    public void setEntity(@Nullable BlockEntity next) {
         BlockEntity leaving = entity;
-        if (leaving != null) {
-            entity = null;
+        entity = next;
+        if (leaving != null && leaving != next) {
             clientData = new CompoundTag();
             leaving.setRemoved();
         }
-    }
-
-    void discard() {
-        state = Blocks.AIR.defaultBlockState();
-        dropEntity();
-    }
-
-    DeckFixture publish() {
-        BlockEntity current = entity;
-        if (current != null) {
-            clientData = current.getUpdateTag(level().registryAccess());
+        if (next != null) {
+            next.setLevel(level());
+            next.clearRemoved();
         }
-        return new DeckFixture(state, item, clientData);
+        markDirty();
+    }
+
+    /**
+     * Returns what clients need to know about the block.
+     *
+     * @return the same value as last time if nothing changed
+     */
+    DeckFixture publish() {
+        DeckFixture current = published;
+        if (current == null) {
+            BlockEntity shown = entity;
+            if (shown != null) {
+                clientData = shown.getUpdateTag(level().registryAccess());
+            }
+            current = new DeckFixture(state, clientData);
+            published = current;
+        }
+        return current;
     }
 
     @Nullable CompoundTag save() {
@@ -248,28 +238,9 @@ public final class DeckBlock {
         return current != null ? current.saveWithoutMetadata(level().registryAccess()) : null;
     }
 
-    /**
-     * Runs the block's scheduled tick later, as {@code Level.scheduleTick} does.
-     *
-     * @param block the block that asked, whose tick is dropped if another has replaced it
-     * @param delay the delay in ticks
-     */
-    public void schedule(Block block, int delay) {
-        for (PendingTick pending : pendingTicks) {
-            if (pending.block == block) {
-                return;
-            }
-        }
-        pendingTicks.add(new PendingTick(block, level().getGameTime() + delay));
-    }
-
+    /** Ticks the block's block entity, and on the client its animation. */
     void tick() {
-        if (broken || state.is(DeckRules.INERT)) {
-            return;
-        }
-        // An error here would otherwise stop the whole ghast from ticking, and crash the world each time it loads.
-        try {
-            runPendingTicks();
+        run(() -> {
             BlockEntity current = entity;
             if (current != null) {
                 tickEntity(current);
@@ -277,24 +248,23 @@ public final class DeckBlock {
             if (level().isClientSide() && level().getRandom().nextInt(ANIMATION_INTERVAL) == 0) {
                 state.getBlock().animateTick(state, level(), anchor, level().getRandom());
             }
+        });
+    }
+
+    /**
+     * Runs some of the block's own code, unless the block is only for show. If it fails, the block stops ticking. An
+     * error would otherwise stop the whole ghast from ticking, and crash the world each time it loads.
+     */
+    void run(Runnable code) {
+        if (broken || state.is(DeckRules.INERT)) {
+            return;
+        }
+        try {
+            code.run();
         } catch (RuntimeException e) {
             broken = true;
             SuperHappyGhast.LOGGER.error("{} failed to tick on a Happy Ghast's deck and won't tick there again",
                     BuiltInRegistries.BLOCK.getKey(state.getBlock()), e);
-        }
-    }
-
-    private void runPendingTicks() {
-        if (pendingTicks.isEmpty() || !(level() instanceof ServerLevel level)) {
-            return;
-        }
-        long now = level.getGameTime();
-        List<PendingTick> due = pendingTicks.stream().filter(pending -> pending.time <= now).toList();
-        pendingTicks.removeAll(due);
-        for (PendingTick pending : due) {
-            if (state.is(pending.block)) {
-                state.tick(level, anchor, level.getRandom());
-            }
         }
     }
 
@@ -305,27 +275,4 @@ public final class DeckBlock {
             ticker.tick(level(), anchor, state, current);
         }
     }
-
-    /**
-     * Runs a block event, such as a chest's lid opening, and tells clients.
-     *
-     * @param block the block that asked
-     * @param a the event's first value
-     * @param b the event's second value
-     * @return true if the block handled it
-     */
-    public boolean event(Block block, int a, int b) {
-        return state.is(block) && state.triggerEvent(level(), anchor, a, b);
-    }
-
-    /**
-     * Returns the ghast carrying the block.
-     *
-     * @return the ghast
-     */
-    public HappyGhast ghast() {
-        return cell.ghast();
-    }
-
-    private record PendingTick(Block block, long time) {}
 }

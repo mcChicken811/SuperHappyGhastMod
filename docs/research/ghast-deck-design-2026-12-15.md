@@ -1,10 +1,10 @@
 **Created** 2026-12-15 02:38:29 UTC
 
-**Last modified** 2026-12-15 08:32:36 UTC
+**Last modified** 2026-12-15 17:37:58 UTC
 
 # Chests on a Happy Ghast's deck
 
-> **Update:** the chest types and menus described here were replaced the same day by [working blocks](ghast-deck-blocks-design-2026-12-15.md). The spots, seats, aiming and facing still apply.
+> **Update:** all of this was replaced the same day, first by [working blocks](ghast-deck-blocks-design-2026-12-15.md) and then by [free building](ghast-deck-grid-design-2026-12-15.md). It is kept for its history.
 
 ## Abstract
 

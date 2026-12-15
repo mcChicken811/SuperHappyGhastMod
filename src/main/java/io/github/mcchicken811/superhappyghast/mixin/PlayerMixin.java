@@ -1,8 +1,7 @@
 package io.github.mcchicken811.superhappyghast.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import io.github.mcchicken811.superhappyghast.deck.DeckBlock;
-import io.github.mcchicken811.superhappyghast.deck.DeckCell;
+import io.github.mcchicken811.superhappyghast.deck.DeckRegion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -15,13 +14,12 @@ abstract class PlayerMixin {
     @ModifyReturnValue(method = "isWithinBlockInteractionRange", at = @At("RETURN"))
     private boolean superhappyghast$reachDeck(boolean original, BlockPos pos, double buffer) {
         Player player = (Player) (Object) this;
-        DeckCell cell = DeckCell.at(player.level(), pos);
-        if (cell == null) {
+        DeckRegion region = DeckRegion.at(player.level(), pos);
+        if (region == null) {
             return original;
         }
-        DeckBlock block = cell.block();
         double range = player.blockInteractionRange() + buffer;
-        return block != null && cell.ghast().isAlive()
-                && cell.toWorld(new AABB(pos)).distanceToSqr(player.getEyePosition()) < range * range;
+        return region.ghast().isAlive()
+                && region.toWorld(new AABB(pos)).distanceToSqr(player.getEyePosition()) < range * range;
     }
 }

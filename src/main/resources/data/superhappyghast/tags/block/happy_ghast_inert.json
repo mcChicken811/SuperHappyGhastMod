@@ -1,8 +1,8 @@
 {
   "replace": false,
   "values": [
+    "#minecraft:beds",
     "minecraft:tnt",
-    "minecraft:hopper",
     "minecraft:spawner",
     "minecraft:trial_spawner",
     "minecraft:vault",

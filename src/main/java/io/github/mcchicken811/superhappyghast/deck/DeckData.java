@@ -1,10 +1,11 @@
 package io.github.mcchicken811.superhappyghast.deck;
 
 import com.mojang.serialization.Codec;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import org.jspecify.annotations.Nullable;
 
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -16,15 +17,15 @@ import java.util.Map;
 public final class DeckData {
     /** Saved with the ghast. */
     public static final Codec<DeckData> CODEC =
-            Codec.unboundedMap(DeckSpot.CODEC, CompoundTag.CODEC).xmap(DeckData::new, DeckData::current);
+            Codec.unboundedMap(DeckKeys.CODEC, CompoundTag.CODEC).xmap(DeckData::new, DeckData::current);
 
-    private final Map<DeckSpot, CompoundTag> loaded = new EnumMap<>(DeckSpot.class);
+    private final Map<BlockPos, CompoundTag> loaded = new HashMap<>();
     private @Nullable DeckBlocks live;
 
     /** Creates data for a ghast with nothing saved. */
     public DeckData() {}
 
-    private DeckData(Map<DeckSpot, CompoundTag> saved) {
+    private DeckData(Map<BlockPos, CompoundTag> saved) {
         loaded.putAll(saved);
     }
 
@@ -34,12 +35,22 @@ public final class DeckData {
     }
 
     /** Takes the saved contents of a block that is being set up again, or null if it has none. */
-    @Nullable CompoundTag take(DeckSpot spot) {
-        return loaded.remove(spot);
+    @Nullable CompoundTag take(BlockPos cell) {
+        return loaded.remove(cell);
     }
 
-    private Map<DeckSpot, CompoundTag> current() {
-        Map<DeckSpot, CompoundTag> current = new EnumMap<>(loaded);
+    /** Follows blocks from old saves to their cells. */
+    void move(Map<BlockPos, BlockPos> moves) {
+        moves.forEach((from, to) -> {
+            CompoundTag tag = loaded.remove(from);
+            if (tag != null) {
+                loaded.put(to, tag);
+            }
+        });
+    }
+
+    private Map<BlockPos, CompoundTag> current() {
+        Map<BlockPos, CompoundTag> current = new HashMap<>(loaded);
         if (live != null) {
             live.save(current);
         }

@@ -4,6 +4,7 @@
   "package": "io.github.mcchicken811.superhappyghast.client.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "BlockStatePredictionHandlerMixin",
     "CameraMixin",
     "ClientLevelMixin",
     "ClientPacketListenerMixin",
@@ -16,7 +17,11 @@
     "LevelRendererMixin",
     "LivingEntityRendererMixin",
     "LocalPlayerMixin",
-    "MouseHandlerMixin"
+    "MinecraftMixin",
+    "MouseHandlerMixin",
+    "MultiPlayerGameModeMixin",
+    "ParticleEngineMixin",
+    "ParticleMixin"
   ],
   "injectors": {
     "defaultRequire": 1

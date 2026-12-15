@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-15 16:30:19 UTC
+**Last modified** 2026-12-15 17:37:58 UTC
 
 # SuperHappyGhastMod
 
@@ -46,14 +46,14 @@ The mod keeps your own options in `config/superhappyghast.json` in your game fol
 
 Fireballs can cause explosion and fire damage, including to nearby riders.
 
-Sneak and use a block on a harnessed Happy Ghast to place it on top, on one of seven spots around the edge, facing you. It works as it does in the world, even in flight: chests store items, furnaces smelt, crafting tables craft, and a jukebox's music comes along. Lanterns, glowstone and other lights brighten the whole ghast, with shaders too. With LambDynamicLights installed, they also light the world around it.
+Hold a block and aim at the top of a harnessed Happy Ghast. The square you aim at is outlined, as on the ground. Click to place the block, then build on and against it: up, past the edges and down the sides, up to 50 blocks.
 
-- While you sneak with a block and aim at the ghast, an outline shows where it will go. No outline means that a click there places nothing.
-- Small decorations, such as lanterns, torches, skulls, flower pots, candles and flowers, also fit in the gaps between blocks and on either side of the pilot.
-- Sneak-use an empty hand to take a block back, or mine it.
-- Obsidian, netherite blocks and anything harder are too heavy, and beds and doors don't fit.
-- TNT, hoppers and spawners are only for show.
-- A block on a side seat keeps riders off that seat.
+- Blocks work as they do in the world, even in flight. Chests store items and join, furnaces smelt, hoppers, redstone and pistons run, and a jukebox's music comes along. They don't affect blocks on the ground.
+- Mine a block to take it off.
+- Lanterns, glowstone and other lights brighten the whole ghast, with shaders too. With LambDynamicLights installed, they also light the world around it.
+- Obsidian, netherite blocks and anything harder are too heavy.
+- TNT, spawners and beds, among others, are only for show.
+- To ride, click with an empty hand. Each seat covers the two squares in the middle of its edge, and a block on either closes it.
 
 Right-click the side of a harnessed Happy Ghast where you want to sit: front, back, left or right. Only the front seat steers and shoots, and riders keep their seats until they get off.
 

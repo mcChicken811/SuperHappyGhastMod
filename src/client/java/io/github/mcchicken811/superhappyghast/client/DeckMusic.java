@@ -1,8 +1,9 @@
 package io.github.mcchicken811.superhappyghast.client;
 
-import io.github.mcchicken811.superhappyghast.deck.DeckCell;
+import io.github.mcchicken811.superhappyghast.deck.DeckRegion;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
@@ -12,23 +13,26 @@ public final class DeckMusic extends AbstractTickableSoundInstance {
     // As loud as vanilla's jukeboxes.
     private static final float VOLUME = 4.0F;
 
-    private final DeckCell cell;
+    private final DeckRegion region;
+    private final BlockPos jukebox;
 
     /**
      * Creates the music.
      *
      * @param song the song's sound
-     * @param cell the jukebox's cell
+     * @param region the ghast's region
+     * @param jukebox the jukebox's position there
      */
-    public DeckMusic(SoundEvent song, DeckCell cell) {
+    public DeckMusic(SoundEvent song, DeckRegion region, BlockPos jukebox) {
         super(song, SoundSource.RECORDS, SoundInstance.createUnseededRandom());
-        this.cell = cell;
+        this.region = region;
+        this.jukebox = jukebox.immutable();
         this.volume = VOLUME;
         follow();
     }
 
     private void follow() {
-        Vec3 at = cell.centre();
+        Vec3 at = region.centre(jukebox);
         x = at.x;
         y = at.y;
         z = at.z;
@@ -36,7 +40,7 @@ public final class DeckMusic extends AbstractTickableSoundInstance {
 
     @Override
     public void tick() {
-        if (cell.ghast().isRemoved()) {
+        if (region.ghast().isRemoved()) {
             stop();
         } else {
             follow();

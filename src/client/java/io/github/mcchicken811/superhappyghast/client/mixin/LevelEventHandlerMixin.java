@@ -2,7 +2,7 @@ package io.github.mcchicken811.superhappyghast.client.mixin;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import io.github.mcchicken811.superhappyghast.client.DeckMusic;
-import io.github.mcchicken811.superhappyghast.deck.DeckCell;
+import io.github.mcchicken811.superhappyghast.deck.DeckRegion;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelEventHandler;
@@ -21,7 +21,7 @@ abstract class LevelEventHandlerMixin {
     private SoundInstance superhappyghast$followGhast(SoundInstance music,
             @Local(argsOnly = true) Holder<JukeboxSong> song, @Local(argsOnly = true) BlockPos pos) {
         ClientLevel level = Minecraft.getInstance().level;
-        DeckCell cell = level != null ? DeckCell.at(level, pos) : null;
-        return cell != null ? new DeckMusic(song.value().soundEvent().value(), cell) : music;
+        DeckRegion region = level != null ? DeckRegion.at(level, pos) : null;
+        return region != null ? new DeckMusic(song.value().soundEvent().value(), region, pos) : music;
     }
 }

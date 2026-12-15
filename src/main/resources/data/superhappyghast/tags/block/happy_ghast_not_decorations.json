@@ -1,8 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    "#minecraft:banners",
-    "#minecraft:standing_signs",
-    "minecraft:dragon_head"
-  ]
-}
