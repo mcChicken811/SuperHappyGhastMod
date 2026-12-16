@@ -80,8 +80,12 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
         PilotCamera.register();
         FlightCrosshair.register();
         ChargeBarHud.register(() -> {
-            // Stamina takes the shot charge's place in fly mode, except during a shot.
+            // The shields' health comes first, and then stamina in fly mode, except during a shot.
             ChargeIndicator charge = pilotCharge(Minecraft.getInstance());
+            ChargeIndicator shields = GhastShieldsClient.healthShown(Minecraft.getInstance());
+            if (shields != null && (charge == null || !charge.active())) {
+                return shields;
+            }
             ChargeIndicator stamina = FlightControls.staminaShown();
             return stamina == null || (charge != null && charge.active()) ? charge : stamina;
         });

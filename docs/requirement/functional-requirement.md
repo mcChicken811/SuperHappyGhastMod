@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-16 17:43:38 UTC
+**Last modified** 2026-12-16 18:08:33 UTC
 
 # Functional requirements
 
@@ -71,6 +71,14 @@ and the observable result that confirms it works. Link any associated
   - wears the shield by 1 plus the projectile's impact damage, nothing below 3 damage;
   - swings the shield out and back, with a burst of crit particles;
   - starts a 5-tick cooldown shared by all the shields.
+- While fully raised, the shields also block everything else that a player's shield blocks, by vanilla's own rules: melee attacks from players and mobs, explosions and the like. What goes through a player's shield, such as magic, lava or falling anvils, goes through these too.
+  - The shield on the side the attack comes from blocks it, at the third nearest to the attacker. An attack from right above, right below or inside the ghast isn't covered, nor one at the mouth's third.
+  - Each block has the same sound, recoil, wear and shared cooldown as a deflection. The wear counts the damage blocked.
+- An attack that would disable a player's shield, such as any hit with an axe or a warden's, takes a fifth of the **shield health** that all the ghast's shields share.
+  - At nothing left the shields break: they play the shield's breaking sound, go down, and can't be raised for as long as vanilla would disable a player's shield, 5 seconds for an axe. No shield is lost. Then they are whole again, and go up by themselves if the pilot still holds the key.
+  - Once nothing has hit the shields for 6 seconds, the health refills, by a fifth each second. Any block puts that off, not only an axe's.
+  - While the pilot holds the key, an all-orange bar in the charge bar's place shows the health. It also shows while the shields are broken, except during a shot, filling up until they are back.
+- An adult ghast pushes players and mobs out of its body through the nearest side, whether or not its shields are up. Running at it isn't enough to get in. Those on its back and what hangs from it aren't pushed.
 - A shield saved in front of the mouth by an earlier version drops on the ground. Projectiles at the mouth's third of the front are never deflected.
 - The ghast can't shoot while the key is held.
 - Mounted shields always drop when the ghast dies.

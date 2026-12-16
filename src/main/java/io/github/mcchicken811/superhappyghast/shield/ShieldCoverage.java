@@ -1,10 +1,10 @@
 package io.github.mcchicken811.superhappyghast.shield;
 
 /**
- * Decides which mounted shield, if any, covers a projectile hitting the ghast.
+ * Decides which mounted shield, if any, covers a projectile or another attack hitting the ghast.
  *
  * <p>The projectile's horizontal heading picks the side it hits, and where it is along that side picks one of the
- * side's three shields. Projectiles falling or rising steeper than {@value #STEEPEST_DEGREES} degrees hit the top or
+ * side's three shields. For other attacks, where they come from decides both. Projectiles falling or rising steeper than {@value #STEEPEST_DEGREES} degrees hit the top or
  * bottom, which no shield covers. The class has no game dependencies so it can be checked outside the game.
  */
 public final class ShieldCoverage {
@@ -43,8 +43,38 @@ public final class ShieldCoverage {
             side = moveLeft < 0.0 ? ShieldSide.LEFT : ShieldSide.RIGHT;
             along = forward;
         }
+        return side.slot(position(along, halfWidth));
+    }
+
+    /**
+     * Returns the slot that covers an attack from a place, such as a zombie's or an explosion's. Values are in the ghast's
+     * body frame, from its centre.
+     *
+     * @param left how far the attacker is toward the ghast's left
+     * @param forward how far it is out of the ghast's face
+     * @param up how far it is up
+     * @param halfWidth half the ghast's width
+     * @param halfHeight half the ghast's height
+     * @param beside whether it is known not to be above or below the ghast. A ghast standing at an angle has corners that
+     *     reach over those beside it.
+     * @return the covering slot, or -1 when the attack comes from the top or bottom
+     */
+    public static int slotFrom(double left, double forward, double up, double halfWidth, double halfHeight,
+            boolean beside) {
+        double furthest = Math.max(Math.abs(left), Math.abs(forward));
+        boolean overOrUnder = !beside && furthest <= halfWidth && Math.abs(up) >= halfHeight;
+        if (overOrUnder || furthest == 0.0 || Math.hypot(left, forward) < STEEPEST_RATIO * Math.abs(up)) {
+            return -1;
+        }
+        if (Math.abs(forward) >= Math.abs(left)) {
+            return (forward > 0.0 ? ShieldSide.FRONT : ShieldSide.BACK).slot(position(left, halfWidth));
+        }
+        return (left > 0.0 ? ShieldSide.LEFT : ShieldSide.RIGHT).slot(position(forward, halfWidth));
+    }
+
+    // Which third of a side.
+    private static int position(double along, double halfWidth) {
         double third = halfWidth / 3.0;
-        int position = along > third ? 0 : along < -third ? 2 : 1;
-        return side.slot(position);
+        return along > third ? 0 : along < -third ? 2 : 1;
     }
 }

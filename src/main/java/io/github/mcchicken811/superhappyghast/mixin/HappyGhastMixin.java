@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import io.github.mcchicken811.superhappyghast.BodyPush;
 import io.github.mcchicken811.superhappyghast.armor.GhastArmor;
 import io.github.mcchicken811.superhappyghast.armor.GhastInventoryOpener;
 import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
@@ -20,6 +21,7 @@ import io.github.mcchicken811.superhappyghast.rocket.GhastRockets;
 import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
 import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
+import io.github.mcchicken811.superhappyghast.shield.ShieldBlock;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -46,6 +48,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.Optional;
+
 /**
  * Adds favourite-rider following, the per-tick form update, armour, mounted shields, chosen seats, deck blocks,
  * fly mode, rocket boosts and the equipment screen to Happy Ghasts.
@@ -62,6 +66,14 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
 
     @Unique
     private @Nullable DeckBlocks superhappyghast$deckBlocks;
+
+    // The raised shield facing the attack that vanilla is working out, server thread only.
+    @Unique
+    private @Nullable ShieldBlock superhappyghast$shieldBlock;
+
+    // Whether that shield stopped all of it.
+    @Unique
+    private boolean superhappyghast$fullyBlocked;
 
     @Shadow
     public abstract boolean isOnStillTimeout();
@@ -145,6 +157,86 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
     @Override
     public ProjectileDeflection deflection(Projectile projectile) {
         return GhastShields.deflection((HappyGhast) (Object) this, projectile);
+    }
+
+    // Raised shields block everything else that a player's shield does, in vanilla's own code. For the time of one attack,
+    // the shield facing it counts as the item in use.
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        ShieldBlock before = superhappyghast$shieldBlock;
+        superhappyghast$shieldBlock = GhastShields.facing((HappyGhast) (Object) this, source);
+        superhappyghast$fullyBlocked = false;
+        try {
+            return super.hurtServer(level, source, damage);
+        } finally {
+            superhappyghast$shieldBlock = before;
+            superhappyghast$fullyBlocked = false;
+        }
+    }
+
+    // Also called without hurtServer, by a ramming goat.
+    @Override
+    public Optional<Float> applyItemBlocking(ServerLevel level, DamageSource source, float damage) {
+        ShieldBlock before = superhappyghast$shieldBlock;
+        ShieldBlock block = before != null ? before : GhastShields.facing((HappyGhast) (Object) this, source);
+        superhappyghast$shieldBlock = block;
+        try {
+            Optional<Float> blocked = super.applyItemBlocking(level, source, damage);
+            if (block != null && blocked.isPresent()) {
+                superhappyghast$fullyBlocked = blocked.get() >= damage;
+                GhastShields.onBlocked(level, (HappyGhast) (Object) this, block, blocked.get());
+            }
+            return blocked;
+        } finally {
+            superhappyghast$shieldBlock = before;
+        }
+    }
+
+    @Override
+    public @Nullable ItemStack getItemBlockingWith() {
+        ShieldBlock block = superhappyghast$shieldBlock;
+        return block != null ? block.shield() : super.getItemBlockingWith();
+    }
+
+    // Vanilla plays the blocking sound of the item in use.
+    @Override
+    public ItemStack getUseItem() {
+        ShieldBlock block = superhappyghast$shieldBlock;
+        return block != null ? block.shield() : super.getUseItem();
+    }
+
+    // Vanilla measures the angle of an attack from the defender's look.
+    @Override
+    public float getYHeadRot() {
+        ShieldBlock block = superhappyghast$shieldBlock;
+        return block != null ? block.yaw() : super.getYHeadRot();
+    }
+
+    // As for players, whose shield the attacker would disable here.
+    @Override
+    protected void blockUsingItem(ServerLevel level, LivingEntity attacker, DamageSource source, float damage,
+            boolean fullyBlocked) {
+        super.blockUsingItem(level, attacker, source, damage, fullyBlocked);
+        ShieldBlock block = superhappyghast$shieldBlock;
+        float seconds = attacker.getSecondsToDisableBlocking();
+        if (block != null && seconds > 0.0F) {
+            GhastShields.strike(level, (HappyGhast) (Object) this, block.shield(), seconds);
+        }
+    }
+
+    // Vanilla plays it even after a full block, over the shield's own sound.
+    @Override
+    protected void playHurtSound(DamageSource source) {
+        if (!superhappyghast$fullyBlocked) {
+            super.playHurtSound(source);
+        }
+    }
+
+    // Nobody should get past the shields by walking into the ghast.
+    @Override
+    protected void doPush(Entity entity) {
+        super.doPush(entity);
+        BodyPush.push((HappyGhast) (Object) this, entity);
     }
 
     // Mounted shields and deck blocks always drop, like the armour.

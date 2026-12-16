@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 17:45:29 UTC
+**Last modified** 2026-12-16 18:08:33 UTC
 
 # Development journal
 
@@ -8,6 +8,23 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 18:08:33 UTC — Shields block melee and more, shield health, and keeping others out
+
+- **Request.** The owner asked that raised shields block melee attacks and everything else a player's shield blocks, with vanilla's code where possible. Attacks that disable a player's shield, such as an axe's, should take a fifth of a shield health, shown on an all-orange charge bar, that refills 6 seconds after the last hit. They also asked that the ghast push others out of its body harder, so nobody attacks from past the shields. Updated [FR-7](requirement/functional-requirement.md#fr-7--mounted-shields) and the [design report](research/ghast-shields-design-2026-12-15.md#blocking-other-attacks).
+- **Change.**
+  - For the time of one attack, `HappyGhastMixin` passes the facing shield off as the item the ghast blocks with. Vanilla's damage code does the rest.
+  - `ShieldHealth` is shared by all the shields. At nothing left they break for as long as vanilla would disable a player's shield, and come back whole.
+  - `BodyPush` adds to vanilla's pushing from `doPush`.
+  - The orange bar repeats the orange end of vanilla's own sprite.
+- **My choices.** One health for all shields, what breaking means, the refill speed of a fifth a second, that any block puts it off, when the bar shows, and that the shared 5-tick cooldown counts for every attack. The design report lists them all.
+- **Bug fixed on the way.** Beside a ghast standing at an angle, an attacker can be within a corner of its turned body, and counted as standing underneath. A test that goes round a turned ghast found it.
+- **Checks.**
+  - The full offline build passed with 108 server game tests, 7 of them new. The shield tests also passed with Lithium, Krypton and FerriteCore.
+  - The client game tests for shields, seats, rider controls, hovering, forms, fireballs, ropes, armour, the deck and rockets passed, and `GhastFlightClientGameTest`. The deck's server test ran in single player. I looked at the screenshots of the bar.
+  - **Not run:** the camera tests, the other flight tests and the two-player test.
+- **For tests.** `spawnWithNoFreeWill` leaves a mob its physics, so it can be pushed. `getServerPlayer` only works on the server thread.
+- **Open.** Two players fighting over a ghast haven't been tested. How strong the push and how fast the refill feel is for the owner to judge.
 
 ## 2026-12-16 17:45:29 UTC — An option for the line to fly mode's circle
 

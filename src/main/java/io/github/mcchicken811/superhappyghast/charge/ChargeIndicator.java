@@ -27,4 +27,14 @@ public interface ChargeIndicator {
     default boolean active() {
         return charge() > 0.0F || coolingDown();
     }
+
+    /**
+     * Reports whether to draw the whole bar in the colour a charge bar has only near its end: orange, unless a resource
+     * pack changes it.
+     *
+     * @return true for a bar that shows something other than a charge, such as shield health
+     */
+    default boolean orange() {
+        return false;
+    }
 }

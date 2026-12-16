@@ -7,9 +7,11 @@ import io.github.mcchicken811.superhappyghast.shield.ShieldGuard;
 import io.github.mcchicken811.superhappyghast.shield.ShieldSide;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -27,6 +29,9 @@ import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.minecraft.world.level.block.entity.BannerPatterns;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
+
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 
 public class GhastShieldsClientGameTest implements FabricClientGameTest {
     // The front's left third. The middle, in front of the mouth, takes no shield.
@@ -118,6 +123,8 @@ public class GhastShieldsClientGameTest implements FabricClientGameTest {
             context.waitTicks(ShieldGuard.RAISE_TICKS + 2);
             check(server.computeOnServer(mc -> !riddenGuard(connection.getServerPlayer()).raised()),
                     "Releasing B should lower the shields");
+            check(colours(context).orange == 0, "With the shields down the bar should be the charge bar");
+            shieldHealth(context, server, connection::getServerPlayer);
             context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
 
             // Leave, and view a second shielded ghast at eye level from the front, its left side and a corner.
@@ -142,7 +149,102 @@ public class GhastShieldsClientGameTest implements FabricClientGameTest {
                 context.waitTicks(10);
                 context.takeScreenshot(TestScreenshotOptions.of("shields_view_" + parts[0]));
             }
+            runningInto(context, server);
         }
+    }
+
+    // The bar of the shields' health, while axes wear it down, break the shields and the shields recover.
+    private static void shieldHealth(ClientGameTestContext context, TestServerContext server,
+            Supplier<ServerPlayer> pilot) {
+        context.getInput().holdKey(InputConstants.KEY_B);
+        context.waitTicks(ShieldGuard.RAISE_TICKS + 3);
+        context.takeScreenshot(TestScreenshotOptions.of("shield_health_full"));
+        Colours full = colours(context);
+        check(full.orange > 150 && full.blue == 0, "The bar should be all orange, not " + full);
+        for (int strike = 1; strike <= 5; strike++) {
+            server.runOnServer(mc -> {
+                ServerPlayer player = pilot.get();
+                if (player.getVehicle() instanceof HappyGhast ghast) {
+                    GhastShields.strike(player.level(), ghast, new ItemStack(Items.SHIELD), 5.0F);
+                }
+            });
+            context.waitTicks(3);
+            Colours now = colours(context);
+            SuperHappyGhast.LOGGER.info("Shield test: after strike {} the bar is {}", strike, now);
+            check(Math.abs(now.orange - full.orange * (5 - strike) / 5.0) < 12 && now.blue == 0, "After strike " + strike
+                    + " the bar is " + now + " of " + full);
+            if (strike == 2 || strike == 5) {
+                context.takeScreenshot(TestScreenshotOptions.of("shield_health_" + strike));
+            }
+        }
+        check(context.computeOnClient(client -> pilotGhast(client) instanceof HappyGhast ghast
+                && !GhastShields.guard(ghast).raised()), "The fifth strike should lower the shields");
+        // It shows how soon they are back, also without the key. After that the charge bar is back.
+        context.getInput().releaseKey(InputConstants.KEY_B);
+        context.waitTicks(45);
+        context.takeScreenshot(TestScreenshotOptions.of("shield_health_recovering"));
+        Colours recovering = colours(context);
+        check(recovering.orange > 60 && recovering.orange < 120, "Halfway back the bar is " + recovering);
+        context.waitTicks(60);
+        check(colours(context).orange == 0, "The charge bar should be back");
+    }
+
+    /** How many columns of the bar over the hotbar are filled, in GUI pixels. */
+    private record Colours(int orange, int blue) {}
+
+    private static Colours colours(ClientGameTestContext context) {
+        CompletableFuture<Colours> result = new CompletableFuture<>();
+        context.runOnClient(client -> Screenshot.takeScreenshot(client.gameRenderer.mainRenderTarget(), image -> {
+            try (image) {
+                int scale = client.getWindow().getGuiScale();
+                int left = (client.getWindow().getGuiScaledWidth() - 182) / 2;
+                int top = client.getWindow().getGuiScaledHeight() - 24 - 5;
+                int orange = 0;
+                int blue = 0;
+                for (int x = 1; x < 181; x++) {
+                    int pixel = image.getPixel((left + x) * scale, (top + 2) * scale);
+                    int red = pixel >> 16 & 255;
+                    int blueness = pixel & 255;
+                    // The empty bar is a dark grey.
+                    if (red - blueness > 50) {
+                        orange++;
+                    } else if (blueness - red > 50) {
+                        blue++;
+                    }
+                }
+                result.complete(new Colours(orange, blue));
+            } catch (RuntimeException e) {
+                result.completeExceptionally(e);
+            }
+        }));
+        context.waitFor(client -> result.isDone());
+        return result.join();
+    }
+
+    // A player who runs at the ghast doesn't get in.
+    private static void runningInto(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("execute at @e[tag=display,limit=1] run tp @p ~ ~-1 ~6 180 0");
+        context.waitTicks(10);
+        context.getInput().holdKey(options -> options.keySprint);
+        context.getInput().holdKey(options -> options.keyUp);
+        double nearest = Double.MAX_VALUE;
+        for (int tick = 0; tick < 60; tick++) {
+            context.waitTick();
+            nearest = Math.min(nearest, context.computeOnClient(client -> {
+                if (client.player == null || client.level == null) {
+                    throw new AssertionError("No player");
+                }
+                HappyGhast ghast = client.level.getEntities(EntityTypes.HAPPY_GHAST,
+                        client.player.getBoundingBox().inflate(12.0), any -> true).getFirst();
+                Vec3 offset = client.player.position().subtract(ghast.position());
+                return Math.max(Math.abs(offset.x), Math.abs(offset.z));
+            }));
+        }
+        context.takeScreenshot(TestScreenshotOptions.of("shields_running_into"));
+        context.getInput().releaseKey(options -> options.keyUp);
+        context.getInput().releaseKey(options -> options.keySprint);
+        SuperHappyGhast.LOGGER.info("Shield test: a running player gets to {} blocks from the ghast's middle", nearest);
+        check(nearest > 1.8 && nearest < 2.6, "A running player got to " + nearest + " blocks from the ghast's middle");
     }
 
     private static ShieldGuard riddenGuard(ServerPlayer player) {

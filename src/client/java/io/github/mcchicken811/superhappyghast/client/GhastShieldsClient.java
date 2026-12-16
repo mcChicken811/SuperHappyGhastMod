@@ -2,9 +2,12 @@ package io.github.mcchicken811.superhappyghast.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import io.github.mcchicken811.superhappyghast.ShootFireballPayload;
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
+import io.github.mcchicken811.superhappyghast.charge.ChargeIndicator;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
 import io.github.mcchicken811.superhappyghast.shield.ShieldGuard;
+import io.github.mcchicken811.superhappyghast.shield.ShieldHealth;
 import io.github.mcchicken811.superhappyghast.shield.ShieldMounts;
 import io.github.mcchicken811.superhappyghast.shield.ShieldSide;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
@@ -25,13 +28,14 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Draws a Happy Ghast's mounted shields with vanilla's item renderer, so they look exactly like a player's shield,
  * patterns, glint and resource packs included.
  *
  * <p>Lowered, the shields hang around the bottom of the body outside the armour, tilted to face slightly upward.
- * Raised, they rise to just below the middle of each side and press flat against it. A shield that deflects a projectile
+ * Raised, they rise to just below the middle of each side and press flat against it. A shield that blocks something
  * swings out on its top edge and back.
  */
 public final class GhastShieldsClient {
@@ -46,6 +50,40 @@ public final class GhastShieldsClient {
                 helper.register(new ShieldLayer(ghastRenderer));
             }
         });
+    }
+
+    /**
+     * Returns the health of the pilot's shields, for display while they hold them up or until broken ones are back.
+     *
+     * @param client the game client
+     * @return the health, or null when there is nothing to show
+     */
+    static @Nullable ChargeIndicator healthShown(Minecraft client) {
+        HappyGhast ghast = client.player != null ? ShootFireballPayload.frontSeatMount(client.player) : null;
+        if (ghast == null) {
+            return null;
+        }
+        ShieldHealth health = GhastShields.health(ghast);
+        long now = ghast.level().getGameTime();
+        return RiderControls.holdsShields(client) || health.broken(now) ? new Health((float) health.at(now)) : null;
+    }
+
+    private record Health(float charge) implements ChargeIndicator {
+        @Override
+        public boolean coolingDown() {
+            return false;
+        }
+
+        // Also worth showing empty, or beside waypoints.
+        @Override
+        public boolean active() {
+            return true;
+        }
+
+        @Override
+        public boolean orange() {
+            return true;
+        }
     }
 
     /**

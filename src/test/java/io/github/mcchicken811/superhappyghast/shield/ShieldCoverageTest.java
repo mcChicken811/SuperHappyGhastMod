@@ -43,4 +43,25 @@ class ShieldCoverageTest {
         assertEquals(ShieldSide.FRONT.slot(1), ShieldCoverage.slotFor(0, 3, 0, -0.5, 0.866, HALF));
         assertEquals(-1, ShieldCoverage.slotFor(0, 3, 0, 0, 0, HALF));
     }
+
+    @Test
+    void attackersHitTheSideTheyStandAt() {
+        assertEquals(ShieldSide.FRONT.slot(0), ShieldCoverage.slotFrom(1.5, 2.5, -2, HALF, HALF, false));
+        assertEquals(ShieldSide.FRONT.slot(1), ShieldCoverage.slotFrom(0.2, 4, -2, HALF, HALF, false));
+        assertEquals(ShieldSide.BACK.slot(2), ShieldCoverage.slotFrom(-1.5, -2.5, 0, HALF, HALF, false));
+        assertEquals(ShieldSide.LEFT.slot(2), ShieldCoverage.slotFrom(2.5, -1.5, 0, HALF, HALF, false));
+        assertEquals(ShieldSide.RIGHT.slot(0), ShieldCoverage.slotFrom(-9, 6, 0, HALF, HALF, false));
+        // Beside a ghast that stands at an angle, someone can be over a corner of its turned body.
+        assertEquals(ShieldSide.FRONT.slot(0), ShieldCoverage.slotFrom(1.5, 1.9, -2, HALF, HALF, true));
+    }
+
+    @Test
+    void attackersOnTopOrUnderneathAreNotCovered() {
+        assertEquals(-1, ShieldCoverage.slotFrom(1.5, 1, 2, HALF, HALF, false));
+        assertEquals(-1, ShieldCoverage.slotFrom(0, -1.9, -3.5, HALF, HALF, false));
+        assertEquals(-1, ShieldCoverage.slotFrom(2.5, 0, -20, HALF, HALF, false));
+        assertEquals(-1, ShieldCoverage.slotFrom(0, 0, 0, HALF, HALF, false));
+        // On the ground beside a ghast that hovers a little above it.
+        assertEquals(ShieldSide.LEFT.slot(1), ShieldCoverage.slotFrom(2.5, 0, -4, HALF, HALF, false));
+    }
 }

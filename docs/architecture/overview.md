@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-16 17:45:29 UTC
+**Last modified** 2026-12-16 18:08:33 UTC
 
 # Fabric startup and fireballs
 
@@ -29,7 +29,7 @@ sequenceDiagram
 
 Both environments apply the [shared mixin config](../../src/main/resources/superhappyghast.mixins.json):
 
-- `HappyGhastMixin` adds the favourite-rider goal, the per-tick form and shield updates, armour wear and drops, shield drops and deflection, chosen seats with front-seat steering, refusing riders when no seat is open, deck blocks, each ghast's flight attitude, and the equipment screen.
+- `HappyGhastMixin` adds the favourite-rider goal, the per-tick form and shield updates, armour wear and drops, shield drops, deflection and blocking, pushing others out of the body, chosen seats with front-seat steering, refusing riders when no seat is open, deck blocks, each ghast's flight attitude, and the equipment screen.
 - `EntityMixin` puts the eyes of a tilted ghast's pilot above their seat along the ghast's up direction.
 - `EntityOnDeckMixin`, `LivingEntityMixin` and `LevelNoCollisionMixin` make entities walk on [deck blocks](#deck), and ghasts stop when their blocks meet terrain. The last one only matters with Lithium. `ClipContextAccessor` tells which rays belong to projectiles.
 - `LeashableMixin` pulls whatever hangs from a tilted ghast toward its turned body. Vanilla turns the rope points only by yaw.
@@ -64,7 +64,7 @@ After a shot, the server sends `ghast_shot` with the ghast's ID to modded player
 The charge reuses vanilla's horse jump design without pretending the ghast is a jumping mount. The [design report](../research/charged-shot-design-2026-12-14.md) explains the choice and includes a class diagram.
 
 - `charge.ChargeMeter` reproduces the horse curve and adds a cooldown. It implements `charge.ChargeIndicator`. Both are plain Java in the shared source set, and JUnit tests cover them.
-- `client.ChargeBar` implements vanilla's `ContextualBar` with the jump bar sprites. `client.ChargeBarHud` replaces Fabric's `INFO_BAR` and `INFO_BAR_FOREGROUND` elements. It shows the bar when a supplier returns an indicator.
+- `client.ChargeBar` implements vanilla's `ContextualBar` with the jump bar sprites. `client.ChargeBarHud` replaces Fabric's `INFO_BAR` and `INFO_BAR_FOREGROUND` elements. It shows the bar when a supplier returns an indicator. An indicator can ask for an all-orange bar, which repeats the orange end of vanilla's sprite.
 - `ChargedFireball` extends vanilla `Fireball`. It syncs its size to clients, scales its hitbox, and applies the impact damage and explosion power from its `FireballStrength`. `client.ChargedFireballRenderer` draws it like a vanilla large fireball, scaled by size.
 
 ### Mouth position
@@ -120,10 +120,13 @@ The [design report](../research/rider-controls-design-2026-12-15.md) explains wh
 
 The `shield` package and its [design report](../research/ghast-shields-design-2026-12-15.md) cover the feature.
 
-- The `MOUNTS` attachment holds twelve positions, numbered by `ShieldSide`, saved and synced to every client. The front's middle position, in front of the mouth, always stays empty, so eleven hold shields. The `GUARD` attachment holds a `ShieldGuard`: raised, when it changed and the last deflection. It is synced but not saved.
+- The `MOUNTS` attachment holds twelve positions, numbered by `ShieldSide`, saved and synced to every client. The front's middle position, in front of the mouth, always stays empty, so eleven hold shields. The `GUARD` attachment holds a `ShieldGuard`: raised, when it changed and the last block. It is synced but not saved.
 - `HappyGhastInventoryMenu` passes `ShieldMountContainer`, a live view of the eleven mountable positions in `MOUNTS`, as vanilla's mount container. Vanilla's shift-click logic then fills the shield slots.
 - The pilot's client sends `RaiseShieldsPayload` when the B key's state changes. `GhastShields.tick` lowers the shields when that pilot leaves the front seat.
 - `HappyGhastMixin.deflection` asks `GhastShields.deflection`. When a raised shield covers the projectile's side and third, it returns vanilla's `REVERSE`. On the server it also plays the block sound, wears the shield and starts the cooldown.
+- Other attacks go through vanilla's `LivingEntity.hurtServer` and `applyItemBlocking`. For the time of one attack, `HappyGhastMixin` holds a `ShieldBlock`, from `GhastShields.facing`, and passes that shield off as the item the ghast blocks with. Vanilla decides what is blocked. Don't add rules for kinds of damage here: use the shield item's `BlocksAttacks` component and the damage type tags.
+- `blockUsingItem` is where vanilla disables a player's shield. There the ghast calls `GhastShields.strike`, which wears down the synced, unsaved `HEALTH` attachment, a `ShieldHealth`. `GhastShieldsClient.healthShown` gives it to the HUD's charge bar.
+- `BodyPush` keeps players and mobs out of the body, from vanilla's `doPush`. It runs on both sides, because each client moves its own player.
 - `GhastShieldsClient` resolves each shield with vanilla's `ItemModelResolver` and draws it from a render layer in body-model space. The raise and recoil come from `ShieldGuard` and game time.
 
 ## Seats

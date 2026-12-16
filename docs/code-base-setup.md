@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-16 17:43:38 UTC
+**Last modified** 2026-12-16 18:08:33 UTC
 
 # Codebase setup
 
@@ -253,14 +253,17 @@ The [rider controls client test](../src/gametest/java/io/github/mcchicken811/sup
 2. Close the screen and look at the ghast in third person (F5). The shields hang around the bottom of the body below the armour, tilted slightly upward, with their patterns.
 3. Hold **B**. The shields slide up to just below the middle of each side and press flat, and **V** no longer charges. Release B and they lower.
 4. Have a skeleton shoot at a covered side while you hold B. The arrow bounces off with the shield block sound, the shield swings out and back, and the ghast takes no damage. The shield loses durability. Arrows at a side or third without a shield still hit.
+5. Let a zombie hit a covered side while you hold **B**: the same happens. Light TNT beside it: the ghast isn't hurt there.
+6. Have a second player hit a covered side with an axe. The orange bar loses a fifth each time. On the fifth hit the shields go down with a breaking sound, and the bar fills up again over 5 seconds. Keep holding **B**, and they go up by themselves. After fewer hits, wait 6 seconds and watch the bar refill.
+7. Walk and run into a ghast from the side: it pushes you out. Stand on its back while it rises: it doesn't.
 
-The [shields client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastShieldsClientGameTest.java) covers these steps with an arrow, real key presses and screenshots, including views from the front, left side and a corner. The [shields server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastShieldsGameTest.java) cover deflection, wear, coverage, the shared cooldown, who can raise, shooting, the menu and drops.
+The [shields client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastShieldsClientGameTest.java) covers steps 1 to 4 with an arrow and real key presses, the bar's pixels while the shields wear down, break and recover, and a player running at a ghast. It takes screenshots, including views from the front, left side and a corner. The [shields server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastShieldsGameTest.java) cover deflection, melee, explosions, wear, coverage, the shared cooldown, breaking with axes and recovery, pushing, who can raise, shooting, the menu and drops.
 
 ### Known shield problems
 
 - **Multiplayer is untested**, as for every feature.
-- **Only projectiles are blocked.** Melee, explosions and dragon's breath clouds still reach the ghast.
-- **Wear is an estimate.** It leaves out Power and critical-arrow bonuses, and other mods' projectiles cause no wear.
+- **The shared cooldown lets hits through.** For 5 ticks after a block, a second attacker hits the ghast.
+- **Wear by projectiles is an estimate.** It leaves out Power and critical-arrow bonuses, and other mods' projectiles cause no wear.
 - **No cooldown indicator.** The 5-tick cooldown is shorter than the recoil, which stands in for it.
 - **Repeat contact.** A projectile this ghast already deflected passes through it on a second contact and still wears the shield. Vanilla allows only one deflection per entity.
 - **Restart after updating.** The new layer, key and mixins register at startup, so a running `runClientHotswap` client needs a restart.
@@ -359,7 +362,7 @@ If a boost seems to be missing, look for `Can't keep up!` in `run/logs/latest.lo
 - The shared `flight` package holds fly mode: the flight model, cursor, stamina, each ghast's attitude and the server's side. `FlightControls`, `FlightCamera`, `FlightCrosshair` and `FlightTilt` are its client half. The package also holds the plain Java for hover steering, `HoverTurn`, and for the pilot's camera, `PilotFraming`, `CameraZoom`, `ChaseMotion`, `CameraLag` and `PilotViewSwitch`, and for the crosshair, `CrosshairPixels`, which `InvertedPixels` draws. `HoverSteering`, `PilotCamera` and `PilotPick` use them on the client.
 - The shared `deck` package holds the working blocks on the ghast: the grid in `DeckGrid`, the positions block code sees in `DeckRegion`, the blocks in `DeckBlocks`, collision in `DeckCollision` and `DeckTerrain`, and the rules for building in `GhastDeck`. `GhastDeckClient` draws them. The rules are block tags under `data/superhappyghast/tags/block/`.
 - The shared `seat` package holds chosen seats: `SeatChoice` picks the clicked side, and `GhastSeats` stores each rider's seat and boards players.
-- The shared `shield` package holds the mounted shields, raising, coverage and deflection, with the `happy_ghast_shields` item tag. `GhastShieldsClient` draws them.
+- The shared `shield` package holds the mounted shields, raising, coverage, deflection, blocking and the shields' shared health, with the `happy_ghast_shields` item tag. `GhastShieldsClient` draws them.
 - The shared `armor` package holds the armour items, materials and the equipment menu. Original item icons and worn textures live in [client textures](../src/client/resources/assets/superhappyghast/textures/item/). Equipment assets, recipes and the `happy_ghast_armor` tag sit under each source set's resources.
 - The shared `form` package holds feeding, forms, ride history and the following goal. The [food tag](../src/main/resources/data/superhappyghast/tags/item/happy_ghast_food.json) lists what Happy Ghasts eat. Data packs can extend it.
 - [fabric.mod.json](../src/main/resources/fabric.mod.json) declares the mod ID `superhappyghast`, entry points and dependencies. Gradle fills in versions during resource processing.

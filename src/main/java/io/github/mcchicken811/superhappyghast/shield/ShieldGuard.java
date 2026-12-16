@@ -5,24 +5,24 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
 /**
- * Whether a ghast's shields are raised, how far through raising or lowering they are, and the last deflection.
+ * Whether a ghast's shields are raised, how far through raising or lowering they are, and the last block.
  *
  * <p>Times are game ticks. Raising takes {@value #RAISE_TICKS} ticks, vanilla's shield block delay, and the shields
- * deflect only once fully raised. After each deflection all shields share a {@value #COOLDOWN_TICKS}-tick cooldown.
+ * block only once fully raised. After each block all shields share a {@value #COOLDOWN_TICKS}-tick cooldown.
  *
  * @param raised whether the pilot is holding the shields up
  * @param changedAt when the shields would have started moving from fully lowered or raised to reach their position
- * @param blockedAt when a shield last deflected a projectile
+ * @param blockedAt when a shield last blocked something
  * @param blockedSlot the slot of that shield, or -1
  */
 public record ShieldGuard(boolean raised, long changedAt, long blockedAt, int blockedSlot) {
     /** Ticks to raise or lower the shields fully, matching vanilla's 0.25-second shield block delay. */
     public static final int RAISE_TICKS = 5;
 
-    /** Ticks after a deflection before any shield can deflect again. */
+    /** Ticks after a block before any shield can block again. */
     public static final int COOLDOWN_TICKS = 5;
 
-    /** Ticks the deflecting shield recoils for. */
+    /** Ticks the blocking shield recoils for. */
     public static final int DEFLECT_TICKS = 6;
 
     // Far enough in the past that the shields are fully lowered and off cooldown, without overflowing.
@@ -67,7 +67,7 @@ public record ShieldGuard(boolean raised, long changedAt, long blockedAt, int bl
     }
 
     /**
-     * Returns whether the shields can deflect a projectile now.
+     * Returns whether the shields can block now.
      *
      * @param time the game time
      * @return true if fully raised and off cooldown
@@ -77,10 +77,10 @@ public record ShieldGuard(boolean raised, long changedAt, long blockedAt, int bl
     }
 
     /**
-     * Records a deflection, which starts the shared cooldown.
+     * Records a block, which starts the shared cooldown.
      *
      * @param time the game time
-     * @param slot the deflecting shield's slot
+     * @param slot the blocking shield's slot
      * @return the new state
      */
     public ShieldGuard withBlock(long time, int slot) {
@@ -88,7 +88,7 @@ public record ShieldGuard(boolean raised, long changedAt, long blockedAt, int bl
     }
 
     /**
-     * Returns how far a shield is through its deflection recoil.
+     * Returns how far a shield is through its recoil.
      *
      * @param time the game time, with partial ticks
      * @param slot the shield's slot

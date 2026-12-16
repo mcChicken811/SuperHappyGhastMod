@@ -2,14 +2,20 @@ package io.github.mcchicken811.superhappyghast;
 
 import io.github.mcchicken811.superhappyghast.armor.HappyGhastInventoryMenu;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
+import io.github.mcchicken811.superhappyghast.shield.ShieldBlock;
 import io.github.mcchicken811.superhappyghast.shield.ShieldGuard;
 import io.github.mcchicken811.superhappyghast.shield.ShieldMounts;
 import io.github.mcchicken811.superhappyghast.shield.ShieldSide;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
@@ -215,6 +221,199 @@ public class GhastShieldsGameTest {
             int dropped = test.getEntities(EntityTypes.ITEM).stream().map(ItemEntity::getItem)
                     .filter(stack -> stack.is(Items.SHIELD)).mapToInt(ItemStack::getCount).sum();
             test.assertTrue(dropped == 3, "Expected 3 dropped shields, found " + dropped);
+            test.succeed();
+        });
+    }
+
+    /** A mob without goals, at a place seen from the ghast, whose left is +x and face +z. */
+    private static Zombie zombieAt(GameTestHelper test, HappyGhast ghast, double left, double up, double forward) {
+        Zombie zombie = test.spawnWithNoFreeWill(EntityTypes.ZOMBIE, 3, 1, 6);
+        zombie.snapTo(ghast.getX() + left, ghast.getY() + up, ghast.getZ() + forward, 180.0F, 0.0F);
+        return zombie;
+    }
+
+    private static boolean hits(GameTestHelper test, Zombie zombie, HappyGhast ghast) {
+        float health = ghast.getHealth();
+        boolean hurt = zombie.doHurtTarget(test.getLevel(), ghast);
+        test.assertTrue(hurt == ghast.getHealth() < health, "The attack and the ghast's health should agree");
+        return hurt;
+    }
+
+    @GameTest
+    public void raisedShieldBlocksMeleeAndWears(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = pilot(test, ghast);
+        GhastShields.setShield(ghast, FRONT_LEFT, new ItemStack(Items.SHIELD));
+        raiseNow(test, ghast, pilot);
+        test.runAfterDelay(ShieldGuard.RAISE_TICKS + 1, () -> {
+            test.assertFalse(hits(test, zombieAt(test, ghast, LEFT_THIRD, 0.0, 2.5), ghast), "The shield should block");
+            // A zombie deals 3, so the shield wears by 1 + 3, as a player's does.
+            int wear = GhastShields.mounts(ghast).get(FRONT_LEFT).getDamageValue();
+            test.assertTrue(wear == 4, "Shield should wear by 4, wore " + wear);
+            test.assertTrue(GhastShields.guard(ghast).blockedSlot() == FRONT_LEFT, "Recoil should be recorded");
+            test.assertTrue(GhastShields.health(ghast).at(test.getLevel().getGameTime()) == 1.0,
+                    "A plain hit should take no shield health");
+            test.assertTrue(ghast.getUseItem().isEmpty() && !ghast.isBlocking() && ghast.getYHeadRot() == ghast.yHeadRot,
+                    "The ghast should only count as blocking during an attack");
+            test.runAfterDelay(ShieldGuard.COOLDOWN_TICKS, () -> {
+                test.assertTrue(hits(test, zombieAt(test, ghast, 0.0, 0.0, -2.5), ghast), "Nothing covers the back");
+                test.succeed();
+            });
+        });
+    }
+
+    @GameTest
+    public void shieldsCoverEverySideOfATurnedGhast(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = pilot(test, ghast);
+        for (int index = 0; index < ShieldSide.MOUNTABLE; index++) {
+            GhastShields.setShield(ghast, ShieldSide.mountableSlot(index), new ItemStack(Items.SHIELD));
+        }
+        raiseNow(test, ghast, pilot);
+        test.runAfterDelay(ShieldGuard.RAISE_TICKS + 1, () -> {
+            for (float yaw : new float[] {0.0F, 45.0F, 110.0F}) {
+                ghast.setYRot(yaw);
+                ghast.yBodyRot = yaw;
+                for (int degrees = 0; degrees < 360; degrees += 15) {
+                    // Just outside the upright hit box.
+                    double x = Math.cos(Math.toRadians(degrees));
+                    double z = Math.sin(Math.toRadians(degrees));
+                    double out = 2.3 / Math.max(Math.abs(x), Math.abs(z));
+                    Zombie zombie = zombieAt(test, ghast, x * out, 0.0, z * out);
+                    DamageSource source = test.getLevel().damageSources().mobAttack(zombie);
+                    ShieldBlock block = GhastShields.facing(ghast, source);
+                    Vec3 from = GhastFrame.toLocal(ghast, zombie.position());
+                    boolean mouth = from.z > Math.abs(from.x) && Math.abs(from.x) < 0.67;
+                    test.assertTrue(block != null || mouth, "No shield at " + degrees + " degrees of a ghast at " + yaw);
+                    if (block != null) {
+                        // Vanilla's own check of the angle agrees.
+                        ghast.setAttached(GhastShields.GUARD, new ShieldGuard(true, 0L, 0L, -1));
+                        test.assertTrue(ghast.applyItemBlocking(test.getLevel(), source, 3.0F).isPresent(),
+                                "Vanilla refused the block at " + degrees + " degrees of a ghast at " + yaw);
+                        ghast.setAttached(GhastShields.GUARD, new ShieldGuard(true, 0L, 0L, -1));
+                    }
+                    zombie.discard();
+                }
+            }
+            test.succeed();
+        });
+    }
+
+    @GameTest
+    public void vanillaDecidesWhatAShieldBlocks(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = pilot(test, ghast);
+        GhastShields.setShield(ghast, FRONT_LEFT, new ItemStack(Items.SHIELD));
+        raiseNow(test, ghast, pilot);
+        test.runAfterDelay(ShieldGuard.RAISE_TICKS + 1, () -> {
+            DamageSources sources = test.getLevel().damageSources();
+            Zombie front = zombieAt(test, ghast, LEFT_THIRD, 0.0, 4.0);
+            test.assertFalse(ghast.hurtServer(test.getLevel(), sources.explosion(front, front), 8.0F),
+                    "An explosion in front should be blocked");
+            int worn = GhastShields.mounts(ghast).get(FRONT_LEFT).getDamageValue();
+            test.assertTrue(worn == 9, "An explosion of 8 should wear the shield by 9, not " + worn);
+            test.runAfterDelay(ShieldGuard.COOLDOWN_TICKS, () -> {
+                test.assertTrue(ghast.hurtServer(test.getLevel(), sources.indirectMagic(front, front), 1.0F),
+                        "Magic goes through shields");
+                test.assertTrue(GhastShields.mounts(ghast).get(FRONT_LEFT).getDamageValue() == worn,
+                        "What goes through shouldn't wear the shield");
+                test.succeed();
+            });
+        });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void attackersPastTheShieldsHit(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = pilot(test, ghast);
+        for (int index = 0; index < ShieldSide.MOUNTABLE; index++) {
+            GhastShields.setShield(ghast, ShieldSide.mountableSlot(index), new ItemStack(Items.SHIELD));
+        }
+        raiseNow(test, ghast, pilot);
+        test.runAfterDelay(ShieldGuard.RAISE_TICKS + 1, () -> {
+            test.assertTrue(hits(test, zombieAt(test, ghast, LEFT_THIRD, 0.0, 1.5), ghast), "It is inside the ghast");
+            test.runAfterDelay(20, () -> {
+                test.assertTrue(hits(test, zombieAt(test, ghast, -LEFT_THIRD, 4.0, 1.0), ghast), "It is on top");
+                test.assertTrue(GhastShields.facing(ghast, test.getLevel().damageSources().mobAttack(
+                        zombieAt(test, ghast, 0.0, 0.0, 2.5))) == null, "Nothing covers the mouth");
+                test.succeed();
+            });
+        });
+    }
+
+    @GameTest(maxTicks = 300)
+    public void axesBreakTheShieldsUntilTheyRecover(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = pilot(test, ghast);
+        GhastShields.setShield(ghast, FRONT_LEFT, new ItemStack(Items.SHIELD));
+        raiseNow(test, ghast, pilot);
+        Zombie zombie = zombieAt(test, ghast, LEFT_THIRD, 0.0, 2.5);
+        zombie.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_AXE));
+        for (int strike = 1; strike <= 5; strike++) {
+            int now = strike;
+            test.runAfterDelay(strike * 10L, () -> {
+                long time = test.getLevel().getGameTime();
+                test.assertFalse(hits(test, zombie, ghast), "Strike " + now + " should be blocked");
+                double left = GhastShields.health(ghast).at(time);
+                test.assertTrue(Math.abs(left - (1.0 - now / 5.0)) < 1.0E-6, "After strike " + now + ": " + left);
+                test.assertTrue(GhastShields.guard(ghast).raised() == now < 5, "Only the fifth should break the shields");
+            });
+        }
+        test.runAfterDelay(60L, () -> {
+            test.assertTrue(hits(test, zombie, ghast), "Broken shields shouldn't block");
+            GhastShields.request(pilot, false);
+            GhastShields.request(pilot, true);
+            test.assertFalse(GhastShields.guard(ghast).raised(), "Broken shields shouldn't go up");
+        });
+        // Vanilla's 5 seconds after the fifth strike. The pilot still holds the key.
+        test.runAfterDelay(145L, () ->
+                test.assertFalse(GhastShields.guard(ghast).raised(), "The shields are back too soon"));
+        test.runAfterDelay(160L, () -> {
+            test.assertTrue(GhastShields.guard(ghast).raised(), "The shields should go up again by themselves");
+            test.assertTrue(GhastShields.health(ghast).at(test.getLevel().getGameTime()) == 1.0, "They should be whole");
+            test.assertFalse(hits(test, zombie, ghast), "They should block again");
+            test.succeed();
+        });
+    }
+
+    @GameTest
+    public void aPlayersAxeTakesShieldHealth(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        Player pilot = pilot(test, ghast);
+        GhastShields.setShield(ghast, FRONT_LEFT, new ItemStack(Items.SHIELD));
+        raiseNow(test, ghast, pilot);
+        Player attacker = MockPlayers.survival(test);
+        attacker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_AXE));
+        attacker.snapTo(ghast.getX() + LEFT_THIRD, ghast.getY(), ghast.getZ() + 2.5, 180.0F, 0.0F);
+        test.runAfterDelay(ShieldGuard.RAISE_TICKS + 1, () -> {
+            float health = ghast.getHealth();
+            attacker.attack(ghast);
+            test.assertTrue(ghast.getHealth() == health, "The shield should block the axe");
+            double left = GhastShields.health(ghast).at(test.getLevel().getGameTime());
+            test.assertTrue(Math.abs(left - 0.8) < 1.0E-6, "An axe should take a fifth, leaving " + left);
+            test.succeed();
+        });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void mobsAreKeptOutOfTheBody(GameTestHelper test) {
+        HappyGhast ghast = ghast(test);
+        pilot(test, ghast);
+        Zombie inside = zombieAt(test, ghast, 0.4, 0.0, 1.2);
+        // Walks at the ghast's left side all the time.
+        Zombie walking = zombieAt(test, ghast, 2.6, 0.0, 0.0);
+        Zombie onTop = zombieAt(test, ghast, 0.5, 3.8, -0.5);
+        test.onEachTick(() -> {
+            walking.setDeltaMovement(walking.getDeltaMovement().add(-0.1, 0.0, 0.0));
+            test.assertTrue(walking.getX() - ghast.getX() > 1.9, "The zombie walked in");
+        });
+        Vec3 before = onTop.position();
+        test.runAfterDelay(1, () -> test.assertTrue(Math.abs(onTop.getX() - before.x) < 0.1
+                && Math.abs(onTop.getZ() - before.z) < 0.1, "Someone on top shouldn't be thrown off"));
+        test.runAfterDelay(30, () -> {
+            Vec3 at = inside.position().subtract(ghast.position());
+            test.assertTrue(Math.max(Math.abs(at.x), Math.abs(at.z)) > 2.0, "The zombie is still inside, at " + at);
+            test.assertTrue(at.length() < 6.0, "The zombie was thrown away, to " + at);
             test.succeed();
         });
     }
