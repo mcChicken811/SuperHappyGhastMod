@@ -1,6 +1,6 @@
 **Created** 2026-12-15 03:32:46 UTC
 
-**Last modified** 2026-12-16 16:00:39 UTC
+**Last modified** 2026-12-16 17:43:38 UTC
 
 # Hover and fly modes: flying a Happy Ghast like a spaceship
 
@@ -52,6 +52,7 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 | Aim | A shot goes to the block under the cursor, or the way the ghast faces if there is none | Owner |
 | Target ring | A second circle around the cursor shows that the aim has something to hit | Owner |
 | Colour | The circles, the line and the cross invert the colours behind them instead of being white, without the dark edge | Owner |
+| Line option | `cursorLine` shows the line to the centre. It is off by default. | Owner, 2026-12-16 |
 | Where lines meet or cross | They count as one shape, so a crossing looks like any other part of the line | **My choice** |
 | Line thickness | Whole pixels of the window, the nearest to 0.75 GUI pixels and at least 1, so it is the same all the way round | **My choice** |
 | Locking onto mobs | A cross, at the circle's centre by default, locks onto hostile mobs in the circle, and shots fly to them | Owner |
@@ -147,7 +148,7 @@ Vanilla's crosshair is drawn with a blend that turns each colour into its opposi
 - **Crosshair client game test** (`GhastFlightCrosshairClientGameTest`) draws each frame twice, with and without the HUD, and compares the pixels.
   - Every pixel of the lines is the opposite of what is behind it, to within 2 of 255, and nothing beside them changes, so there is no edge. Where lines are at least 2 pixels thick, their middle is inverted all the way along, also where they cross. At every thickness, paint poured into the circle wouldn't leak out. With the HUD hidden nothing is drawn.
   - It passed exactly on its own and with Sodium and ImmediatelyFast. With Iris and Complementary it allows differences of 40 of 255 and looks for an edge only within 12 pixels of the lines, because the shaders' smoothing changes the picture between two frames. On grey walls it then proves little.
-  - It covers sky, clouds, night, six kinds of wall and dark deepslate, three circle sizes, three window sizes at each GUI scale from 1 to 3 that fits, and third person. A cross that a locked aim moves onto the circle is only covered by JUnit.
+  - It covers sky, clouds, night, six kinds of wall and dark deepslate, three circle sizes, three window sizes at each GUI scale from 1 to 3 that fits, and third person. It turns the line on for that, and then checks that without the option nothing is drawn where the line would be. A cross that a locked aim moves onto the circle is only covered by JUnit.
 - **Ropes client game test** (`GhastRopesClientGameTest`) hangs a boat from the ghast. The drawn ropes ended within 0.01 blocks of its corners while hovering, rolling, on its side, upside down and levelling out. The ropes held at thrust, boost and rocket speed, with the boat at most 7 blocks from the ghast on the server. They snap at 12.
 
 **How visible the crosshair is,** as the mean difference in brightness between the lines and what is behind them. 0% is invisible, 100% is black on white:

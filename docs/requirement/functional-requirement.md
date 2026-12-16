@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-16 17:32:28 UTC
+**Last modified** 2026-12-16 17:43:38 UTC
 
 # Functional requirements
 
@@ -120,8 +120,8 @@ and the observable result that confirms it works. Link any associated
   - With none of those held, the ghast keeps its heading, body and head, however the pilot looks. Ascending and descending don't turn it.
   - This holds in every view, and everyone sees the same heading.
 - **Fly mode** flies the ghast like a spaceship.
-  - The mouse drags a cursor away from the screen's centre, and the ghast keeps turning toward it. The cursor is a circle joined to the centre by a thin line, in place of the crosshair.
-  - The circles, the line and the small cross invert the colours behind them, as vanilla's crosshair does, with no outline. Each pixel is inverted once, so they have no gaps or dots where they meet or cross, at any circle size, GUI scale and window size. They hide with the HUD.
+  - The mouse drags a cursor away from the screen's centre, and the ghast keeps turning toward it. The cursor is a circle, in place of the crosshair. An [option](#fr-11--client-options), off by default, joins it to the centre by a thin line.
+  - The circles, the small cross and the line, if it is on, invert the colours behind them, as vanilla's crosshair does, with no outline. Each pixel is inverted once, so they have no gaps or dots where they meet or cross, at any circle size, GUI scale and window size. They hide with the HUD.
   - The cursor follows the mouse with some damping: smoothly for small corrections, quickly for large movements, and never past where it was dragged. It feels the same at any frame rate.
   - With no keys held the ghast flies slowly forward. The forward and back keys fly it forward and backward.
   - The left and right keys roll it. It can turn all the way round in every axis.
@@ -167,6 +167,7 @@ and the observable result that confirms it works. Link any associated
 | `pilotThirdPerson` | `true` | Whether taking the pilot's seat switches to third person, until the pilot leaves it ([FR-13](#fr-13--pilots-third-person-view)) |
 | `pilotCamera` | `true` | Whether the pilot's third-person camera keeps the ghast and its build in view, clear of the crosshair while hovering and centred in fly mode. With `false`, the mod leaves the camera to vanilla and other mods, and scrolling doesn't zoom. |
 | `cameraMotion` | `true` | Whether that camera trails the ghast, so the ghast moves and turns on screen ([FR-13](#fr-13--pilots-third-person-view)). With `false`, it is fixed to the ghast in fly mode. Zooming still works. |
+| `cursorLine` | `false` | Whether a thin line joins fly mode's circle to the middle of the screen ([FR-10](#fr-10--hover-and-fly-modes)), in every view. The circles and the cross always show. |
 
 - The file is read when the game starts, and each time the player takes the pilot's seat or enters fly mode, so a change needs no restart.
 - If the file or an option is missing, it is added with its default, and anything else in the file stays.

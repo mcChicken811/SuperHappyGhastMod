@@ -28,7 +28,9 @@ public final class ClientConfig {
     private static final Option PILOT_THIRD_PERSON = new Option("pilotThirdPerson", true);
     private static final Option PILOT_CAMERA = new Option("pilotCamera", true);
     private static final Option CAMERA_MOTION = new Option("cameraMotion", true);
-    private static final List<Option> OPTIONS = List.of(AUTO_AIM, PILOT_THIRD_PERSON, PILOT_CAMERA, CAMERA_MOTION);
+    private static final Option CURSOR_LINE = new Option("cursorLine", false);
+    private static final List<Option> OPTIONS = List.of(AUTO_AIM, PILOT_THIRD_PERSON, PILOT_CAMERA, CAMERA_MOTION,
+            CURSOR_LINE);
 
     private ClientConfig() {}
 
@@ -66,6 +68,15 @@ public final class ClientConfig {
      */
     public static boolean cameraMotion() {
         return CAMERA_MOTION.value;
+    }
+
+    /**
+     * Returns whether a line joins fly mode's circle to the middle of the screen.
+     *
+     * @return true if the player turned it on
+     */
+    public static boolean cursorLine() {
+        return CURSOR_LINE.value;
     }
 
     /**

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 17:32:28 UTC
+**Last modified** 2026-12-16 17:45:29 UTC
 
 # Development journal
 
@@ -8,6 +8,14 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 17:45:29 UTC — An option for the line to fly mode's circle
+
+- **Note: the full in-game test suites were not run for this change.** The owner asked for the unit tests and the relevant in-game tests only. Neither the other client game tests nor the server game tests were run.
+- **Request.** The owner asked for a config option that enables the line from the circle to the middle of the screen in fly mode, off by default. Updated [FR-10](requirement/functional-requirement.md#fr-10--hover-and-fly-modes), [FR-11](requirement/functional-requirement.md#fr-11--client-options), the [design report](research/ghast-flight-modes-design-2026-12-15.md), the introduction, the architecture, the setup guide and the README.
+- **Change.** `cursorLine` in `config/superhappyghast.json`, `false` by default. Until now the line always showed, so it disappears for everyone who doesn't turn it on. The option applies in every view, the next time the pilot enters fly mode.
+- **Checks.** All unit tests passed, and Javadoc built. Two client game tests passed: `GhastFlightCrosshairClientGameTest`, which compares the crosshair's pixels with the line on and then checks that nothing is drawn there by default, and `GhastFlightLockClientGameTest`, which covers the options file.
+- **For tests.** Tests that expect the line must turn the option on before entering fly mode.
 
 ## 2026-12-16 17:32:28 UTC — Fly mode looks at the middle of the ghast and its build
 

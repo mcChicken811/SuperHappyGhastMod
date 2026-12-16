@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Draws the flight cursor in place of the crosshair: a circle the mouse drags, joined to the screen's centre by a thin
- * line. A second circle around it shows that a shot has something to hit. The small cross marks where the shot goes:
+ * line if the player turned that on in {@link ClientConfig}. A second circle around it shows that a shot has something to hit. The small cross marks where the shot goes:
  * the circle's centre, or where a locked aim points, which sways at first. It shows in every camera view, because it is
  * how the pilot steers and aims. All of it inverts the colours behind it, as vanilla's crosshair does.
  */
@@ -62,7 +62,7 @@ final class FlightCrosshair implements HudElement {
             pixels.ring(x, y, radius + TARGET_GAP * scale);
         }
         double distance = Math.hypot(x - centreX, y - centreY);
-        if (distance > radius) {
+        if (distance > radius && ClientConfig.cursorLine()) {
             // Up to the circle's inner edge, so they always touch.
             double share = 1.0 - (radius - thickness / 2.0) / distance;
             pixels.line(centreX, centreY, centreX + (x - centreX) * share, centreY + (y - centreY) * share);

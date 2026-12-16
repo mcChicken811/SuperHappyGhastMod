@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-16 17:32:28 UTC
+**Last modified** 2026-12-16 17:43:38 UTC
 
 # Codebase setup
 
@@ -310,8 +310,8 @@ The [hover client test](../src/gametest/java/io/github/mcchicken811/superhappygh
 
 ## Verify hover and fly modes
 
-1. Pilot a harnessed Happy Ghast high above the ground and press **X**. The crosshair becomes a circle, the charge bar becomes the stamina bar, and the ghast drifts forward. The circle, its line and the cross are dark against the sky and light against dark blocks, with no outline, gaps or dots.
-2. Drag the mouse. The circle follows with slight damping, with a thin line back to the centre, and the ghast keeps turning toward it. Small corrections should feel smooth, and quick flicks should arrive without a noticeable delay. Fly a full loop.
+1. Pilot a harnessed Happy Ghast high above the ground and press **X**. The crosshair becomes a circle, the charge bar becomes the stamina bar, and the ghast drifts forward. The circle and the cross are dark against the sky and light against dark blocks, with no outline, gaps or dots.
+2. Drag the mouse. The circle follows with slight damping, and the ghast keeps turning toward it. Set `cursorLine` to `true` in `run/config/superhappyghast.json` and press **X** twice: a thin line now joins the circle to the centre. Small corrections should feel smooth, and quick flicks should arrive without a noticeable delay. Fly a full loop.
 3. Use **W** and **S** for speed, and **A** and **D** to roll. Hold **Space** and **Left Ctrl**: the ghast moves up and down a little faster than in hover mode, at the same speed even while boosting. Roll upside down, and **Left Ctrl** climbs. The stamina bar stays full.
 4. Hold **Left Shift**. The ghast speeds up and the stamina drains. When it runs out the ghast slows down but stays in fly mode. Let go, wait for a little to refill, and boost again.
 5. Charge and release **V** while boosting. The charge bar shows, and the shot flies ahead of you. Drag the circle over a block away from the screen's centre and fire, in first person and from behind (F5): the shot hits that block. With only sky under the circle, it goes straight ahead. A second ring shows whenever there is something to hit. Scroll to resize the circle, holding **Left Alt** in third person from behind. Get a zombie inside it: the cross stays in the centre. Set `autoAim` to `true` in `run/config/superhappyghast.json` and press **X** twice: now the cross jumps to it, wobbles, and steadies over 2 seconds. If the zombie walks, the cross runs ahead of it. Look away and back, and the wobble starts over. A cow is never locked. Hold **B** with shields mounted: they rise, and block arrows from the sides they are on even when you are rolled over.

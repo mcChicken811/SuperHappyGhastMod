@@ -3,6 +3,7 @@ package io.github.mcchicken811.superhappyghast;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+import io.github.mcchicken811.superhappyghast.client.ClientConfig;
 import io.github.mcchicken811.superhappyghast.client.FlightAim;
 import io.github.mcchicken811.superhappyghast.client.FlightControls;
 import io.github.mcchicken811.superhappyghast.flight.CrosshairPixels;
@@ -39,6 +40,8 @@ public class GhastFlightCrosshairClientGameTest implements FabricClientGameTest 
     @Override
     public void runTest(ClientGameTestContext context) {
         try (var ownView = ClientOptions.ownView(); var world = context.worldBuilder().create()) {
+            // With the line, which is off by default.
+            ClientOptions.write("{\"pilotThirdPerson\": false, \"cursorLine\": true}");
             var connection = world.getConnection();
             connection.waitForChunksDownload();
             var server = world.getServer();
@@ -124,6 +127,22 @@ public class GhastFlightCrosshairClientGameTest implements FabricClientGameTest 
             context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
             context.waitTicks(3);
             compare(context, "third_person", true);
+
+            check(context.computeOnClient(client -> ClientConfig.cursorLine()), "The option should have turned the line on");
+
+            // Without the option there is no line. A change applies the next time fly mode starts.
+            ClientOptions.write("{\"pilotThirdPerson\": false}");
+            context.runOnClient(client -> client.gui.setScreen(null));
+            input.pressKey(InputConstants.KEY_X);
+            context.waitTicks(40);
+            input.pressKey(InputConstants.KEY_X);
+            context.waitTicks(10);
+            input.pressKey(options -> options.keyChat);
+            context.waitFor(client -> client.gui.screen() != null);
+            check(context.computeOnClient(client -> !ClientConfig.cursorLine()), "The line should be off by default");
+            place(context, -0.9, 0.2);
+            context.waitTicks(20);
+            compare(context, "third_person_without_line", true);
         } finally {
             context.restoreDefaultGameOptions();
         }
@@ -282,7 +301,7 @@ public class GhastFlightCrosshairClientGameTest implements FabricClientGameTest 
     }
 
     /** Where the lines should be, worked out apart from the code that draws them. In the window's pixels. */
-    private record Crosshair(double centreX, double centreY, double x, double y, double[] radii, int scale,
+    private record Crosshair(double centreX, double centreY, double x, double y, double[] radii, boolean line, int scale,
             int thickness) {
         static Crosshair of(Minecraft client, boolean target) {
             int width = client.getWindow().getWidth();
@@ -294,7 +313,8 @@ public class GhastFlightCrosshairClientGameTest implements FabricClientGameTest 
             double radius = FlightControls.circle().radius() * height;
             return new Crosshair(width / 2.0, height / 2.0, grid.snap(width / 2.0 + cursor().x() * reach),
                     grid.snap(height / 2.0 + cursor().y() * reach),
-                    target ? new double[] {radius, radius + 3.0 * scale} : new double[] {radius}, scale, thickness);
+                    target ? new double[] {radius, radius + 3.0 * scale} : new double[] {radius},
+                    ClientConfig.cursorLine(), scale, thickness);
         }
 
         /** Distance from a point to the edge of the nearest line, negative inside it. */
@@ -308,7 +328,7 @@ public class GhastFlightCrosshairClientGameTest implements FabricClientGameTest 
             double along = length == 0.0 ? 0.0
                     : ((atX - centreX) * (x - centreX) + (atY - centreY) * (y - centreY)) / length;
             along = Math.clamp(along, 0.0, Math.max(0.0, length - radii[0]));
-            if (length > radii[0]) {
+            if (line && length > radii[0]) {
                 nearest = Math.min(nearest, Math.hypot(atX - centreX - along * (x - centreX) / length,
                         atY - centreY - along * (y - centreY) / length));
             }
@@ -328,7 +348,7 @@ public class GhastFlightCrosshairClientGameTest implements FabricClientGameTest 
                 }
             }
             double length = Math.hypot(x - centreX, y - centreY);
-            for (double along = 1.0; along < length - radii[0]; along += 0.25) {
+            for (double along = 1.0; line && along < length - radii[0]; along += 0.25) {
                 checkAt(name + ", line", lines, centreX + along * (x - centreX) / length,
                         centreY + along * (y - centreY) / length);
             }

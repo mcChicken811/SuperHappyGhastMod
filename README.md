@@ -37,7 +37,8 @@ The mod keeps your own options in `config/superhappyghast.json` in your game fol
   "autoAim": false,
   "pilotThirdPerson": true,
   "pilotCamera": true,
-  "cameraMotion": true
+  "cameraMotion": true,
+  "cursorLine": false
 }
 ```
 
@@ -45,6 +46,7 @@ The mod keeps your own options in `config/superhappyghast.json` in your game fol
 - **`pilotThirdPerson`**: switches to third person when you take the pilot's seat, and back to your own view when you leave it. Set it to `false` to keep your view.
 - **`pilotCamera`**: keeps your whole ghast and what you built on it in view, in the pilot's third-person view: beside a free crosshair in hover mode, and in the middle of the screen in fly mode. Set it to `false` if another camera mod should decide. Scrolling then no longer zooms.
 - **`cameraMotion`**: lets that camera follow your ghast a moment late. Set it to `false` to fix the ghast in place on screen in fly mode. Changes to these three apply the next time you take the pilot's seat.
+- **`cursorLine`**: set to `true` to draw a thin line from the middle of the screen to the circle in fly mode. A change applies the next time you press **X** to enter fly mode.
 
 ## More about your ghast
 

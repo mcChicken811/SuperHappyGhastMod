@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-16 17:32:28 UTC
+**Last modified** 2026-12-16 17:45:29 UTC
 
 # Fabric startup and fireballs
 
@@ -154,7 +154,7 @@ The `flight` package and its [design report](../research/ghast-flight-modes-desi
 - Each side keeps a `FlightAttitude` per ghast, advanced at the end of its tick. It is a quaternion from the body frame to the world in fly mode and while levelling out, and inactive otherwise. `GhastFrame`, the seats, `client.FlightTilt` and `client.FlightCamera` all read it.
 - The pilot's client flies the ghast. `client.FlightControls` steps `FlightModel` from `HappyGhast.tickRidden` and moves it in `travel`. Vanilla's vehicle packet carries the position, and `FlyPayload` carries the attitude and boost each tick.
 - Shots aim through the cursor. `client.FlightAim` works out its direction from the field of view and camera, and `ShootFireballPayload` carries it. The server casts the ray, and falls back to the ghast's face.
-- With auto-aim on in `client.ClientConfig`, `FlightAim` also locks onto a hostile mob inside the `AimCircle`. The option is the player's own and never reaches the server. `ShotFlight` works out where to aim ahead of it and `AimSway` unsteadies the aim. The shot carries the mob's ID and the aim's offset from it, and the server checks the mob before using them. `client.FlightCrosshair` draws the circle, the second ring when there is a target, and the cross where the shot goes.
+- With auto-aim on in `client.ClientConfig`, `FlightAim` also locks onto a hostile mob inside the `AimCircle`. The option is the player's own and never reaches the server. `ShotFlight` works out where to aim ahead of it and `AimSway` unsteadies the aim. The shot carries the mob's ID and the aim's offset from it, and the server checks the mob before using them. `client.FlightCrosshair` draws the circle, the second ring when there is a target, and the cross where the shot goes, plus the line to the middle of the screen if `ClientConfig.cursorLine` is on.
 - The crosshair's shapes invert what is behind them, and inverting a pixel twice undoes it. So `flight.CrosshairPixels`, plain Java, joins them into rows of pixels without overlaps, and `client.InvertedPixels` draws those as one HUD element with vanilla's invert pipeline. Add new shapes to `CrosshairPixels` rather than drawing them separately.
 - `GhastFlight` checks the pilot, drains the saved `STAMINA` attachment during a boost and syncs the `ATTITUDE` attachment. Removing `ATTITUDE` ends fly mode, and each side then levels out on its own.
 - The boost and fly mode descend keys use the `FLYING` key context, separate from the riding keys, so they can share keys with them.
