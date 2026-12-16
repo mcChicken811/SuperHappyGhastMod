@@ -246,7 +246,7 @@ public class GhastCameraClientGameTest implements FabricClientGameTest {
         context.waitTicks(20);
         input.pressKey(InputConstants.KEY_X);
         context.waitTicks(20);
-        expectUsualPlace(context, "in level flight");
+        expectCentred(context, "in level flight");
         context.takeScreenshot(TestScreenshotOptions.of("pilot_fly_level"));
         // Roll and turn. The camera trails a little, and goes back to its place in the tilted view.
         input.holdKeyFor(options -> options.keyRight, 12);
@@ -256,7 +256,7 @@ public class GhastCameraClientGameTest implements FabricClientGameTest {
         context.takeScreenshot(TestScreenshotOptions.of("pilot_fly_rolled"));
         input.moveCursor(-200, 120);
         context.waitTicks(30);
-        expectUsualPlace(context, "after a rolled turn");
+        expectCentred(context, "after a rolled turn");
         input.pressKey(InputConstants.KEY_X);
         context.waitTicks(60);
         expectUsualPlace(context, "hovering again");
@@ -327,6 +327,23 @@ public class GhastCameraClientGameTest implements FabricClientGameTest {
         SuperHappyGhast.LOGGER.info("Camera test: the camera is at {} {}", place, when);
         check(Math.abs(place.x) < 0.3 && place.y > 1.0 && place.y < 6.0 && place.z > 15.0 && place.z < 24.0,
                 "The camera should be behind and above " + when + ", not at " + place);
+    }
+
+    // In fly mode, straight behind the middle of a ghast without a build, about as far away as while hovering.
+    private static void expectCentred(ClientGameTestContext context, String when) {
+        Vector3d middle = context.computeOnClient(client -> {
+            HappyGhast ghast = ShootFireballPayload.frontSeatMount(player(client));
+            if (ghast == null) {
+                throw new AssertionError("Nobody pilots the ghast");
+            }
+            Camera camera = client.gameRenderer.mainCamera();
+            Vec3 offset = ghast.getPosition(client.getDeltaTracker().getGameTimeDeltaPartialTick(true))
+                    .add(0.0, ghast.getBbHeight() / 2.0, 0.0).subtract(camera.position());
+            return new Quaterniond(camera.rotation()).transformInverse(new Vector3d(offset.x, offset.y, offset.z));
+        });
+        SuperHappyGhast.LOGGER.info("Camera test: the camera sees the ghast's middle at {} {}", middle, when);
+        check(Math.hypot(middle.x, middle.y) < 0.3 && middle.z < -14.0 && middle.z > -24.0,
+                "The ghast should be in the middle " + when + ", not at " + middle);
     }
 
     /** Where the camera is from the pilot's eyes, as right, up and back in its own view. */

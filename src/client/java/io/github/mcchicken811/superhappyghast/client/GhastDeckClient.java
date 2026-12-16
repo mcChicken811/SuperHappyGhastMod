@@ -201,7 +201,8 @@ public final class GhastDeckClient {
     /**
      * Returns a hit on the nearest block on a ghast along the crosshair, or with a block in hand on a ghast's top face,
      * if it is nearer than what the crosshair hit. In the pilot's third-person view, their own ghast is searched along
-     * the camera's line of sight instead of from their eyes, as far as their hands reach.
+     * the camera's line of sight instead of from their eyes, as far as their hands reach. In fly mode that view has the
+     * ghast behind the cross, so clicks go past it to the world, as shots do.
      *
      * @param player this client's player
      * @param camera the camera entity
@@ -215,7 +216,7 @@ public final class GhastDeckClient {
         Vec3 from = camera.getEyePosition(partialTick);
         PilotPick.Sight sight = PilotPick.sight();
         HappyGhast own = sight != null && player.getVehicle() instanceof HappyGhast mount ? mount : null;
-        if (sight != null && own != null) {
+        if (sight != null && own != null && !FlightControls.inFlyMode()) {
             BlockHitResult hit = clipOwn(player, own, sight, from, range, partialTick);
             if (hit != null) {
                 behindTopFace = isTopFace(player.level(), hit) ? current : null;

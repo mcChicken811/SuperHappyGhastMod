@@ -21,9 +21,10 @@ public final class CameraZoom {
      *
      * @param amount notches or parts of them, positive to zoom in
      * @param usual the usual distance in blocks, so scrolling stops where the camera does
+     * @param closest the nearest the camera can come, in blocks, for the same reason
      */
-    public void scroll(double amount, double usual) {
-        factor = Math.clamp(factor * Math.exp(-STEP * amount), NEAREST,
+    public void scroll(double amount, double usual, double closest) {
+        factor = Math.clamp(factor * Math.exp(-STEP * amount), Math.clamp(closest / usual, NEAREST, 1.0),
                 Math.max(1.0, Math.min(FARTHEST, PilotFraming.FARTHEST / usual)));
     }
 

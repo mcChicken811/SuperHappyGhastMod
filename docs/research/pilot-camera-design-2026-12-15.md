@@ -1,14 +1,14 @@
 **Created** 2026-12-15 17:14:14 UTC
 
-**Last modified** 2026-12-16 16:00:39 UTC
+**Last modified** 2026-12-16 17:32:28 UTC
 
 # The pilot's third-person camera
 
-> **Update:** this camera now [trails the ghast and zooms by scrolling](flight-camera-dynamics-design-2026-12-16.md). The place described here is where it comes to rest, at the usual zoom. Aiming now uses the camera that drew the last frame.
+> **Update:** this camera now [trails the ghast and zooms by scrolling](flight-camera-dynamics-design-2026-12-16.md). The place described here is where it comes to rest, at the usual zoom. Aiming now uses the camera that drew the last frame. Since 2026-12-16, keeping the middle of the screen free applies only to hover mode. Fly mode [centres the ghast and its build](#centred-in-fly-mode).
 
 ## Abstract
 
-**Taking the pilot's seat switches to third person, and leaving it restores the view the player had.** The camera stands where the whole ghast and everything built on it are on screen, above the hotbar, while the middle of the screen stays free for aiming. It follows the build, the field of view and the window's shape. A bare ghast puts it about 20 blocks behind the pilot's eyes and 2.4 above, where vanilla uses 8 and 0.
+**Taking the pilot's seat switches to third person, and leaving it restores the view the player had.** The camera stands where the whole ghast and everything built on it are on screen, above the hotbar. In hover mode the middle of the screen stays free for aiming. In fly mode the middle of the ghast and its build is there instead, and the camera moves smoothly between the two. It follows the build, the field of view and the window's shape. A bare ghast puts it about 20 blocks behind the pilot's eyes and 2.4 above, where vanilla uses 8 and 0.
 
 Vanilla has no crosshair in third person, and aims along the pilot's look, which runs beside the camera's line of sight. The mod shows vanilla's crosshair in this view, and makes shots, clicks, attacks, arrows and thrown items go to what it covers. A test shot passes within 0.02 blocks of the point under the crosshair. Without the correction it would miss by 2.4.
 
@@ -31,6 +31,11 @@ Two options turn off the switch and the camera separately, for players with othe
 | Looking round | A hovering pilot who turns away from the ghast's heading without a movement key sees the crosshair pass over the ghast, so they can build | **My choice** |
 | Crosshair while hovering | Vanilla's own, with its attack indicator, only while this camera is on | **My choice** |
 | Passengers | Nothing changes for them | **My choice** |
+| Fly mode | The camera points at the geometric centre of the ghast and its build. Hover mode stays as it was, with a smooth transition between them. | Owner, 2026-12-16 |
+| The centre | The middle of the box around the ghast's body and all its blocks, without the pilot | **My choice** |
+| How it points there | The camera moves behind the centre. It doesn't turn toward it. | **My choice** |
+| Distance in fly mode | As for a bare ghast in hover mode, and further only if a build needs it | **My choice** |
+| Clicks in fly mode | They go past the pilot's own ghast and build, as shots do | **My choice** |
 
 ## How it works
 
@@ -71,6 +76,34 @@ Each of these limits moves in proportion to the distance. So only a few extremes
 
 **Looking round.** The rules above keep the ghast away from the crosshair, so the pilot couldn't click on it. If a hovering pilot looks more than 30 to 50 degrees away from the ghast's heading, without moving, the crosshair passes just above their head instead. They can then place, mine and use blocks on the ghast behind them for as long as they like, because it [holds its heading](rider-controls-design-2026-12-15.md#hover-steering). The camera stands as near as for a bare ghast, so that squares stay easy to aim at under a tall build. Moving off or stopping eases between the two places: under a 20-block tower the camera moves at most 0.9 blocks in a tick, and gathers speed by at most 0.4.
 
+### Centred in fly mode
+
+In fly mode the camera stands straight behind the middle of the ghast and its build, so that middle is where the cross rests.
+
+**Moved, not turned.** The view still runs along the ghast's face. The cursor's resting place therefore still means "straight ahead", and steering and aiming work as before. Turning the camera down toward the ghast from its earlier place would have put the flight direction above the middle of the screen.
+
+**The middle** is that of one box around the body and every block, in the ghast's frame. It is the point from which a build needs the least distance, and it changes only when the build does. An average of all the blocks would leave more empty screen beside a tower. The tentacles hang below the box and don't count.
+
+**Distance.** `PilotFraming.distanceAround` fits everything around that point, above the hotbar. The least distance is the one a bare ghast has in hover mode, so the ghast keeps its size when the mode changes.
+
+| Build, at 70° and 16:9 | Camera from the pilot's eyes in fly mode |
+| --- | --- |
+| None | 3.0 down, 20 back |
+| House, 4 high, 50 blocks | 1.0 down, 20 back |
+| Plank, 20 to the left | 9.5 left, 2.5 down, 20 back |
+| Plank, 15 ahead | 2.5 down, 20 back |
+| Plank, 15 behind | 2.5 down, 22 back |
+| Tower, 20 high | 7.0 up, 30 back |
+| Chain, 15 down | 0.5 left, 8.0 down, 20 back |
+
+These were measured in slow forward flight, where the camera trails about half a block.
+
+**Between the modes.** `PilotCamera` works out both places every frame and goes from one to the other by a share that is eased itself. So the camera gathers speed rather than starting at full speed, as it does for looking round.
+
+**Trailing.** The camera [swings round the ghast](flight-camera-dynamics-design-2026-12-16.md#trailing) a little when it turns. In fly mode it now swings round the middle instead of the pilot's eyes. Otherwise a tower would slide across the screen in every roll.
+
+**Clicks.** The line of sight now starts inside the pilot's own ghast, and runs through its build. In fly mode `GhastDeckClient.pick` leaves that ghast out. Otherwise a click meant for something ahead would mine the build. `FlightAim.covered` also leaves out everything on the pilot's own mount, because vanilla counts any entity whose box the line starts in.
+
 ### Aiming
 
 `FlightAim.line` is the line of sight from the real camera, through the crosshair or the flight cross. `FlightAim.covered` follows it from level with the pilot's eyes, so nothing between the camera and the ghast counts. It looks only at the world and other entities, so the pilot's own build never catches a shot.
@@ -83,7 +116,7 @@ Each of these limits moves in proportion to the distance. So only a few extremes
 ## Options considered
 
 - **Raising vanilla's `camera_distance` attribute.** It only changes the distance and is the server's to set.
-- **Turning the camera** toward the build instead of moving it. The crosshair would no longer match the direction of flight.
+- **Turning the camera** toward the build instead of moving it. The crosshair would no longer match the direction of flight. That still holds for [fly mode's centred view](#centred-in-fly-mode).
 - **Aiming along the pilot's look** and drawing the crosshair where that meets the world. It would move around the screen, behind the pilot, and change with distance.
 - **One box around the whole build.** Simpler, but a tower at the back and a plank ahead would count as a solid block, and the camera would go much too far.
 - **Letting the build fade or disappear** near the crosshair. It would hide what the owner wants to see.
@@ -104,13 +137,20 @@ Each of these limits moves in proportion to the distance. So only a few extremes
   - towers of 50 blocks at 70°, which fits, and at 30°, which doesn't;
   - a shot past a tower, and easing while building, moving off and stopping;
   - from the pilot's seat in survival: three blocks placed where they were outlined, one mined by hand for almost four seconds, and a chest opened.
+- **For fly mode's centred view:**
+  - `PilotFramingTest`, `ChaseMotionTest` and `CameraZoomTest`: everything on screen around the middle, rolling on the spot with a tower, and zooming no closer than the build;
+  - the client test projects the middle of all seven builds, level and rolled. It also switches modes with three of them: the camera goes straight to its place, by at most 9% of the way in a tick (0.5 blocks for a bare ghast, 0.9 for a house, 0.65 for a tower);
+  - with the cross on the ghast or a house, a click takes nothing off, and a block just ahead is reached.
 - **Screenshots** of every build, hovering and flying, looked at by eye.
-- **Other mods:** both camera tests and the deck test passed with Sodium, Iris and Complementary shaders at once, and the pictures show the same framing.
+- **Other mods:** both camera tests and the deck test passed with Sodium, Iris and Complementary shaders at once, and the pictures show the same framing. Fly mode's centred view hasn't been tested with them.
 
 **Found this way:** at 50° a house filled the screen from beside, because the limits for "too far" were fixed numbers. They now depend on the distance for a bare ghast.
 
 ## Limits
 
+- **In fly mode the ghast hides what is straight ahead,** more so with a large build or from close up. That comes with centring it. Zooming out, moving the cursor off it or first person help. Over a grey or white harness the inverted cross is also [hard to see](ghast-flight-modes-design-2026-12-15.md#limits).
+- In fly mode the pilot can't click blocks on their own ghast in this view.
+- Flying low, the camera is nearer the ground than before, so terrain behind the ghast stops it sooner.
 - **Blocks straight ahead of the pilot,** such as a plank out of the front, can't be clicked in this view, because the camera keeps them clear of the crosshair. First person can.
 - **From 20 blocks away** a square of the ghast is small on screen. First person is better for fine work.
 - While looking round, parts of a large build can leave the screen or stand between the camera and the pilot. What the crosshair covers counts, and if that is out of reach, the click goes on to the world.

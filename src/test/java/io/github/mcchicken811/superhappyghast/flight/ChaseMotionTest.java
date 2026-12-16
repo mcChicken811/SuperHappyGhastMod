@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ChaseMotionTest {
     // For a bare ghast at 70 degrees.
     private static final PilotView PLACE = new PilotView(0.0, 2.4, 20.0);
+    private static final Vector3d EYES = new Vector3d();
     private static final double HALF_HEIGHT = Math.tan(Math.toRadians(35.0));
 
     /** A ghast flown by its controls, with the camera behind it. */
@@ -45,7 +46,7 @@ class ChaseMotionTest {
         }
 
         PilotView place() {
-            return motion.place(PLACE, followed(), 1.0);
+            return motion.place(PLACE, EYES, followed(), 1.0);
         }
 
         /** Where the pilot's eyes are on screen, right and up of the centre, in halves of the screen's height. */
@@ -115,6 +116,20 @@ class ChaseMotionTest {
     }
 
     @Test
+    void aRollingGhastStaysInTheMiddleWithItsBuild() {
+        // Below the eyes for a bare ghast, and high above them for one with a tower.
+        for (Vector3d middle : new Vector3d[] {new Vector3d(0.0, -3.2, 1.5), new Vector3d(1.0, 8.0, 1.5)}) {
+            Flight flight = new Flight(new Quaterniond());
+            flight.fly(40, 0.0, 0.0, 1, 0, false);
+            PilotView place = flight.motion.place(new PilotView(middle.x, middle.y, 25.0), middle, flight.followed(), 1.0);
+            Vector3d seen = flight.motion.turn(1.0).transformInverse(new Vector3d(middle))
+                    .sub(place.right(), place.up(), place.back());
+            assertEquals(0.0, seen.x, 0.05);
+            assertEquals(0.0, seen.y, 0.05);
+        }
+    }
+
+    @Test
     void aBoostPullsTheCameraBackAndBrakingBringsItCloser() {
         Flight flight = new Flight(new Quaterniond());
         flight.fly(60, 0.0, 0.0, 0, 1, true);
@@ -125,7 +140,7 @@ class ChaseMotionTest {
         // Near the ghast it moves less.
         Flight near = new Flight(new Quaterniond());
         near.fly(60, 0.0, 0.0, 0, 1, true);
-        PilotView close = near.motion.place(new PilotView(0.0, 1.0, 7.0), near.followed(), 1.0);
+        PilotView close = near.motion.place(new PilotView(0.0, 1.0, 7.0), EYES, near.followed(), 1.0);
         assertTrue(close.back() < 9.0, "Up close, a boost took it to " + close.back());
     }
 
@@ -163,8 +178,8 @@ class ChaseMotionTest {
     void aTeleportDoesntMoveTheCameraOnScreen() {
         ChaseMotion motion = new ChaseMotion();
         motion.tick(new Vector3d(), new Vector3d(300.0, 0.0, 0.0));
-        assertEquals(PLACE.back(), motion.place(PLACE, new Quaterniond(), 1.0).back(), 1.0E-9);
-        assertEquals(0.0, motion.place(PLACE, new Quaterniond(), 1.0).right(), 1.0E-9);
+        assertEquals(PLACE.back(), motion.place(PLACE, EYES, new Quaterniond(), 1.0).back(), 1.0E-9);
+        assertEquals(0.0, motion.place(PLACE, EYES, new Quaterniond(), 1.0).right(), 1.0E-9);
     }
 
     @Test

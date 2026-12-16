@@ -1,8 +1,10 @@
 **Created** 2026-12-16 06:28:31 UTC
 
-**Last modified** 2026-12-16 16:00:39 UTC
+**Last modified** 2026-12-16 17:32:28 UTC
 
 # A pilot's camera that moves with the ghast, and zooming
+
+> **Update:** in fly mode the camera now [rests behind the middle of the ghast and its build](pilot-camera-design-2026-12-15.md#centred-in-fly-mode) instead of above or beside them. It trails as described here, but swings round that middle instead of the pilot's eyes, and zooming keeps it in the middle of the screen. The measurements below are from before.
 
 ## Abstract
 

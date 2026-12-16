@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-16 16:00:39 UTC
+**Last modified** 2026-12-16 17:32:28 UTC
 
 # Fabric startup and fireballs
 
@@ -166,11 +166,11 @@ The `flight` package and its [design report](../research/ghast-flight-modes-desi
 See the design reports on [where it stands](../research/pilot-camera-design-2026-12-15.md) and on [its motion and zoom](../research/flight-camera-dynamics-design-2026-12-16.md).
 
 - `client.PilotCamera` switches the view when this client's player takes or leaves the front seat, with `flight.PilotViewSwitch`, and says where the camera stands.
-- `flight.PilotFraming` works out where the camera stands from the corners of the ghast, its pilot and its blocks, the field of view and the window. It knows nothing of Minecraft, so JUnit covers it. `flight.CameraZoom` holds the zoom, which it applies.
+- `flight.PilotFraming` works out where the camera stands from the corners of the ghast, its pilot and its blocks, the field of view and the window. While hovering it keeps the middle of the screen free. In fly mode `centred` puts the middle of the ghast and its build there, and `PilotCamera` eases between the two. It knows nothing of Minecraft, so JUnit covers it. `flight.CameraZoom` holds the zoom, which it applies.
 - `flight.ChaseMotion` lets the camera trail the ghast, on top of that place. It moves on once a tick from the ghast's turn and movement, and `flight.CameraLag` gives the exact state for any moment within the tick. Don't add up frames instead: the result would depend on the frame rate.
 - In fly mode the camera doesn't look where the ghast faces. For the ghast, use `GhastFlight`. For the picture, use `gameRenderer.mainCamera()`. Never steer by the camera.
 - The camera isn't at the pilot's eyes. To find what the crosshair covers, use `FlightAim.line` and `covered`. They follow the line of sight from the camera as it drew the last frame, which is what the player saw.
-- `client.PilotPick` lends that direction to vanilla's search for what the crosshair hits and to using items. `GhastDeckClient.pick` searches the pilot's own ghast from the camera.
+- `client.PilotPick` lends that direction to vanilla's search for what the crosshair hits and to using items. `GhastDeckClient.pick` searches the pilot's own ghast from the camera while hovering. In fly mode it leaves that ghast out, because the cross is in front of it.
 
 ## Rocket boosts
 

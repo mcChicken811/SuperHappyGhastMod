@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 16:37:06 UTC
+**Last modified** 2026-12-16 17:32:28 UTC
 
 # Development journal
 
@@ -8,6 +8,18 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 17:32:28 UTC — Fly mode looks at the middle of the ghast and its build
+
+- **Request.** The owner asked that the pilot's third-person camera in fly mode point at the geometric centre of the ghast and its build, instead of above or beside them. Hover mode stays as it was, with a smooth transition between the two. Updated [FR-13](requirement/functional-requirement.md#fr-13--pilots-third-person-view) and the [design report](research/pilot-camera-design-2026-12-15.md#centred-in-fly-mode).
+- **Change.**
+  - In fly mode `PilotFraming.centred` puts the camera straight behind the middle of the box around the ghast and its blocks. `PilotCamera` eases between that place and hover mode's.
+  - The camera swings round that middle when it trails, so a tower doesn't slide across the screen in a roll. Zooming stops short of the build.
+- **My choices.** The camera moves behind the middle rather than turning toward it, so the view still points where the ghast flies. The middle is that of the box, without the pilot. Clicks in fly mode go past the pilot's own ghast and build, which the cross is now in front of. So blocks on it can't be clicked in that view.
+- **Bug avoided.** The line of sight now starts inside the pilot's own ghast, and vanilla's entity search counts any box it starts in. `FlightAim.covered` leaves out everything on the pilot's mount.
+- **Checks.** The full offline build passed with 101 server game tests, and every client game test passed. The two-player test was skipped, because it needs the EULA flag, and the deck's server test ran in single player. I looked at screenshots of the builds, the transition, the manoeuvres and the zoom.
+- **For tests.** `pressKey` and `takeScreenshot` let the game go on, so don't use them while measuring movement per tick. After long flights, the world's origin may not be loaded for a new ghast.
+- **Open.** The ghast now hides what is straight ahead, and the cross is hard to see on a grey harness. How it feels is for the owner to judge. Other mods and shaders weren't tested with this.
 
 ## 2026-12-16 16:37:06 UTC — Camera, crosshair, armour and two-player test merged
 

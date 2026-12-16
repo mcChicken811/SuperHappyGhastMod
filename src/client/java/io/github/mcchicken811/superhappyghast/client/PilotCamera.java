@@ -35,8 +35,8 @@ import java.util.List;
 
 /**
  * The pilot's third-person view. Taking the front seat switches to it and leaving the seat restores the player's own
- * view. The camera stands where the whole ghast and everything built on it are on screen, and clear of the crosshair, as
- * {@link PilotFraming} works out. The mouse wheel brings it nearer or further. {@link ChaseMotion} lets it trail the
+ * view. The camera stands where the whole ghast and everything built on it are on screen, as {@link PilotFraming} works
+ * out: clear of the crosshair while hovering, and with their middle in the middle of the screen in fly mode. The mouse wheel brings it nearer or further. {@link ChaseMotion} lets it trail the
  * ghast's movement, and its turns in fly mode. {@link ClientConfig} has options for each part.
  */
 public final class PilotCamera {
@@ -57,6 +57,10 @@ public final class PilotCamera {
     // bare ghast, however large the build, so that squares are easy to aim at.
     private static final double OVER_HEAD = 0.8;
 
+    // Where the parts to show are in their list: the ghast, its pilot, and then the blocks on it.
+    private static final int GHAST = 0;
+    private static final int BLOCKS = 2;
+
     private static final KeyMapping SCROLL_AS_USUAL = new KeyMapping("key.superhappyghast.scroll_as_usual",
             InputConstants.KEY_LALT, ModKeys.CATEGORY);
 
@@ -71,10 +75,17 @@ public final class PilotCamera {
     private static double lastFrame;
     // How far the camera is on its way to the place for looking round, from 0 to 1.
     private static double round;
+    // How far the camera is on its way to fly mode's place behind the middle of the ghast and its build, from 0 to 1.
+    private static double centred;
+    // That middle, from the pilot's eyes in the view's axes, as far as the camera is on its way there. The camera swings
+    // round it when it trails.
+    private static final Vector3d PIVOT = new Vector3d();
     // Keeps its setting between rides.
     private static final CameraZoom ZOOM = new CameraZoom();
     // The distance in blocks without zooming.
     private static double usualBack = PilotFraming.FARTHEST;
+    // The nearest that zooming can bring the camera, in blocks.
+    private static double closestBack;
     private static final ChaseMotion MOTION = new ChaseMotion();
 
     private PilotCamera() {}
@@ -149,7 +160,7 @@ public final class PilotCamera {
         if (!active(Minecraft.getInstance()) || SCROLL_AS_USUAL.isDown()) {
             return false;
         }
-        ZOOM.scroll(y != 0.0 ? y : -x, usualBack);
+        ZOOM.scroll(y != 0.0 ? y : -x, usualBack, closestBack);
         return true;
     }
 
@@ -213,7 +224,7 @@ public final class PilotCamera {
                 : justBoarded ? new PilotView(0.0, 0.0, vanillaBack) : goal;
         justBoarded = false;
         view = next;
-        return trails() ? MOTION.place(next, followed, partialTick) : next;
+        return trails() ? MOTION.place(next, PIVOT, followed, partialTick) : next;
     }
 
     private static PilotView goal(Minecraft client, HappyGhast ghast, Vec3 eyes, Quaterniondc rotation,
@@ -223,7 +234,6 @@ public final class PilotCamera {
         Vec3 localEyes = GhastFrame.toLocal(ghast, eyes, position, body);
         // The ghast and its pilot, then what is built on it.
         List<AABB> parts = body(ghast, localEyes);
-        int bare = parts.size();
         for (DeckBlock block : DeckBlocks.of(ghast).all()) {
             parts.add(new AABB(block.cell()).move(0.0, DeckGrid.TOP, 0.0));
         }
@@ -245,17 +255,38 @@ public final class PilotCamera {
                 toView.transform(corner);
                 now.add(corner.x, corner.y, corner.z);
             }
-            if (index == bare - 1) {
+            if (index == BLOCKS - 1) {
                 usual = Math.max(vanillaBack, ahead.distance(PilotFraming.Side.BELOW));
             }
         }
+        boolean flying = FlightControls.inFlyMode();
         side = ahead.choose(side, usual);
         PilotView fitting = now.view(side, Math.max(usual, ahead.distance(side)));
-        usualBack = fitting.back();
         PilotView clear = now.zoomed(side, fitting, ZOOM.factor());
         // Eased by itself too, so the camera gathers speed when the pilot presses or lets go of a movement key.
         round += (lookingRound(client, toView) - round) * share;
-        return clear.toward(new PilotView(0.0, OVER_HEAD, usual * ZOOM.factor()), round);
+        PilotView hovering = clear.toward(new PilotView(0.0, OVER_HEAD, usual * ZOOM.factor()), round);
+
+        Vector3d middle = middle(parts).sub(localEyes.x, localEyes.y, localEyes.z);
+        double around = Math.max(usual, ahead.distanceAround(-middle.x, middle.y));
+        toView.transform(middle);
+        PilotView behind = now.centred(middle.x, middle.y, Math.max(around, now.distanceAround(middle.x, middle.y)));
+        usualBack = flying ? behind.back() : fitting.back();
+        closestBack = flying ? now.closest() : 0.0;
+        // Eased by itself for the same reason, when the mode changes.
+        centred += ((flying ? 1.0 : 0.0) - centred) * share;
+        middle.mul(centred, PIVOT);
+        return hovering.toward(now.centred(middle.x, middle.y, behind.back() * ZOOM.factor()), centred);
+    }
+
+    // The middle of the box around the ghast and its build. The pilot doesn't count.
+    private static Vector3d middle(List<AABB> parts) {
+        AABB all = parts.get(GHAST);
+        for (AABB block : parts.subList(BLOCKS, parts.size())) {
+            all = all.minmax(block);
+        }
+        Vec3 centre = all.getCenter();
+        return new Vector3d(centre.x, centre.y, centre.z);
     }
 
     // Whether a hovering pilot looks round at their own ghast, from 0 to 1. The crosshair then has to pass over it, not

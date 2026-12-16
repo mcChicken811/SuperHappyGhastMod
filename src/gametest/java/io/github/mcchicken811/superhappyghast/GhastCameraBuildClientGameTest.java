@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.state.level.BlockOutlineRenderState;
 import net.minecraft.core.BlockPos;
@@ -24,6 +25,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.joml.Quaterniond;
@@ -78,10 +81,10 @@ public class GhastCameraBuildClientGameTest implements FabricClientGameTest {
                 context.waitTicks(20);
                 context.getInput().pressKey(InputConstants.KEY_X);
                 context.waitTicks(40);
-                expectFramed(context, name + " in fly mode", true);
+                expectCentred(context, name + " in fly mode");
                 context.getInput().holdKeyFor(options -> options.keyRight, 15);
                 context.waitTicks(30);
-                expectFramed(context, name + " rolled in fly mode", true);
+                expectCentred(context, name + " rolled in fly mode");
                 context.takeScreenshot(TestScreenshotOptions.of("build_" + name + "_fly"));
                 context.getInput().pressKey(InputConstants.KEY_X);
                 context.waitTicks(40);
@@ -93,6 +96,8 @@ public class GhastCameraBuildClientGameTest implements FabricClientGameTest {
             context.waitTicks(5);
             shotsPassTheBuild(context, server);
             easesWhenBuilt(context, server);
+            easesBetweenModes(context, server);
+            clicksPassTheBuildInFlyMode(context, server);
             buildsFromTheSeat(context, server);
         } finally {
             context.runOnClient(client -> client.options.fov().set(fov));
@@ -178,6 +183,8 @@ public class GhastCameraBuildClientGameTest implements FabricClientGameTest {
         SuperHappyGhast.LOGGER.info("Camera test: past a tower, the shot misses by {}", miss);
         check(miss < 0.5, "The shot passes " + miss + " blocks from under the crosshair");
         server.runCommand("kill @e[type=superhappyghast:charged_fireball]");
+        // The pilot flies on from here later.
+        server.runCommand("execute at @p run fill ~-30 ~-20 ~40 ~30 ~25 ~40 minecraft:air");
     }
 
     private static void easesWhenBuilt(ClientGameTestContext context, TestServerContext server) {
@@ -198,6 +205,100 @@ public class GhastCameraBuildClientGameTest implements FabricClientGameTest {
                 travelled, fastest);
         check(travelled > 4.0 && fastest < travelled * 0.35, "The camera should ease, but moved " + fastest + " of "
                 + travelled + " blocks in one tick");
+    }
+
+    // The camera goes from beside a tower to behind its middle and back, and gathers speed softly.
+    private static void easesBetweenModes(ClientGameTestContext context, TestServerContext server) {
+        for (String name : List.of("bare", "house", "tower")) {
+            build(server, builds().getOrDefault(name, List.of()));
+            context.getInput().lookAt(0.0F, 0.0F);
+            context.waitTicks(50);
+            for (String mode : List.of("fly", "hover")) {
+                Vector3d start = context.computeOnClient(GhastCameraBuildClientGameTest::placeAtTick);
+                Vector3d last = start;
+                double lastSpeed = 0.0;
+                double fastest = 0.0;
+                double jolt = 0.0;
+                double travelled = 0.0;
+                // Pressing a key as a whole takes a tick, which would go unmeasured.
+                context.getInput().holdKey(InputConstants.KEY_X);
+                for (int tick = 1; tick <= 50; tick++) {
+                    context.waitTick();
+                    if (tick == 1) {
+                        context.getInput().releaseKey(InputConstants.KEY_X);
+                    }
+                    Vector3d now = context.computeOnClient(GhastCameraBuildClientGameTest::placeAtTick);
+                    double speed = now.distance(last);
+                    fastest = Math.max(fastest, speed);
+                    jolt = Math.max(jolt, Math.abs(speed - lastSpeed));
+                    travelled += speed;
+                    last = now;
+                    lastSpeed = speed;
+                }
+                double straight = last.distance(start);
+                SuperHappyGhast.LOGGER.info("Camera test: {} to {} moves the camera {} blocks over {}, at most {} in a tick, "
+                        + "changing by at most {}", name, mode, straight, travelled, fastest, jolt);
+                check(straight > 3.0, "The modes should have different places");
+                check(travelled < straight * 1.1 + 0.5, "The camera should go straight there, but took " + travelled
+                        + " blocks for " + straight);
+                check(fastest < straight * 0.15 + 0.1 && jolt < straight * 0.08 + 0.1, name + " to " + mode
+                        + " should be smooth, but moved " + fastest + " blocks in a tick, changing by " + jolt);
+            }
+        }
+        // Again for pictures, with the tower still there. Taking one lets the game go on, so it can't be done above.
+        for (String mode : List.of("fly", "hover")) {
+            context.getInput().pressKey(InputConstants.KEY_X);
+            for (int picture = 1; picture <= 3; picture++) {
+                context.waitTicks(3);
+                context.takeScreenshot(TestScreenshotOptions.of("build_tower_to_" + mode + "_" + picture));
+            }
+            context.waitTicks(40);
+        }
+    }
+
+    // At the end of the tick, because the last frame can be from any moment of it.
+    private static Vector3d placeAtTick(Minecraft client) {
+        client.gameRenderer.update(DeltaTracker.ONE);
+        Camera camera = client.gameRenderer.mainCamera();
+        Vec3 offset = camera.position().subtract(player(client).getEyePosition(1.0F));
+        return new Quaterniond(camera.rotation()).transformInverse(new Vector3d(offset.x, offset.y, offset.z));
+    }
+
+    // The cross is in front of the ghast and its build in fly mode. What the pilot clicks is behind them.
+    private static void clicksPassTheBuildInFlyMode(ClientGameTestContext context, TestServerContext server) {
+        for (String name : List.of("bare", "house")) {
+            build(server, builds().getOrDefault(name, List.of()));
+            int blocks = placed(server).size();
+            context.getInput().lookAt(0.0F, 0.0F);
+            context.waitTicks(20);
+            context.getInput().pressKey(InputConstants.KEY_X);
+            context.waitTicks(40);
+            String inTheWay = context.computeOnClient(client -> {
+                HitResult result = client.hitResult;
+                return result == null || result.getType() == HitResult.Type.MISS ? "" : result instanceof EntityHitResult entity
+                        ? entity.getEntity().toString() : result instanceof BlockHitResult block && client.level != null
+                        ? client.level.getBlockState(block.getBlockPos()) + " at " + block.getBlockPos() : result.toString();
+            });
+            check(inTheWay.isEmpty(), "With nothing in reach ahead of the " + name + " ghast, the cross hit " + inTheWay);
+            context.getInput().pressKey(options -> options.keyAttack);
+            context.waitTicks(5);
+            check(placed(server).size() == blocks, "The click took a block off the ghast");
+
+            // Just ahead of the ghast, within reach.
+            Vec3 near = context.computeOnClient(client -> {
+                Camera camera = client.gameRenderer.mainCamera();
+                return camera.position().add(forward(camera).scale(place(client).z + 3.0));
+            });
+            server.runCommand("setblock " + GhastCameraClientGameTest.block(near) + " minecraft:gold_block");
+            context.waitTicks(3);
+            check(context.computeOnClient(client -> client.hitResult instanceof BlockHitResult hit
+                    && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(BlockPos.containing(near))),
+                    "The pilot should reach the block behind the cross, past the " + name + " ghast");
+            context.takeScreenshot(TestScreenshotOptions.of("build_" + name + "_fly_reach"));
+            server.runCommand("setblock " + GhastCameraClientGameTest.block(near) + " minecraft:air");
+            context.getInput().pressKey(InputConstants.KEY_X);
+            context.waitTicks(40);
+        }
     }
 
     // The pilot turns round to their ghast and works on it in their own time. It holds its heading meanwhile.
@@ -362,8 +463,18 @@ public class GhastCameraBuildClientGameTest implements FabricClientGameTest {
         });
     }
 
-    /** Checks through the game's camera that the middle of the screen is free, and that everything is on screen. */
+    /** Checks that the middle of the screen is free while hovering, and that everything is on screen. */
     private static void expectFramed(ClientGameTestContext context, String what, boolean fits) {
+        expectOnScreen(context, what, fits, false);
+    }
+
+    /** Checks that the middle of the ghast and its build is in the middle of the screen, and everything on screen. */
+    private static void expectCentred(ClientGameTestContext context, String what) {
+        expectOnScreen(context, what, true, true);
+    }
+
+    // Through the game's camera.
+    private static void expectOnScreen(ClientGameTestContext context, String what, boolean fits, boolean centred) {
         String problem = context.computeOnClient(client -> {
             HappyGhast ghast = ShootFireballPayload.frontSeatMount(player(client));
             if (ghast == null) {
@@ -397,8 +508,17 @@ public class GhastCameraBuildClientGameTest implements FabricClientGameTest {
             double hotbar = -1.0 + 2.0 * 40.0 / client.getWindow().getGuiScaledHeight();
             SuperHappyGhast.LOGGER.info("Camera test: {}: camera at {}, seen from {}, {} to {}, {} in half heights",
                     what, place(client), minX, minY, maxX, maxY);
+            if (centred) {
+                AABB all = parts.stream().reduce(AABB::minmax).orElseThrow();
+                Vec3 middle = position.add(GhastFrame.fromFeet(ghast, all.getCenter(), body)).subtract(camera.position());
+                Vector3d seen = new Quaterniond(camera.rotation()).transformInverse(
+                        new Vector3d(middle.x, middle.y, middle.z));
+                if (Math.hypot(seen.x, seen.y) / -seen.z / half > TOLERANCE) {
+                    return "its middle is at " + seen;
+                }
+            }
             double clear = PilotFraming.CLEAR - TOLERANCE;
-            if (maxY > -clear && maxX > -clear && minX < clear) {
+            if (!centred && maxY > -clear && maxX > -clear && minX < clear) {
                 return "the middle isn't free";
             }
             boolean visible = minX >= -aspect - TOLERANCE && maxX <= aspect + TOLERANCE && maxY <= 1.0 + TOLERANCE

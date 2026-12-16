@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-16 16:00:39 UTC
+**Last modified** 2026-12-16 17:32:28 UTC
 
 # Functional requirements
 
@@ -165,7 +165,7 @@ and the observable result that confirms it works. Link any associated
 | --- | --- | --- |
 | `autoAim` | `false` | Whether fly mode locks onto hostile mobs inside the circle ([FR-10](#fr-10--hover-and-fly-modes)) |
 | `pilotThirdPerson` | `true` | Whether taking the pilot's seat switches to third person, until the pilot leaves it ([FR-13](#fr-13--pilots-third-person-view)) |
-| `pilotCamera` | `true` | Whether the pilot's third-person camera keeps the ghast and its build in view and clear of the crosshair. With `false`, the mod leaves the camera to vanilla and other mods, and scrolling doesn't zoom. |
+| `pilotCamera` | `true` | Whether the pilot's third-person camera keeps the ghast and its build in view, clear of the crosshair while hovering and centred in fly mode. With `false`, the mod leaves the camera to vanilla and other mods, and scrolling doesn't zoom. |
 | `cameraMotion` | `true` | Whether that camera trails the ghast, so the ghast moves and turns on screen ([FR-13](#fr-13--pilots-third-person-view)). With `false`, it is fixed to the ghast in fly mode. Zooming still works. |
 
 - The file is read when the game starts, and each time the player takes the pilot's seat or enters fly mode, so a change needs no restart.
@@ -191,10 +191,14 @@ and the observable result that confirms it works. Link any associated
 
 - When a player takes the pilot's seat, their view switches to third person from behind. When they leave the seat in any way, the view they had before comes back. Passengers keep their own view.
 - F5 works as usual while piloting. It doesn't change which view comes back.
-- In third person from behind, the pilot's camera shows the whole ghast and everything built on it, above the hotbar, and keeps the middle of the screen free for the crosshair. It allows for the field of view, the window's shape and any angle of view. In fly mode it tilts with the ghast.
+- In third person from behind, the pilot's camera shows the whole ghast and everything built on it, above the hotbar. It allows for the field of view, the window's shape and any angle of view.
+- In hover mode it keeps the middle of the screen free for the crosshair.
   - The ghast is below the crosshair. With a tall build that would need a distant camera, it goes beside the crosshair.
   - The camera goes at most 64 blocks back. If a build still doesn't fit, the middle stays free and its far ends leave the screen.
-  - It moves smoothly when the build changes. Walls and ceilings stop it, as in vanilla.
+- In fly mode it tilts with the ghast and looks straight at the middle of the ghast and its build, taken together as one box. That middle is in the middle of the screen, also with a tall or lopsided build.
+  - The view still points the way the ghast faces, so the ghast covers what is straight ahead. Shots, clicks and items go past the ghast and its build to what is behind them.
+  - Blocks on the pilot's own ghast can't be clicked in this view. They can be while hovering, and in first person.
+- The camera moves smoothly between the two places when the pilot switches modes, and when the build changes. Walls and ceilings stop it, as in vanilla.
 - In that view the camera trails the ghast, so the ghast visibly moves on screen.
   - In fly mode the ghast faces and shifts into a turn, rises or sinks as it pitches, and rolls ahead of the view. A boost leaves the camera further behind, and backing up brings it closer.
   - The camera catches up smoothly within about a second, never swings past, and moves the same at any frame rate. The ghast stays on screen.
@@ -203,7 +207,7 @@ and the observable result that confirms it works. Link any associated
   - Shots, clicks and items go to what the cross or crosshair covered in the picture, also during a turn.
 - In that view scrolling zooms, in both modes.
   - Scrolling up brings the camera closer. It goes from 0.35 to 2.5 times the distance it would have, and at most 64 blocks. Each step changes the distance by an eighth. Trackpads zoom smoothly.
-  - The middle of the screen stays free at every zoom. From close up, the ghast and its build don't fit on screen.
+  - While hovering, the middle of the screen stays free at every zoom. In fly mode, the middle of the ghast and its build stays there, and the camera stops short of the build. From close up, the ghast and its build don't fit on screen.
   - The zoom stays for later rides until the game closes.
   - While the pilot holds **Hold to Scroll Items or Aiming Circle** (default **Left Alt**), scrolling resizes the circle in fly mode and switches items in hover mode.
   - In any other view, for passengers and on foot, scrolling does what it did before.

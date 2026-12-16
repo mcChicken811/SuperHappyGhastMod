@@ -1,10 +1,11 @@
 package io.github.mcchicken811.superhappyghast.flight;
 
 /**
- * Finds the nearest place for the pilot's camera from which the whole ghast and its build are on screen, and the middle
- * of the screen, where the pilot aims, is free.
+ * Finds the nearest place for the pilot's camera from which the whole ghast and its build are on screen. While hovering,
+ * the middle of the screen, where the pilot aims, is free. In fly mode the middle of the ghast and its build is there
+ * instead, as {@link #centred} says.
  *
- * <p>Usually everything goes below the crosshair. A build that would need a distant camera for that, such as a tower,
+ * <p>While hovering, usually everything goes below the crosshair. A build that would need a distant camera for that, such as a tower,
  * goes beside it instead. When even {@link #FARTHEST} blocks aren't enough, the free middle comes first, then the near
  * and lower end, where the ghast is, and the far ends of the build leave the screen.
  *
@@ -105,7 +106,7 @@ public final class PilotFraming {
             case LEFT -> Math.max(fitsBeside(), (rightmost - leftmostInView) / (side - clear));
             case RIGHT -> Math.max(fitsBeside(), (rightmostInView - leftmost) / (side - clear));
         };
-        return Math.max(fits, nearest + ROOM);
+        return Math.max(fits, closest());
     }
 
     private double fitsBeside() {
@@ -174,5 +175,39 @@ public final class PilotFraming {
             case RIGHT -> leftmost - clear * back;
         };
         return new PilotView(right, where == Side.BELOW ? highest + clear * back : fitting.up() * share, back);
+    }
+
+    /**
+     * Returns how far back the camera has to stand to fit everything around a point in the middle of the screen.
+     *
+     * @param right blocks from the pilot's eyes to that point, toward the right of the screen
+     * @param up blocks toward the top of the screen
+     * @return the distance in blocks, without a limit
+     */
+    public double distanceAround(double right, double up) {
+        double across = Math.max(rightmostInView - right, right - leftmostInView) / side;
+        double upright = Math.max((highestInView - up) / top, (up - lowest) / bottom);
+        return Math.max(closest(), Math.max(across, upright));
+    }
+
+    /**
+     * Returns how near the camera can come from straight behind without entering the ghast or its build.
+     *
+     * @return the distance in blocks
+     */
+    public double closest() {
+        return nearest + ROOM;
+    }
+
+    /**
+     * Puts a point in the middle of the screen, with the camera straight behind it.
+     *
+     * @param right blocks from the pilot's eyes to that point, toward the right of the screen
+     * @param up blocks toward the top of the screen
+     * @param back the distance wanted. The camera stays out of the build and within {@link #FARTHEST}.
+     * @return the place
+     */
+    public PilotView centred(double right, double up, double back) {
+        return new PilotView(right, up, Math.min(Math.max(back, closest()), FARTHEST));
     }
 }

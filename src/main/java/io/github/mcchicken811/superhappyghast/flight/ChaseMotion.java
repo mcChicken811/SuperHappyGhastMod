@@ -78,14 +78,15 @@ public final class ChaseMotion {
      * Moves the camera from its usual place to where it trails.
      *
      * @param place the usual place, for the view it follows
+     * @param pivot what the camera swings round, measured from the pilot's eyes in the axes of the view it follows
      * @param view the rotation of the view it follows, from the view to the world
      * @param partialTick the fraction of the current tick
      * @return the place, measured in the axes of the view that {@link #turn} gives
      */
-    public PilotView place(PilotView place, Quaterniondc view, double partialTick) {
+    public PilotView place(PilotView place, Vector3dc pivot, Quaterniondc view, double partialTick) {
         Vector3d behind = turn.at(partialTick);
         Vector3d camera = rotation(new Vector3d(behind).mul(SWING))
-                .transform(new Vector3d(place.right(), place.up(), place.back()));
+                .transform(new Vector3d(place.right(), place.up(), place.back()).sub(pivot)).add(pivot);
         camera.add(view.transformInverse(trail.at(partialTick)).mul(TRAILING)
                 .mul(Math.min(1.0, place.back() / USUAL_DISTANCE)));
         rotation(behind).transformInverse(camera);

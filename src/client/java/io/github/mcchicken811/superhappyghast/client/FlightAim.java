@@ -261,8 +261,10 @@ public final class FlightAim {
         Vec3 block = player.level().clip(new ClipContext(from, to,
                 reaching ? ClipContext.Block.OUTLINE : ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
                 .getLocation();
+        // The line can start inside the pilot's own ghast, which vanilla would then take as hit.
         EntityHitResult entity = reaching ? ProjectileUtil.getEntityHitResult(player, from, block,
-                new AABB(from, block).inflate(1.0), EntitySelector.CAN_BE_PICKED, from.distanceToSqr(block)) : null;
+                new AABB(from, block).inflate(1.0), EntitySelector.CAN_BE_PICKED.and(other ->
+                        other.getRootVehicle() != player.getRootVehicle()), from.distanceToSqr(block)) : null;
         return entity != null ? entity.getLocation() : block;
     }
 

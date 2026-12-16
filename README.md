@@ -43,7 +43,7 @@ The mod keeps your own options in `config/superhappyghast.json` in your game fol
 
 - **`autoAim`**: set to `true` to lock onto hostile mobs in fly mode. With `false`, the cross stays in the middle of the circle. A change applies the next time you press **X** to enter fly mode. It affects only you, on any server.
 - **`pilotThirdPerson`**: switches to third person when you take the pilot's seat, and back to your own view when you leave it. Set it to `false` to keep your view.
-- **`pilotCamera`**: keeps your whole ghast and what you built on it in view, beside a free crosshair, in the pilot's third-person view. Set it to `false` if another camera mod should decide. Scrolling then no longer zooms.
+- **`pilotCamera`**: keeps your whole ghast and what you built on it in view, in the pilot's third-person view: beside a free crosshair in hover mode, and in the middle of the screen in fly mode. Set it to `false` if another camera mod should decide. Scrolling then no longer zooms.
 - **`cameraMotion`**: lets that camera follow your ghast a moment late. Set it to `false` to fix the ghast in place on screen in fly mode. Changes to these three apply the next time you take the pilot's seat.
 
 ## More about your ghast

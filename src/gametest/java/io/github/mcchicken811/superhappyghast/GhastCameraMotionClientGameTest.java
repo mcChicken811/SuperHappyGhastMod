@@ -60,6 +60,7 @@ public class GhastCameraMotionClientGameTest implements FabricClientGameTest {
         startFlying(context, server);
         var input = context.getInput();
         Seen rest = seen(context);
+        check(Math.abs(rest.x) < 0.02 && Math.abs(rest.y) < 0.02, "The ghast should rest in the middle, not at " + rest);
         context.takeScreenshot(TestScreenshotOptions.of("motion_0_rest"));
 
         // A hard turn to the right. The ghast faces and moves into it, and stays on screen.
@@ -85,6 +86,7 @@ public class GhastCameraMotionClientGameTest implements FabricClientGameTest {
         Seen rolling = watch(context, "roll", 14, rest);
         input.releaseKey(options -> options.keyRight);
         check(rolling.rolled > 15.0, "The ghast should roll ahead of the view, not " + rolling);
+        check(Math.hypot(rolling.x, rolling.y) < 0.03, "The ghast should roll on the spot, not to " + rolling);
         settles(context, "roll", rest);
 
         input.holdKey(options -> options.keyUp);
@@ -458,6 +460,12 @@ public class GhastCameraMotionClientGameTest implements FabricClientGameTest {
         // Cruising in fly mode leaves the camera a little behind.
         check(place.z > back - 0.2 && place.z < back + 0.8, when + ", the camera should be " + back + " back, not at "
                 + place);
+        if (context.computeOnClient(client -> FlightControls.inFlyMode())) {
+            Seen ghast = seen(context);
+            check(Math.abs(ghast.x) < 0.03 && Math.abs(ghast.y) < 0.03, when + " the ghast should be in the middle of the "
+                    + "screen, not at " + ghast);
+            return;
+        }
         // The crosshair stays clear of the pilot's head and the ghast below it.
         double half = Math.tan(Math.toRadians(context.computeOnClient(client -> client.options.fov().get())) / 2.0);
         check(place.y / place.z / half > 0.1, when + " the pilot is in the crosshair's way: " + place);

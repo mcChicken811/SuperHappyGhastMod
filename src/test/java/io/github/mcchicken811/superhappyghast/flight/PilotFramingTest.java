@@ -163,4 +163,45 @@ class PilotFramingTest {
             }
         });
     }
+
+    @Test
+    void inFlyModeTheMiddleOfEverythingIsInTheMiddleOfTheScreen() {
+        List<double[]> tower = ghast(-1.0, 0.0, -1.2, 18.8, 2.5, 3.5);
+        List<double[]> plank = ghast(-2.0, 22.0, -1.2, -0.2, 0.5, 1.5);
+        List<double[]> tail = ghast(-1.0, 0.0, -1.2, -0.2, 3.5, 18.5);
+        for (List<double[]> boxes : List.of(ghast(), tower, plank, tail)) {
+            for (double fov : new double[] {50.0, 70.0, 110.0}) {
+                for (double aspect : new double[] {1.0, WIDE}) {
+                    double x = middle(boxes, 0);
+                    double y = middle(boxes, 2);
+                    PilotFraming framing = framing(fov, aspect, boxes);
+                    double back = framing.distanceAround(x, y);
+                    PilotView view = framing.centred(x, y, back);
+                    assertEquals(new PilotView(x, y, back), view);
+                    double half = Math.tan(Math.toRadians(fov) / 2.0);
+                    for (double[] box : boxes) {
+                        for (int i = 0; i < 8; i++) {
+                            double depth = (back - box[4 + (i >> 2 & 1)]) * half;
+                            double right = (box[i & 1] - x) / depth;
+                            double up = (box[2 + (i >> 1 & 1)] - y) / depth;
+                            assertTrue(depth > 0.0 && Math.abs(right) <= aspect && up <= 1.0
+                                    && up >= -1.0 + 2.0 * HUD - EPSILON, view + " puts a corner at " + right + ", " + up);
+                        }
+                    }
+                    // Zooming in stops short of the build, and zooming out at the limit.
+                    assertTrue(framing.centred(x, y, 0.0).back() > nearest(boxes) + 1.0);
+                    assertEquals(PilotFraming.FARTHEST, framing.centred(x, y, 1_000.0).back());
+                }
+            }
+        }
+    }
+
+    private static double middle(List<double[]> boxes, int axis) {
+        return (boxes.stream().mapToDouble(box -> box[axis]).min().orElseThrow()
+                + boxes.stream().mapToDouble(box -> box[axis + 1]).max().orElseThrow()) / 2.0;
+    }
+
+    private static double nearest(List<double[]> boxes) {
+        return boxes.stream().mapToDouble(box -> box[5]).max().orElseThrow();
+    }
 }
