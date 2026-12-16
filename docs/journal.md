@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 05:25:17 UTC
+**Last modified** 2026-12-16 05:53:33 UTC
 
 # Development journal
 
@@ -8,6 +8,11 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 05:53:33 UTC — New project rule: follow vanilla and Fabric
+
+- **Request.** The owner asked for a general guideline in [project-rule.md](project-rule.md) to follow vanilla's or Fabric's code where possible, for compatibility with other mods. It is Rule 10. The request is the consent that Rule 1 needs.
+- **Checks.** None needed, because no code changed.
 
 ## 2026-12-16 05:25:17 UTC — Building tested on a dedicated server
 
