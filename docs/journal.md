@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 16:00:39 UTC
+**Last modified** 2026-12-16 16:37:06 UTC
 
 # Development journal
 
@@ -8,6 +8,16 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 16:37:06 UTC — Camera, crosshair, armour and two-player test merged
+
+- **Request.** The owner asked for a moving flight camera with zoom, an inverted flight crosshair and floating armour, each in its own worktree, and for me to merge the work and its documents. `feat/flight-camera`, `feat/inverted-crosshair` and `feat/armor-layer` are now in `feat/flee-mode`. The entries below describe each.
+- **Checks on the merged code.**
+  - The full offline build passed with 101 server game tests, and every client game test passed, including two players on a server.
+  - The camera, flight, armour, building and collision client tests passed with Sodium, Iris, Lithium, ImmediatelyFast, EntityCulling, MoreCulling and Complementary shaders, after one fix to a test.
+- **Test fixed.** With shaders, the new camera put the grainy edge of a shadow behind the circle in the crosshair test. Its grain changes every frame, which the test took for something drawn beside the lines. The cursor is now placed away from it, and the test passes with and without shaders.
+- **For tests.** Two games fit in 8 GB of memory at once, in separate worktrees. One more than that swaps.
+- **Open.** How the camera's motion and zoom feel is for the owner to judge. The crosshair is hard to see on middle grey. Shields, rockets, forms and armour are untested with two players.
 
 ## 2026-12-16 16:00:39 UTC — Flight camera and zoom finished
 

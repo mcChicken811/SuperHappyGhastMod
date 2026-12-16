@@ -1,6 +1,6 @@
 **Created** 2026-12-15 08:56:56 UTC
 
-**Last modified** 2026-12-16 15:52:21 UTC
+**Last modified** 2026-12-16 16:37:06 UTC
 
 # Compatibility with popular Fabric mods
 
@@ -38,6 +38,8 @@
 **Building, collision and hover steering.** Added later. The deck, collision, camera, hover and seat client tests passed with Sodium, Iris, Lithium, ImmediatelyFast, EntityCulling, MoreCulling and Complementary at once. All 101 server tests passed with Lithium, C2ME, FerriteCore and Krypton.
 
 **Worn armour layer.** Added later. Both armour client tests passed with Sodium, Iris, ImmediatelyFast, EntityCulling and Complementary at once ([design](ghast-armor-design-2026-12-15.md#the-worn-layer)).
+
+**Moving camera, inverted crosshair and armour layer.** Added later. Merged, their client tests and those of building, collision and flight passed with Sodium, Iris, Lithium, ImmediatelyFast, EntityCulling, MoreCulling and Complementary at once.
 
 **Together.** With all fifteen mods and Complementary at once, the deck, flight, shield and armour client tests passed, and so did every server test.
 

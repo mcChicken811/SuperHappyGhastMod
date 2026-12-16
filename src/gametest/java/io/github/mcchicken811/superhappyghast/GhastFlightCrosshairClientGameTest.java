@@ -119,7 +119,8 @@ public class GhastFlightCrosshairClientGameTest implements FabricClientGameTest 
 
             // The same from behind the ghast.
             resize(context, 0);
-            place(context, -0.6, -0.3);
+            // Beside the ghast. Higher up, shaders draw the edge of the wall's shadow, whose grain changes every frame.
+            place(context, -0.9, 0.2);
             context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
             context.waitTicks(3);
             compare(context, "third_person", true);
