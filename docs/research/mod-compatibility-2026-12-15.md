@@ -1,6 +1,6 @@
 **Created** 2026-12-15 08:56:56 UTC
 
-**Last modified** 2026-12-16 05:20:42 UTC
+**Last modified** 2026-12-16 06:12:25 UTC
 
 # Compatibility with popular Fabric mods
 
@@ -34,6 +34,8 @@
 **Pilot's camera.** Added later. Its two client tests and the deck test passed with Sodium, Iris and Complementary at once. Other camera mods are untested. `pilotCamera` turns it off ([design](pilot-camera-design-2026-12-15.md)).
 
 **Building, collision and hover steering.** Added later. The deck, collision, camera, hover and seat client tests passed with Sodium, Iris, Lithium, ImmediatelyFast, EntityCulling, MoreCulling and Complementary at once. All 101 server tests passed with Lithium, C2ME, FerriteCore and Krypton.
+
+**Worn armour layer.** Added later. Both armour client tests passed with Sodium, Iris, ImmediatelyFast, EntityCulling and Complementary at once ([design](ghast-armor-design-2026-12-15.md#the-worn-layer)).
 
 **Together.** With all fifteen mods and Complementary at once, the deck, flight, shield and armour client tests passed, and so did every server test.
 

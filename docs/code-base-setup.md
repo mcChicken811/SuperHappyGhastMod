@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-16 05:25:17 UTC
+**Last modified** 2026-12-16 06:12:25 UTC
 
 # Codebase setup
 
@@ -94,7 +94,7 @@ The full client suite takes about two minutes, because each test class builds it
 | --- | --- | --- |
 | `fireball` | `GhastFireballsGameTest` | `FireballKeyGameTest` |
 | `forms` | `GhastFormsGameTest` | `GhastFormsClientGameTest` |
-| `armor` | `GhastArmorGameTest` | `GhastArmorClientGameTest` |
+| `armor` | `GhastArmorGameTest` | `GhastArmorClientGameTest`, `GhastArmorLayersClientGameTest` |
 | `rider-controls` | `GhastRiderControlsGameTest` | `GhastRiderControlsClientGameTest` |
 | `shields` | `GhastShieldsGameTest` | `GhastShieldsClientGameTest` |
 | `seats` | `GhastSeatsGameTest` | `GhastSeatsClientGameTest` |
@@ -210,11 +210,11 @@ The [forms client test](../src/gametest/java/io/github/mcchicken811/superhappygh
 ## Verify armour
 
 1. Craft armour from 8 of a material around a harness, then ride a Happy Ghast and press the inventory key (**E**). The ghast's screen should open with its harness and an empty armour slot.
-2. Shift-click the armour from your inventory. It should appear on the ghast under the harness, and vanilla chestplates and horse armour should not fit.
+2. Shift-click the armour from your inventory. It should appear on the ghast under the harness, standing off the skin: look up at a lower corner, where the skin shows between the skirt's flaps and behind the armour's edge. Walk round it, and nothing should flicker or poke through. Take the harness off, and the armour stays. Vanilla chestplates and horse armour should not fit.
 3. Let something hurt the ghast. It should take less damage than without armour, and the armour's durability should drop. Kill the ghast in a test world to see the armour drop.
 4. Dye leather Happy Ghast armour at a crafting table and check that the worn colour changes.
 
-The [armour client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastArmorClientGameTest.java) covers steps 1, 2 and 4 with real key presses and shift-clicks, and saves screenshots. The [armour server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastArmorGameTest.java) cover the stats, damage, wear, drops, slot rules and recipes.
+The [layers client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastArmorLayersClientGameTest.java) measures the layers and photographs them close by, with everything else that sits on a ghast. Look at its screenshots after changing the model or the art. The [armour client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastArmorClientGameTest.java) covers steps 1, 2 and 4 with real key presses and shift-clicks, and saves screenshots. The [armour server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastArmorGameTest.java) cover the stats, damage, wear, drops, slot rules and recipes.
 
 ## Verify rider controls
 
@@ -349,7 +349,7 @@ If a boost seems to be missing, look for `Can't keep up!` in `run/logs/latest.lo
 - [fabric.mod.json](../src/main/resources/fabric.mod.json) declares the mod ID `superhappyghast`, entry points and dependencies. Gradle fills in versions during resource processing.
 - [Client resources](../src/client/resources/) hold assets such as the English translation file.
 - [Tests](../src/test/java/) check that Fabric discovers the mod, Minecraft and Fabric API, and cover the charge meter, fireball strengths, form rules and ride history. [Game tests](../src/gametest/java/) exercise front-seat changes, the mouth position, view-ray targeting, duplicate requests, the key binding, the shooting face, feeding, transformations and the form projectiles. Their separate test mod stays out of the release JAR.
-- [scripts/](../scripts/) holds developer tooling: the hotswap JBR installer, the [compatibility mods](#test-with-other-mods) installer and the armour art. After changing the art, run `java scripts/GhastArmorArt.java` and check the armour client test's line-up screenshots.
+- [scripts/](../scripts/) holds developer tooling: the hotswap JBR installer, the [compatibility mods](#test-with-other-mods) installer and the armour art. After changing the art, run `java scripts/GhastArmorArt.java` and check the screenshots of both armour client tests.
 - `build/`, `.gradle/`, `.vscode/` and `run/` are local outputs. `.gradle/jbr/` holds the hotswap runtime. Keep the wrapper scripts and JAR in version control.
 - Keep Markdown and Mermaid source in Git. Generated sites and archives stay under `build/`. For manual exports, `javadoc/` at the repository root, `docs/javadoc/`, `docs/generated/` and `*-javadoc.jar` files are also ignored. `./gradlew clean` removes the Gradle outputs, including the optional UML preview. `genSources` generates local game sources only.
 

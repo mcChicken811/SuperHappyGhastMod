@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 05:25:17 UTC
+**Last modified** 2026-12-16 06:12:25 UTC
 
 # Development journal
 
@@ -8,6 +8,22 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 06:12:25 UTC — Armour as a layer of its own
+
+- **Request.** The owner asked for worn armour to appear "as a separate floating layer between the happy ghast bare skin and the harness layer", like armour that is worn. Before, it stood 0.02 blocks off the skin. Extended the [armour design report](research/ghast-armor-design-2026-12-15.md#the-worn-layer) and [FR-5](requirement/functional-requirement.md#fr-5--armour-and-equipment-screen).
+- **Change.**
+  - `GhastArmorModel` is a shell 0.05 blocks thick. Its inside is 0.18 blocks off the skin and its outside 0.05 blocks under the harness. The body shrinks further under armour, so the harness and everything on the ghast stay where they were.
+  - The worn textures have a dark inside with a lighter edge, and the skirt is cut into separate flaps with open corners. The style is unchanged.
+  - Ropes are drawn around the armour instead of under it, and shields keep their place.
+- **My choices.** Shrinking the body instead of enlarging the harness, the sizes, the thickness and the cuts.
+- **Vanilla's way.** The owner's new rule is to follow vanilla's and Fabric's code where possible. The shell was first a model class of its own. It is now a model layer for vanilla's `HappyGhastModel`, registered with Fabric, as horse armour and the ghast's ropes are. The report lists the two small mixins that remain, and why.
+- **Checks.**
+  - The full offline build passed with 101 server game tests. The armour, shield, form, rocket, deck and rope client tests passed. The deck's server test ran in single player.
+  - Both armour client tests also passed with Sodium, Iris, ImmediatelyFast, EntityCulling and Complementary shaders.
+  - `GhastArmorLayersClientGameTest` is new. It measures the layers and photographs every material and everything that sits on a ghast. I compared its pictures with the old drawing's.
+- **For tests.** Don't put a camera exactly in the plane of a ghast's side, 2.0 blocks from its middle. The harness then shows as loose dots.
+- **Open.** Flicker was only looked for in still pictures. Resource packs and multiplayer are untested. Shots start 0.16 blocks in front of an armoured ghast's drawn mouth.
 
 ## 2026-12-16 05:25:17 UTC — Building tested on a dedicated server
 

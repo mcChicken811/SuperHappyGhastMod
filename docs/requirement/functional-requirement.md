@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-16 05:20:42 UTC
+**Last modified** 2026-12-16 06:12:25 UTC
 
 # Functional requirements
 
@@ -49,7 +49,8 @@ and the observable result that confirms it works. Link any associated
 
 - Happy Ghast armour comes in leather, copper, chainmail, iron, gold, diamond and netherite. It is crafted from 8 of the material around any harness, with iron chains for chainmail. Netherite upgrades diamond at a smithing table. Leather can be dyed.
 - A rider who presses the inventory key opens the ghast's equipment screen, laid out like a horse's: a harness slot, an armour slot and a portrait of the ghast. The armour slot only accepts Happy Ghast armour.
-- Worn armour shows on the ghast under its harness and gives the material's horse armour protection, toughness and knockback resistance. Damage is reduced by vanilla's armour formula.
+- Worn armour shows on adult ghasts as a layer of its own between the skin and the harness, with a visible gap to the skin, thick edges, and openings at the face, the corners, between the skirt's flaps and underneath. The harness, and what stands or hangs on the ghast, stays in place.
+- Armour gives the material's horse armour protection, toughness and knockback resistance. Damage is reduced by vanilla's armour formula.
 - Armour loses durability when the ghast is hurt, like player armour. It can be repaired with its material and always drops when the ghast dies.
 
 ### FR-6 — Descend and leave keys

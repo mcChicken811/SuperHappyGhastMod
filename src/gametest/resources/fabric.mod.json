@@ -21,6 +21,7 @@
       "io.github.mcchicken811.superhappyghast.FireballKeyGameTest",
       "io.github.mcchicken811.superhappyghast.GhastFormsClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastArmorClientGameTest",
+      "io.github.mcchicken811.superhappyghast.GhastArmorLayersClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastRiderControlsClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastShieldsClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastSeatsClientGameTest",

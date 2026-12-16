@@ -139,13 +139,21 @@ class GhastArmorArt {
     }
 
     // ---- Worn textures: 128 by 128, two pixels per model unit, as vanilla's ghast and harness. ----
+    // The top half is the armour's outside and the bottom half, laid out the same way, its inside. GhastArmorModel draws
+    // the two a little apart, so the armour has a thickness.
 
     private static final class Worn {
         // Each face of the body is this many pixels across.
         private static final int FACE = 32;
+        // How far down the inside is from the outside.
+        private static final int LINING = 64;
+        // The first row below the harness's hem on the sides and the back.
+        private static final int BELOW_HARNESS = 21;
 
         private final Material material;
         private final int[][] tones = new int[128][128];
+        // Pixels without an inside, because they are too fine to have a thickness.
+        private final boolean[][] thin = new boolean[LINING][128];
         private final BufferedImage image = new BufferedImage(128, 128, BufferedImage.TYPE_INT_ARGB);
         // Corner of the face being drawn.
         private int left;
@@ -178,7 +186,31 @@ class GhastArmorArt {
                 }
             }
             accents();
+            lining();
             return image;
+        }
+
+        // The same cut-outs as the outside, dark within and a little lighter along the edges.
+        private void lining() {
+            int inside = darken(material.tones[0], 0.8);
+            for (int y = 0; y < LINING; y++) {
+                for (int x = 0; x < 128; x++) {
+                    if (solid(x, y)) {
+                        set(image, x, y + LINING, onEdge(x, y) ? material.tones[1] : inside);
+                    }
+                }
+            }
+        }
+
+        private boolean solid(int x, int y) {
+            return tones[y][x] != CLEAR && !thin[y][x];
+        }
+
+        // Whether a pixel borders an opening. The four sides go all the way round.
+        private boolean onEdge(int x, int y) {
+            boolean side = y >= FACE;
+            return side && (!solid((x + 1) % 128, y) || !solid((x + 127) % 128, y)
+                    || y + 1 == LINING || !solid(x, y + 1));
         }
 
         // Outlines are softer on worn armour than on icons, as in vanilla.
@@ -278,27 +310,28 @@ class GhastArmorArt {
             }
         }
 
+        // Four separate flaps, with the skin showing between them and at the corners.
         private void skirt() {
-            int[] length = {4, 6, 7, 8, 8, 7, 6, 4};
+            int[] length = {1, 6, 7, 8, 8, 7, 6, 1};
             for (int flap = 0; flap < 4; flap++) {
                 for (int i = 0; i < 8; i++) {
                     int x = flap * 8 + i;
                     int bottom = 19 + length[i];
                     for (int y = 19; y <= bottom; y++) {
                         int tone = 3;
-                        if (y == bottom) {
+                        if (y == 19) {
+                            tone = 1;
+                        } else if (y == bottom) {
                             tone = 0;
                         } else if (y == bottom - 1) {
                             tone = i < 4 ? 5 : 4;
-                        } else if (y == 19) {
+                        } else if (i == 6) {
                             tone = 1;
-                        } else if (i == 7) {
-                            tone = 1;
-                        } else if (i == 0) {
+                        } else if (i == 1) {
                             tone = 5;
-                        } else if (i == 6 || y == bottom - 2) {
+                        } else if (i == 5 || y == bottom - 2) {
                             tone = 2;
-                        } else if (i <= 2 && y <= 22) {
+                        } else if (i == 2 && y <= 22) {
                             tone = 4;
                         }
                         tone(x, y, tone);
@@ -349,8 +382,10 @@ class GhastArmorArt {
                 int y = 8 + row;
                 int edge = guard[row];
                 int next = row + 1 < guard.length ? guard[row + 1] : -1;
-                for (int i = 0; i <= edge; i++) {
-                    boolean rim = i == edge || i > next;
+                // Below the harness the guards stand apart from the skirts round the corner.
+                int corner = y >= BELOW_HARNESS ? 1 : 0;
+                for (int i = corner; i <= edge; i++) {
+                    boolean rim = i == edge || i > next || corner > 0 && i == corner;
                     boolean inner = i == edge - 1 || i == next;
                     int leftTone = rim ? 0 : inner ? 5 : i == 0 ? 4 : i == edge - 2 ? 2 : 3;
                     int rightTone = rim ? 0 : inner ? 4 : i == 0 ? 2 : i == edge - 2 ? 2 : 3;
@@ -392,6 +427,10 @@ class GhastArmorArt {
             for (int[] area : areas) {
                 for (int y = area[1]; y <= area[3]; y++) {
                     for (int x = area[0]; x <= area[2]; x++) {
+                        if (tones[y][x] == CLEAR) {
+                            continue;
+                        }
+                        thin[y][x] = true;
                         int ring = rings[y & 3][x & 3];
                         image.setRGB(x, y, ring == CLEAR ? 0 : 0xFF000000 | material.tones[ring]);
                     }

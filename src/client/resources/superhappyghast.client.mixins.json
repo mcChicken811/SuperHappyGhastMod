@@ -13,6 +13,7 @@
     "HappyGhastDescendMixin",
     "HappyGhastFlightMixin",
     "HappyGhastHoverMixin",
+    "HappyGhastModelMixin",
     "HappyGhastRendererMixin",
     "HudMixin",
     "KeyboardInputMixin",
@@ -25,7 +26,8 @@
     "MultiPlayerGameModeMixin",
     "ParticleEngineMixin",
     "ParticleMixin",
-    "PilotUseMixin"
+    "PilotUseMixin",
+    "RopesLayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
