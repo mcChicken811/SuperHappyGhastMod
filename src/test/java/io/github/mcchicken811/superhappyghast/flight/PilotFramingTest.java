@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -128,5 +129,38 @@ class PilotFramingTest {
         assertEquals(PilotFraming.FARTHEST, view.back());
         assertTrue(side != Side.BELOW);
         assertFits(30.0, WIDE, ghast(), side, view);
+    }
+
+    @Test
+    void zoomingKeepsTheMiddleFreeAndThePilotInPlace() {
+        Map<Side, List<double[]>> builds = Map.of(Side.BELOW, ghast(), Side.LEFT,
+                ghast(-12.0, -11.0, -1.2, 24.8, 0.5, 1.5), Side.RIGHT, ghast(11.0, 12.0, -1.2, 24.8, 0.5, 1.5));
+        double half = Math.tan(Math.toRadians(35.0));
+        builds.forEach((side, boxes) -> {
+            PilotFraming framing = framing(70.0, WIDE, boxes);
+            PilotView fitting = framing.view(side, usual(70.0, WIDE));
+            assertEquals(fitting, framing.zoomed(side, fitting, 1.0));
+            for (double zoom : new double[] {CameraZoom.NEAREST, 0.6, 1.5, CameraZoom.FARTHEST}) {
+                PilotView view = framing.zoomed(side, fitting, zoom);
+                String at = side + " at " + zoom + ": " + view;
+                assertEquals(Math.min(fitting.back() * zoom, PilotFraming.FARTHEST), view.back(), EPSILON, at);
+                // The eyes are the origin. Up or across, whichever the free middle doesn't decide, they stay put.
+                boolean below = side == Side.BELOW;
+                assertEquals(below ? fitting.right() / fitting.back() : fitting.up() / fitting.back(),
+                        below ? view.right() / view.back() : view.up() / view.back(), EPSILON, at);
+                double eyes = (below ? -view.up() : -view.right()) / view.back() / half;
+                assertTrue(Math.abs(eyes) < 1.0, at + " leaves the pilot at " + eyes);
+                if (zoom > 1.0) {
+                    assertFits(70.0, WIDE, boxes, side, view);
+                } else {
+                    // Corners behind the camera aren't on screen at all.
+                    for (double[] box : boxes) {
+                        double depth = (view.back() - box[5]) * half;
+                        double top = (box[3] - view.up()) / depth;
+                        assertTrue(depth < 0.0 || !below || top <= -PilotFraming.CLEAR + EPSILON, at);
+                    }
+                }
+            }
+        });
     }
 }

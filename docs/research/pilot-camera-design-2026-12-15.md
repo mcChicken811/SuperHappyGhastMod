@@ -1,8 +1,10 @@
 **Created** 2026-12-15 17:14:14 UTC
 
-**Last modified** 2026-12-15 18:46:56 UTC
+**Last modified** 2026-12-16 16:00:39 UTC
 
 # The pilot's third-person camera
+
+> **Update:** this camera now [trails the ghast and zooms by scrolling](flight-camera-dynamics-design-2026-12-16.md). The place described here is where it comes to rest, at the usual zoom. Aiming now uses the camera that drew the last frame.
 
 ## Abstract
 

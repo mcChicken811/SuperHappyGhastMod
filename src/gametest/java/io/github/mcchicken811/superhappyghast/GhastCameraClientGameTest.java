@@ -248,13 +248,15 @@ public class GhastCameraClientGameTest implements FabricClientGameTest {
         context.waitTicks(20);
         expectUsualPlace(context, "in level flight");
         context.takeScreenshot(TestScreenshotOptions.of("pilot_fly_level"));
-        // Roll and turn. The camera keeps its place in the tilted view.
+        // Roll and turn. The camera trails a little, and goes back to its place in the tilted view.
         input.holdKeyFor(options -> options.keyRight, 12);
         input.moveCursor(1, 0);
         input.moveCursor(200, -120);
         context.waitTicks(12);
-        expectUsualPlace(context, "in a rolled turn");
         context.takeScreenshot(TestScreenshotOptions.of("pilot_fly_rolled"));
+        input.moveCursor(-200, 120);
+        context.waitTicks(30);
+        expectUsualPlace(context, "after a rolled turn");
         input.pressKey(InputConstants.KEY_X);
         context.waitTicks(60);
         expectUsualPlace(context, "hovering again");

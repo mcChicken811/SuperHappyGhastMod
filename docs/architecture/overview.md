@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-16 15:52:21 UTC
+**Last modified** 2026-12-16 16:00:39 UTC
 
 # Fabric startup and fireballs
 
@@ -20,7 +20,7 @@ sequenceDiagram
     opt Game client only
         Loader->>Client: onInitializeClient()
         Client->>Client: Register projectile renderers
-        Client->>Keys: Register Shoot, Descend, Leave, Raise Shields, Switch Mode, Boost and fly mode Descend keys and tick listeners
+        Client->>Keys: Register Shoot, Descend, Leave, Raise Shields, Switch Mode, Boost, fly mode Descend and Scroll as Usual keys and tick listeners
         Client->>Client: Replace the HUD info bar with the charge or stamina bar, and the crosshair in fly mode
         Client->>Net: Register the ghast_shot receiver
         Client->>Client: Register the shooting-face texture when the client starts
@@ -46,10 +46,10 @@ Only the game client applies the [client mixin config](../../src/client/resource
 - `HappyGhastDescendMixin` lowers the pilot's ghast while the descend key is held.
 - `LocalPlayerMixin`, `LevelRendererMixin`, `ClientLevelMixin`, `LevelEventHandlerMixin`, `ParticleMixin` and `ParticleEngineMixin` aim at, outline and sound [deck blocks](#deck) on the ghast, and show their particles. `MultiPlayerGameModeMixin`, `BlockStatePredictionHandlerMixin` and `MinecraftMixin` predict clicks on them.
 - `HappyGhastFlightMixin` flies the ghast this client's player pilots in fly mode.
-- `CameraMixin` and `LivingEntityRendererMixin` tilt the pilot's view, the ghast and its riders. `CameraMixin` also records where the pilot's eyes are, for aiming in third person, and places the [pilot's camera](#pilots-camera).
+- `CameraMixin` and `LivingEntityRendererMixin` tilt the pilot's view, the ghast and its riders. `CameraMixin` also records where the pilot's eyes are, for aiming in third person, places the [pilot's camera](#pilots-camera), and turns the pilot's look to the cross once the camera is in place.
 - `HudMixin`, `MinecraftMixin`, `EntityViewMixin` and `PilotUseMixin` show the crosshair in the pilot's third-person view and make clicks and used items go to what it covers.
 - `EntityRendererMixin` draws the four ropes of a hanging boat or animal to the ghast's corners as drawn, and lights the ghast and its riders with deck blocks.
-- `MouseHandlerMixin` sends the mouse to the flight cursor in fly mode. It also moves the cursor toward its target every frame, and sends scrolling to the aiming circle.
+- `MouseHandlerMixin` sends the mouse to the flight cursor in fly mode. It also moves the cursor toward its target every frame, and sends scrolling to the pilot's camera or the aiming circle.
 
 The [compatibility mixin config](../../src/client/resources/superhappyghast.compat.mixins.json) holds optional mixins into other mods, in the `client.compat.mixin` package. They do nothing when those mods are missing. `client.compat.LambDynamicLightsSupport` is an entry point that only LambDynamicLights calls.
 
@@ -159,15 +159,17 @@ The `flight` package and its [design report](../research/ghast-flight-modes-desi
 - `GhastFlight` checks the pilot, drains the saved `STAMINA` attachment during a boost and syncs the `ATTITUDE` attachment. Removing `ATTITUDE` ends fly mode, and each side then levels out on its own.
 - The boost and fly mode descend keys use the `FLYING` key context, separate from the riding keys, so they can share keys with them.
 - The pilot's client follows its own flight instead of the synced attitude, so it sees no delay.
-- Every frame, `client.FlightControls` turns the pilot's look to the cross, so vanilla aims items, reach and attacks there. The camera has its own rotation. Use `GhastFlight.face` for the way the ghast faces, not the pilot's look.
+- Every frame and tick, `client.FlightControls` turns the pilot's look to the cross, so vanilla aims items, reach and attacks there. The camera has its own rotation. Use `GhastFlight.face` for the way the ghast faces, not the pilot's look.
 
 ## Pilot's camera
 
-See the [design report](../research/pilot-camera-design-2026-12-15.md).
+See the design reports on [where it stands](../research/pilot-camera-design-2026-12-15.md) and on [its motion and zoom](../research/flight-camera-dynamics-design-2026-12-16.md).
 
 - `client.PilotCamera` switches the view when this client's player takes or leaves the front seat, with `flight.PilotViewSwitch`, and says where the camera stands.
-- `flight.PilotFraming` works out where the camera stands from the corners of the ghast, its pilot and its blocks, the field of view and the window. It knows nothing of Minecraft, so JUnit covers it.
-- The camera isn't at the pilot's eyes. To find what the crosshair covers, use `FlightAim.line` and `covered`, which follow the line of sight from the real camera.
+- `flight.PilotFraming` works out where the camera stands from the corners of the ghast, its pilot and its blocks, the field of view and the window. It knows nothing of Minecraft, so JUnit covers it. `flight.CameraZoom` holds the zoom, which it applies.
+- `flight.ChaseMotion` lets the camera trail the ghast, on top of that place. It moves on once a tick from the ghast's turn and movement, and `flight.CameraLag` gives the exact state for any moment within the tick. Don't add up frames instead: the result would depend on the frame rate.
+- In fly mode the camera doesn't look where the ghast faces. For the ghast, use `GhastFlight`. For the picture, use `gameRenderer.mainCamera()`. Never steer by the camera.
+- The camera isn't at the pilot's eyes. To find what the crosshair covers, use `FlightAim.line` and `covered`. They follow the line of sight from the camera as it drew the last frame, which is what the player saw.
 - `client.PilotPick` lends that direction to vanilla's search for what the crosshair hits and to using items. `GhastDeckClient.pick` searches the pilot's own ghast from the camera.
 
 ## Rocket boosts

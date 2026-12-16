@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-16 15:52:21 UTC
+**Last modified** 2026-12-16 16:00:39 UTC
 
 # Codebase setup
 
@@ -102,7 +102,7 @@ The full client suite takes about two minutes, because each test class builds it
 | `rocket` | `GhastRocketsGameTest` | `GhastRocketsClientGameTest` |
 | `flight` | `GhastFlightGameTest` | `GhastFlightClientGameTest`, `GhastFlightAimClientGameTest`, `GhastFlightLockClientGameTest`, `GhastFlightCrosshairClientGameTest` |
 | `hover` | None. The server's part is in `GhastFlightGameTest` | `GhastHoverClientGameTest` |
-| `camera` | None. The server's part is in `GhastFireballsGameTest` | `GhastCameraClientGameTest`, `GhastCameraBuildClientGameTest` |
+| `camera` | None. The server's part is in `GhastFireballsGameTest` | `GhastCameraClientGameTest`, `GhastCameraBuildClientGameTest`, `GhastCameraMotionClientGameTest` |
 | `ropes` | None. The pull is in `GhastFlightGameTest` | `GhastRopesClientGameTest` |
 
 ### Test on a dedicated server
@@ -314,7 +314,7 @@ The [hover client test](../src/gametest/java/io/github/mcchicken811/superhappygh
 2. Drag the mouse. The circle follows with slight damping, with a thin line back to the centre, and the ghast keeps turning toward it. Small corrections should feel smooth, and quick flicks should arrive without a noticeable delay. Fly a full loop.
 3. Use **W** and **S** for speed, and **A** and **D** to roll. Hold **Space** and **Left Ctrl**: the ghast moves up and down a little faster than in hover mode, at the same speed even while boosting. Roll upside down, and **Left Ctrl** climbs. The stamina bar stays full.
 4. Hold **Left Shift**. The ghast speeds up and the stamina drains. When it runs out the ghast slows down but stays in fly mode. Let go, wait for a little to refill, and boost again.
-5. Charge and release **V** while boosting. The charge bar shows, and the shot flies ahead of you. Drag the circle over a block away from the screen's centre and fire, in first person and from behind (F5): the shot hits that block. With only sky under the circle, it goes straight ahead. A second ring shows whenever there is something to hit. Scroll to resize the circle. Get a zombie inside it: the cross stays in the centre. Set `autoAim` to `true` in `run/config/superhappyghast.json` and press **X** twice: now the cross jumps to it, wobbles, and steadies over 2 seconds. If the zombie walks, the cross runs ahead of it. Look away and back, and the wobble starts over. A cow is never locked. Hold **B** with shields mounted: they rise, and block arrows from the sides they are on even when you are rolled over.
+5. Charge and release **V** while boosting. The charge bar shows, and the shot flies ahead of you. Drag the circle over a block away from the screen's centre and fire, in first person and from behind (F5): the shot hits that block. With only sky under the circle, it goes straight ahead. A second ring shows whenever there is something to hit. Scroll to resize the circle, holding **Left Alt** in third person from behind. Get a zombie inside it: the cross stays in the centre. Set `autoAim` to `true` in `run/config/superhappyghast.json` and press **X** twice: now the cross jumps to it, wobbles, and steadies over 2 seconds. If the zombie walks, the cross runs ahead of it. Look away and back, and the wobble starts over. A cow is never locked. Hold **B** with shields mounted: they rise, and block arrows from the sides they are on even when you are rolled over.
 6. Use items with the cursor off to one side: eggs and arrows fly to the cross, and blocks go where it points. **E**, **Q** and the number keys work too. Open chat: the ghast flies straight on until you close it.
 7. Press **X** while rolled over. The ghast and your view turn smoothly upright within a second, with the normal controls back. Switch to fly mode again, boost, roll over and press **Z**: the ghast levels out and stops, then you get off and stand on top of it. Press **X** before it stops and you fly on instead.
 8. With a second player, check that they see the ghast tilt smoothly, that they fall through if they stand on it in fly mode, and that a passenger stays in their seat. A passenger who presses **Z** in fly mode should drop off at once, while the flight carries on.
@@ -331,9 +331,12 @@ The [flight client test](../src/gametest/java/io/github/mcchicken811/superhappyg
 5. Throw an egg and shoot an arrow while hovering in third person: they fly toward the crosshair.
 6. Build a house, a tall tower and a long plank on the ghast and pilot it. Each time the whole build is in view and the crosshair is free. The tower stands beside the crosshair. Look up and down, change the field of view, and fly.
 7. Hover without moving, with a block in hand, and turn round to look down at your ghast. The square under the crosshair is outlined, and a click places there. Mine a block and open a chest the same way. Take your time: the ghast keeps its heading.
-8. Set `pilotThirdPerson` to `false` in `run/config/superhappyghast.json` and board again: the view stays. Set `pilotCamera` to `false`: third person is vanilla's, without a crosshair.
+8. Set `pilotThirdPerson` to `false` in `run/config/superhappyghast.json` and board again: the view stays. Set `pilotCamera` to `false`: third person is vanilla's, without a crosshair, and scrolling doesn't zoom.
+9. In fly mode, turn hard, climb, dive, roll and boost. The ghast leans and shifts into each turn, rolls ahead of the view, and pulls away on a boost. Let go, and the camera catches up without swinging past. The ghast never leaves the screen. Shoot at a wall in the middle of a turn: the shot lands where the cross was.
+10. Scroll in hover and fly mode, with a mouse and a trackpad. The camera moves smoothly closer and further, and the crosshair stays free. Hold **Left Alt** and scroll: the circle changes size in fly mode, and the item changes while hovering. In first person, scrolling does that without the key. Leave and board again: the zoom stays.
+11. Set `cameraMotion` to `false` and board again: the ghast is fixed on screen in fly mode, and scrolling still zooms.
 
-The [camera client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastCameraClientGameTest.java) and the [test with builds](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastCameraBuildClientGameTest.java) cover these with real keys and take screenshots.
+The [camera client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastCameraClientGameTest.java), the [test with builds](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastCameraBuildClientGameTest.java) and the [motion and zoom test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastCameraMotionClientGameTest.java) cover these with real keys and take screenshots. How the motion feels needs a person.
 
 ## Verify rocket boosts
 
@@ -352,7 +355,7 @@ If a boost seems to be missing, look for `Can't keep up!` in `run/logs/latest.lo
 - [Shared Java](../src/main/java/) contains `SuperHappyGhast`, the initializer for both environments, plus the payloads (including the leave request), firing logic, mouth transform and charged fireball. Its `charge` package holds the reusable charge meter. [Client Java](../src/client/java/) contains `SuperHappyGhastClient`, the charge bar, the fireball renderer, the shooting face, the descend and leave keys in `RiderControls`, and the client mixins. Each package is `@NullMarked`, so types are non-null unless annotated `@Nullable`. Keep client-only imports in that source set.
 - [superhappyghast.mixins.json](../src/main/resources/superhappyghast.mixins.json) lists the shared mixins. [superhappyghast.client.mixins.json](../src/client/resources/superhappyghast.client.mixins.json) lists the client mixins, which `fabric.mod.json` loads on the client only.
 - The shared `rocket` package holds rocket boosts. `GhastRocketsClient` pushes the ghast, draws the rockets and sprays the sparks.
-- The shared `flight` package holds fly mode: the flight model, cursor, stamina, each ghast's attitude and the server's side. `FlightControls`, `FlightCamera`, `FlightCrosshair` and `FlightTilt` are its client half. The package also holds the plain Java for hover steering, `HoverTurn`, and for the pilot's camera, `PilotFraming` and `PilotViewSwitch`, and for the crosshair, `CrosshairPixels`, which `InvertedPixels` draws. `HoverSteering`, `PilotCamera` and `PilotPick` use them on the client.
+- The shared `flight` package holds fly mode: the flight model, cursor, stamina, each ghast's attitude and the server's side. `FlightControls`, `FlightCamera`, `FlightCrosshair` and `FlightTilt` are its client half. The package also holds the plain Java for hover steering, `HoverTurn`, and for the pilot's camera, `PilotFraming`, `CameraZoom`, `ChaseMotion`, `CameraLag` and `PilotViewSwitch`, and for the crosshair, `CrosshairPixels`, which `InvertedPixels` draws. `HoverSteering`, `PilotCamera` and `PilotPick` use them on the client.
 - The shared `deck` package holds the working blocks on the ghast: the grid in `DeckGrid`, the positions block code sees in `DeckRegion`, the blocks in `DeckBlocks`, collision in `DeckCollision` and `DeckTerrain`, and the rules for building in `GhastDeck`. `GhastDeckClient` draws them. The rules are block tags under `data/superhappyghast/tags/block/`.
 - The shared `seat` package holds chosen seats: `SeatChoice` picks the clicked side, and `GhastSeats` stores each rider's seat and boards players.
 - The shared `shield` package holds the mounted shields, raising, coverage and deflection, with the `happy_ghast_shields` item tag. `GhastShieldsClient` draws them.

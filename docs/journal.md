@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 15:52:21 UTC
+**Last modified** 2026-12-16 16:00:39 UTC
 
 # Development journal
 
@@ -9,11 +9,24 @@
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
 
+## 2026-12-16 16:00:39 UTC — Flight camera and zoom finished
+
+- **Request.** Finish the dynamic camera for fly mode and zooming by scrolling, saved unfinished below. Updated [FR-10](requirement/functional-requirement.md#fr-10--hover-and-fly-modes), [FR-11](requirement/functional-requirement.md#fr-11--client-options) and [FR-13](requirement/functional-requirement.md#fr-13--pilots-third-person-view), and wrote the [design report](research/flight-camera-dynamics-design-2026-12-16.md).
+- **Change.**
+  - The pilot's third-person camera trails the ghast's turns in fly mode, and its movement in both modes. The new option `cameraMotion` turns that off.
+  - Scrolling in that view zooms between 0.35 and 2.5 times the automatic distance. It stays for later rides.
+  - Aiming uses the camera of the last frame drawn, in every view but the front one. Before, it worked out where the camera would be, up to a tick ahead of the picture.
+- **Decisions.** The owner decided that holding Left Alt while scrolling resizes the circle in fly mode. That it also switches items in hover mode is my default, as are the delays, the limits and the option.
+- **Rule 10.** The owner's new rule, to follow vanilla and Fabric where possible, arrives with the merge. The report says what was used. Fabric's `ClientHotbarScrollEvents` wasn't, because it sees only whole steps and a trackpad would zoom in jumps.
+- **For tests.** From behind, plain scrolling zooms now. Set the view before scrolling the circle: views carry over from one client test to the next, and the locking test failed that way until it set its own. To measure the camera, place it with `gameRenderer.update(DeltaTracker.ONE)` first, because the last frame can be from any moment of a tick.
+- **Checks.** On the final code, the full offline `build` passed, with JUnit and 101 server game tests, and all camera, flight, hover, rocket and rider controls client tests passed in one run. Shots during hard turns passed within 0.1 blocks of what the cross covered. I looked at the screenshots of the manoeuvres and the zoom.
+- **Open.** How the motion and the zoom feel needs a person, also on a real trackpad. Other camera mods, shaders and multiplayer weren't tested with this.
+
 ## 2026-12-16 15:52:21 UTC — Inverted flight crosshair finished
 
 - **Request.** The owner asked for "the fly mode cross hair and circles should be made to invert the pixel colour instead of rendering as white (also remove their black outline)." This finishes the work saved below. Updated [FR-10](requirement/functional-requirement.md#fr-10--hover-and-fly-modes), the [design report](research/ghast-flight-modes-design-2026-12-15.md#the-crosshairs-colours), the architecture, the setup guide, the README and the compatibility report.
 - **Change.** The circles, the line and the cross invert what is behind them with vanilla's own blend, and the dark edge is gone. Inverting a pixel twice undoes it, so `CrosshairPixels` joins all the shapes into pixels without overlaps, and `InvertedPixels` draws them as one HUD element.
-- **Vanilla and Fabric first.** The owner's new rule. The blend, the HUD element's interface and the registry are theirs, with no new mixin or shader. Only choosing the pixels is our own. The design report says why.
+- **Vanilla and Fabric first.** [Rule 10](project-rule.md). The blend, the HUD element's interface and the registry are theirs, with no new mixin or shader. Only choosing the pixels is our own. The design report says why.
 - **Bugs found by the tests.** Rounding could leave out a pixel where a circle's edge fell exactly on pixel centres, and a level line one pixel thick could vanish.
 - **Checks.**
   - The full offline build passed with 101 server game tests. The four flight client tests passed without other mods, and with Sodium, Iris, ImmediatelyFast and Complementary shaders. The new crosshair test also passed with only Sodium and ImmediatelyFast. The other client tests were not run.
@@ -49,6 +62,11 @@ flaky tests, workarounds, or open issues relevant to the next contributor.
 
 - **Unfinished.** The agent was stopped because the usage limit was reached. Its work is saved as it stood. The final build and test runs were not finished or not checked, so run them before merging.
 
+## 2026-12-16 06:28:31 UTC — Flight camera and zoom, saved unfinished
+
+- **Unfinished.** The agent was stopped because the usage limit was reached. Its work is saved as it stood. The final build and test runs were not finished or not checked, so run them before merging.
+- **Owner's decision.** In fly mode, Left Alt with scrolling resizes the circle, because plain scrolling zooms.
+
 ## 2026-12-16 06:12:25 UTC — Armour as a layer of its own
 
 - **Request.** The owner asked for worn armour to appear "as a separate floating layer between the happy ghast bare skin and the harness layer", like armour that is worn. Before, it stood 0.02 blocks off the skin. Extended the [armour design report](research/ghast-armor-design-2026-12-15.md#the-worn-layer) and [FR-5](requirement/functional-requirement.md#fr-5--armour-and-equipment-screen).
@@ -57,7 +75,7 @@ flaky tests, workarounds, or open issues relevant to the next contributor.
   - The worn textures have a dark inside with a lighter edge, and the skirt is cut into separate flaps with open corners. The style is unchanged.
   - Ropes are drawn around the armour instead of under it, and shields keep their place.
 - **My choices.** Shrinking the body instead of enlarging the harness, the sizes, the thickness and the cuts.
-- **Vanilla's way.** The owner's new rule is to follow vanilla's and Fabric's code where possible. The shell was first a model class of its own. It is now a model layer for vanilla's `HappyGhastModel`, registered with Fabric, as horse armour and the ghast's ropes are. The report lists the two small mixins that remain, and why.
+- **Vanilla's way.** [Rule 10](project-rule.md) is to follow vanilla's and Fabric's code where possible. The shell was first a model class of its own. It is now a model layer for vanilla's `HappyGhastModel`, registered with Fabric, as horse armour and the ghast's ropes are. The report lists the two small mixins that remain, and why.
 - **Checks.**
   - The full offline build passed with 101 server game tests. The armour, shield, form, rocket, deck and rope client tests passed. The deck's server test ran in single player.
   - Both armour client tests also passed with Sodium, Iris, ImmediatelyFast, EntityCulling and Complementary shaders.
@@ -69,6 +87,13 @@ flaky tests, workarounds, or open issues relevant to the next contributor.
 
 - **Request.** The owner asked for a general guideline in [project-rule.md](project-rule.md) to follow vanilla's or Fabric's code where possible, for compatibility with other mods. It is Rule 10. The request is the consent that Rule 1 needs.
 - **Checks.** None needed, because no code changed.
+
+## 2026-12-16 05:40:18 UTC — Research on cameras behind spaceships
+
+- **Request.** The owner wants a dynamic, damped camera in fly mode, "so the ghast does not stay like a fixed model to the screen", researched in games such as No Man's Sky first. They also want to zoom by scrolling in the pilot's third-person view. Work happens in the `feat/flight-camera` worktree.
+- **Result.** The [report](research/space-game-chase-camera-2026-12-16.md) covers No Man's Sky's decoded camera settings, Star Fox 64's source, other games and the general technique. The camera should trail the ghast's turns and movement with a short exponential delay, within limits, and aiming should use the camera that drew the picture.
+- **Limits.** No Man's Sky's values aren't public. Nothing dependable was found on Everspace or Ace Combat.
+- **Checks.** No code changed, so no tests were run.
 
 ## 2026-12-16 05:25:17 UTC — Building tested on a dedicated server
 

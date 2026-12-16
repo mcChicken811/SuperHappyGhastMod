@@ -155,4 +155,24 @@ public final class PilotFraming {
         double up = lowestUp > highestUp ? highestUp : Math.clamp(clear * back, lowestUp, highestUp);
         return new PilotView(right, up, back);
     }
+
+    /**
+     * Moves the camera nearer or further than where it fits everything. The pilot stays at the same place on screen and the
+     * middle stays free, but from nearer the ends of the ghast and its build leave the screen.
+     *
+     * @param where where the ghast goes
+     * @param fitting the place that fits it, from {@link #view}
+     * @param zoom what to multiply the distance by
+     * @return the place
+     */
+    public PilotView zoomed(Side where, PilotView fitting, double zoom) {
+        double back = Math.min(fitting.back() * zoom, FARTHEST);
+        double share = back / fitting.back();
+        double right = switch (where) {
+            case BELOW -> fitting.right() * share;
+            case LEFT -> rightmost + clear * back;
+            case RIGHT -> leftmost - clear * back;
+        };
+        return new PilotView(right, where == Side.BELOW ? highest + clear * back : fitting.up() * share, back);
+    }
 }

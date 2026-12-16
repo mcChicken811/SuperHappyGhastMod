@@ -106,6 +106,8 @@ public final class FlightControls {
         // Before the ghast ticks, so a change of mode applies to the whole tick.
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
             if (!client.isPaused()) {
+                // The ghast has moved on since the last frame.
+                lookThroughCross(1.0F);
                 update(client);
             }
         });
@@ -195,7 +197,7 @@ public final class FlightControls {
     }
 
     /**
-     * Resizes the aiming circle with the mouse wheel instead of switching items.
+     * Resizes the aiming circle with the mouse wheel instead of switching items, unless the wheel zooms the camera.
      *
      * @param x vanilla's scaled sideways scroll. macOS turns the wheel sideways while Shift, the boost, is held.
      * @param y vanilla's scaled scroll, positive away from the player
@@ -242,14 +244,19 @@ public final class FlightControls {
         lastFrame = now;
         if (flight != null) {
             CURSOR.follow(Math.min(seconds, MAX_FRAME));
-            lookThroughCross(Minecraft.getInstance());
         }
     }
 
-    // Turns the pilot's look to the cross, for using items, reaching and attacking. The view itself stays on the ghast.
-    private static void lookThroughCross(Minecraft client) {
+    /**
+     * Turns the pilot's look to the cross in fly mode, for using items, reaching and attacking. The view itself stays on
+     * the ghast. Called once the camera is in place for a frame, because that decides what the cross covers.
+     *
+     * @param partialTick the fraction of a tick to look from
+     */
+    public static void lookThroughCross(float partialTick) {
+        Minecraft client = Minecraft.getInstance();
         LocalPlayer player = client.player;
-        Vec3 direction = FlightAim.pilotLook(client);
+        Vec3 direction = FlightAim.pilotLook(client, partialTick);
         if (player != null && direction != null) {
             double across = Math.hypot(direction.x, direction.z);
             look(player, Math.toDegrees(Math.atan2(-direction.x, direction.z)),
