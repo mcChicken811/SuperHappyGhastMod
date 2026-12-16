@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 05:25:17 UTC
+**Last modified** 2026-12-16 05:40:18 UTC
 
 # Development journal
 
@@ -8,6 +8,13 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 05:40:18 UTC — Research on cameras behind spaceships
+
+- **Request.** The owner wants a dynamic, damped camera in fly mode, "so the ghast does not stay like a fixed model to the screen", researched in games such as No Man's Sky first. They also want to zoom by scrolling in the pilot's third-person view. Work happens in the `feat/flight-camera` worktree.
+- **Result.** The [report](research/space-game-chase-camera-2026-12-16.md) covers No Man's Sky's decoded camera settings, Star Fox 64's source, other games and the general technique. The camera should trail the ghast's turns and movement with a short exponential delay, within limits, and aiming should use the camera that drew the picture.
+- **Limits.** No Man's Sky's values aren't public. Nothing dependable was found on Everspace or Ace Combat.
+- **Checks.** No code changed, so no tests were run.
 
 ## 2026-12-16 05:25:17 UTC — Building tested on a dedicated server
 

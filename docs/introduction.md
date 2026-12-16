@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:19:26 UTC
 
-**Last modified** 2026-12-16 05:25:17 UTC
+**Last modified** 2026-12-16 05:40:18 UTC
 
 # SuperHappyGhastMod · Agent guide
 
@@ -36,6 +36,7 @@ Start with the rules and the latest journal entry before making changes.
 | [Flight modes design](research/ghast-flight-modes-design-2026-12-15.md) | Hover and fly modes, spaceship controls, the quaternion attitude, boost stamina, and which choices were the owner's. |
 | [Pilot's camera design](research/pilot-camera-design-2026-12-15.md) | The automatic third-person view, how its camera fits the ghast and its build, and how shots, clicks and thrown items follow the crosshair. |
 | [No Man's Sky mouse flight](research/no-mans-sky-mouse-flight-2026-12-15.md) | How that game damps its flight cursor, what is and isn't known, and how fly mode does something similar. |
+| [Space game chase cameras](research/space-game-chase-camera-2026-12-16.md) | How No Man's Sky, Star Fox 64 and others let the camera trail the ship, what is documented, and what it means for fly mode. |
 | [Seats design](research/ghast-seats-design-2026-12-15.md) | Choosing a seat by clicking, front-seat steering, taken seats, and which choices were the owner's. |
 | [Shields design](research/ghast-shields-design-2026-12-15.md) | Mounted shields, raising, coverage and deflection, wear, drawing, and which choices were the owner's. |
 | [Rider controls design](research/rider-controls-design-2026-12-15.md) | Descend and leave keys, hover steering, why sneak is withheld on the client, and which choices were the owner's. |
