@@ -18,6 +18,7 @@
       "io.github.mcchicken811.superhappyghast.GhastRocketsGameTest"
     ],
     "fabric-client-gametest": [
+      "io.github.mcchicken811.superhappyghast.GhastTwoPlayersClientGameTest",
       "io.github.mcchicken811.superhappyghast.FireballKeyGameTest",
       "io.github.mcchicken811.superhappyghast.GhastFormsClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastArmorClientGameTest",

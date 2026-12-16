@@ -92,7 +92,7 @@ public class GhastDeckServerClientGameTest implements FabricClientGameTest {
     }
 
     // Only the person running the tests can accept it, with -PminecraftEula=true. See docs/code-base-setup.md.
-    private static boolean eulaAccepted() {
+    static boolean eulaAccepted() {
         Path eula = Path.of("eula.txt");
         try {
             return Files.exists(eula) && Files.readAllLines(eula).contains("eula=true");

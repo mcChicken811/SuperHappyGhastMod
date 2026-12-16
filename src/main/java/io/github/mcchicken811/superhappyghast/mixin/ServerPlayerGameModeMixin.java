@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerPlayerGameMode;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
@@ -26,7 +27,15 @@ abstract class ServerPlayerGameModeMixin {
     @WrapMethod(method = "useItemOn")
     private InteractionResult superhappyghast$useOnGhast(ServerPlayer player, Level level, ItemStack stack,
             InteractionHand hand, BlockHitResult hit, Operation<InteractionResult> original) {
-        return DeckView.during(player, hit.getBlockPos(), () -> original.call(player, level, stack, hand, hit));
+        InteractionResult result = DeckView.during(player, hit.getBlockPos(),
+                () -> original.call(player, level, stack, hand, hit));
+        // The player's game may have used up a block for a square that someone else was quicker to fill. Vanilla only
+        // sends the blocks again, so send the items too, as its useItem does.
+        if (!result.consumesAction() && stack.getItem() instanceof BlockItem
+                && DeckRegion.inRegions(hit.getBlockPos().getY())) {
+            player.inventoryMenu.sendAllDataToRemote();
+        }
+        return result;
     }
 
     @ModifyExpressionValue(method = "useItemOn", at = @At(value = "INVOKE",

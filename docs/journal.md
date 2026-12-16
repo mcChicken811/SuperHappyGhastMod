@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 05:53:33 UTC
+**Last modified** 2026-12-16 06:28:31 UTC
 
 # Development journal
 
@@ -8,6 +8,15 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 06:28:31 UTC — Two-player test, saved unfinished
+
+- **Change.** `GhastTwoPlayersClientGameTest` runs two games on a dedicated server, the second through `SecondPlayer`, and can delay it with `SlowLink`. Run it with `-PgameTests=twoplayers -PminecraftEula=true`.
+- **Fixed.** When two players click one square at once, the slower one saw a block missing from their hand. The server now sends the items again with vanilla's `sendAllDataToRemote`.
+- **Passed on a fast connection.** Building side by side, the race for one square, mining each other's block, sharing a chest, and holding still for someone standing on the ghast.
+- **Not run yet.** Riding and flying together, joining late, and everything on the slow connection. The last change to the test was never run, and neither was the full build.
+- **Settings.** `.claude/settings.json` keeps agents' prompt cache for an hour, because game tests often take longer than five minutes.
+- **Next.** Finish these checks, then merge `feat/armor-layer` (finished, `299866c`), `feat/flight-camera` and `feat/inverted-crosshair` (both unfinished) from `.worktrees/`.
 
 ## 2026-12-16 05:53:33 UTC — New project rule: follow vanilla and Fabric
 
