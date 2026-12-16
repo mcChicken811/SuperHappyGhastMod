@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-16 18:08:33 UTC
+**Last modified** 2026-12-16 18:21:03 UTC
 
 # Codebase setup
 
@@ -97,6 +97,7 @@ The full client suite takes about two minutes, because each test class builds it
 | `armor` | `GhastArmorGameTest` | `GhastArmorClientGameTest`, `GhastArmorLayersClientGameTest` |
 | `rider-controls` | `GhastRiderControlsGameTest` | `GhastRiderControlsClientGameTest` |
 | `shields` | `GhastShieldsGameTest` | `GhastShieldsClientGameTest` |
+| `mob-target` | `GhastMobTargetGameTest` | None |
 | `seats` | `GhastSeatsGameTest` | `GhastSeatsClientGameTest` |
 | `deck` | `GhastDeckGameTest`, `GhastDeckEdgeCasesGameTest`, `GhastDeckCollisionGameTest` | `GhastDeckClientGameTest`, `GhastDeckCollisionClientGameTest`, `GhastDeckServerClientGameTest` |
 | `rocket` | `GhastRocketsGameTest` | `GhastRocketsClientGameTest` |
@@ -134,7 +135,7 @@ To pick one class, use its whole name, such as `-PgameTests=GhastShieldsClientGa
 
 In client tests that look through the pilot's eyes, open `ClientOptions.ownView()` before the world. Otherwise boarding switches to third person.
 
-In server tests, make players with `MockPlayers.survival`, which puts them inside the arena. Vanilla makes them at the world's origin, and a rider who starts there picks up other tests' dropped items.
+In server tests, make players with `MockPlayers.survival`, which puts them inside the arena. If mobs have to find the player by themselves, use `MockPlayers.survivalInLevel` and take the player out again with `leave`. Vanilla makes them at the world's origin, and a rider who starts there picks up other tests' dropped items.
 
 To run single server tests, pass vanilla's test selector, which accepts `*` and `?`. A test's ID is `superhappyghast-test:` followed by its class and method names joined by `_`. Fabric adds an underscore only where a lower-case letter meets a capital, then lower-cases everything, so `shieldsShareACooldown` becomes `shields_share_acooldown`.
 

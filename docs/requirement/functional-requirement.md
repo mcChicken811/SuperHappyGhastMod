@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-16 18:08:33 UTC
+**Last modified** 2026-12-16 18:21:03 UTC
 
 # Functional requirements
 
@@ -224,4 +224,11 @@ and the observable result that confirms it works. Link any associated
 - A hovering pilot who looks round at their ghast without moving can place, mine and use blocks under the crosshair for as long as they like.
 - The switch, the camera and its trailing can each be turned off ([FR-11](#fr-11--client-options)).
 
-See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [pilot's camera](../research/pilot-camera-design-2026-12-15.md), [its motion and zoom](../research/flight-camera-dynamics-design-2026-12-16.md), [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), [free building](../research/ghast-deck-grid-design-2026-12-15.md) and the [first](../research/ghast-deck-design-2026-12-15.md) and [second](../research/ghast-deck-blocks-design-2026-12-15.md) deck designs it replaced, the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls and hover steering](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).
+### FR-14 — Mobs attack ridden ghasts
+
+- When a mob starts to target a player on a Happy Ghast, in any seat, there is a 66% chance that it targets the ghast instead. Otherwise it goes after the player as usual.
+- It decides once for each new target: when it notices the player, is provoked by them, or finds them again after losing them, and when a player it already targets gets on. It doesn't decide again while its target stays the same.
+- This holds for every mob that targets a player. Only mobs on the same ghast, on its team, or that can't attack it stay after the player.
+- A mob that targets the ghast attacks it and gives up by its own rules. Raised [shields](#fr-7--mounted-shields) protect the ghast.
+
+See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover [mobs that attack ridden ghasts](../research/ghast-mob-target-design-2026-12-16.md), the [pilot's camera](../research/pilot-camera-design-2026-12-15.md), [its motion and zoom](../research/flight-camera-dynamics-design-2026-12-16.md), [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), [free building](../research/ghast-deck-grid-design-2026-12-15.md) and the [first](../research/ghast-deck-design-2026-12-15.md) and [second](../research/ghast-deck-blocks-design-2026-12-15.md) deck designs it replaced, the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls and hover steering](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

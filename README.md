@@ -92,3 +92,5 @@ Dress your Happy Ghast in armour made from leather, copper, chainmail, iron, gol
 The same screen has eleven shield slots: three on each side of the ghast, and two on the front either side of its mouth. Mounted shields hang under the armour with their patterns. Hold **B** as the pilot to raise them: they bounce back arrows and fireballs from their own side, and block melee hits, explosions and whatever else your own shield would, with a shared quarter-second cooldown. They wear like a player's shield. The ghast can't shoot while its shields are up.
 
 Axes wear the shields down. The orange bar shows what they can still take: each axe hit costs a fifth, and the fifth one breaks them for 5 seconds. Six seconds without a hit, and the bar refills. Nobody can slip past the shields by walking into your ghast either, because it pushes them out.
+
+You will need them: two out of three mobs that come after you while you ride go for your ghast instead.

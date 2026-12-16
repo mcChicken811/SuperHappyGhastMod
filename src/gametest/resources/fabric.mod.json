@@ -15,7 +15,8 @@
       "io.github.mcchicken811.superhappyghast.GhastDeckCollisionGameTest",
       "io.github.mcchicken811.superhappyghast.GhastDeckEdgeCasesGameTest",
       "io.github.mcchicken811.superhappyghast.GhastFlightGameTest",
-      "io.github.mcchicken811.superhappyghast.GhastRocketsGameTest"
+      "io.github.mcchicken811.superhappyghast.GhastRocketsGameTest",
+      "io.github.mcchicken811.superhappyghast.GhastMobTargetGameTest"
     ],
     "fabric-client-gametest": [
       "io.github.mcchicken811.superhappyghast.GhastTwoPlayersClientGameTest",

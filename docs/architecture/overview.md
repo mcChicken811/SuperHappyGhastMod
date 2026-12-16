@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-16 18:08:33 UTC
+**Last modified** 2026-12-16 18:21:03 UTC
 
 # Fabric startup and fireballs
 
@@ -33,6 +33,7 @@ Both environments apply the [shared mixin config](../../src/main/resources/super
 - `EntityMixin` puts the eyes of a tilted ghast's pilot above their seat along the ghast's up direction.
 - `EntityOnDeckMixin`, `LivingEntityMixin` and `LevelNoCollisionMixin` make entities walk on [deck blocks](#deck), and ghasts stop when their blocks meet terrain. The last one only matters with Lithium. `ClipContextAccessor` tells which rays belong to projectiles.
 - `LeashableMixin` pulls whatever hangs from a tilted ghast toward its turned body. Vanilla turns the rope points only by yaw.
+- `StopAttackingIfTargetInvalidMixin` lets piglins and others keep a [ridden ghast as their target](#mobs-that-attack-ridden-ghasts).
 - `AbstractArrowAccessor` reads an arrow's base damage for shield wear.
 - `ServerPlayerMixin` opens that screen.
 - `LevelMixin`, `ServerLevelMixin`, `PlayerListMixin`, `PlayerMixin`, `ServerGamePacketListenerImplMixin`, `ServerPlayerGameModeMixin`, `WorldBorderMixin`, `SignBlockEntityMixin`, `EnchantingTableBlockEntityMixin`, `LevelTicksMixin`, `BlockItemMixin`, `TallBlockMixin`, `ScaffoldingBlockItemMixin`, `PistonBaseBlockMixin`, `PistonMovingBlockEntityMixin`, `FallingBlockEntityMixin`, `HopperBlockEntityMixin` and `TntBlockMixin` make blocks on the [deck](#deck) work.
@@ -128,6 +129,10 @@ The `shield` package and its [design report](../research/ghast-shields-design-20
 - `blockUsingItem` is where vanilla disables a player's shield. There the ghast calls `GhastShields.strike`, which wears down the synced, unsaved `HEALTH` attachment, a `ShieldHealth`. `GhastShieldsClient.healthShown` gives it to the HUD's charge bar.
 - `BodyPush` keeps players and mobs out of the body, from vanilla's `doPush`. It runs on both sides, because each client moves its own player.
 - `GhastShieldsClient` resolves each shield with vanilla's `ItemModelResolver` and draws it from a render layer in body-model space. The raise and recoil come from `ShieldGuard` and game time.
+
+## Mobs that attack ridden ghasts
+
+See the [design report](../research/ghast-mob-target-design-2026-12-16.md). `RiddenGhastTargetGoal` is added to every mob when it loads, through Fabric's `ServerEntityEvents.ENTITY_LOAD`. It watches the mob's target and sometimes replaces a player on a ghast with the ghast. Don't change how particular mobs find targets.
 
 ## Seats
 

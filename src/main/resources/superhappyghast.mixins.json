@@ -29,6 +29,7 @@
     "ServerPlayerGameModeMixin",
     "ServerPlayerMixin",
     "SignBlockEntityMixin",
+    "StopAttackingIfTargetInvalidMixin",
     "TallBlockMixin",
     "TntBlockMixin",
     "WorldBorderMixin"

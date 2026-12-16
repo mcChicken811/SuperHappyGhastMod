@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 18:08:33 UTC
+**Last modified** 2026-12-16 18:21:03 UTC
 
 # Development journal
 
@@ -8,6 +8,15 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 18:21:03 UTC — Mobs attack the ghast of a player they are after
+
+- **Request.** The owner asked that a mob that targets a player on a ghast targets the ghast instead 66% of the time, each time it starts to come after them, with vanilla's code or Fabric API where possible. Added [FR-14](requirement/functional-requirement.md#fr-14--mobs-attack-ridden-ghasts) and the [design report](research/ghast-mob-target-design-2026-12-16.md).
+- **Change.** `RiddenGhastTargetGoal`, a vanilla goal that Fabric's entity load event gives to every mob. One mixin, into `StopAttackingIfTargetInvalid`, keeps piglins, brutes, creakings and breezes from dropping the ghast at once.
+- **My choices.** Riders in any seat count, getting on counts as a new target, neutral mobs are included, and a mob stays with the ghast when its rider gets off.
+- **Checks.** The full offline build passed with 112 server game tests, 4 of them new. The new tests and the shields' also passed with Lithium, Krypton and FerriteCore. The brute's test fails without the mixin. **No client game tests were run,** because only the server changed.
+- **For tests.** Vanilla's mock player in the level is always creative, and mobs ignore those. `MockPlayers.survivalInLevel` makes one they find.
+- **Open.** Whether 66% feels right in play, and how fast a ghast without shields now dies at night, is for the owner to judge.
 
 ## 2026-12-16 18:08:33 UTC — Shields block melee and more, shield health, and keeping others out
 
