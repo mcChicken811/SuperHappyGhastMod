@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 06:28:31 UTC
+**Last modified** 2026-12-16 15:47:00 UTC
 
 # Development journal
 
@@ -8,6 +8,15 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 15:47:00 UTC — Two players tested on a server
+
+- **Request.** The owner asked to test building, riding and flying with two players, and slow connections. Extended the [free building report](research/ghast-deck-grid-design-2026-12-15.md#verification) and the [setup guide](code-base-setup.md#test-two-players).
+- **Result.** Every scene passed on a fast and on a slow connection. Both players and the server agreed on blocks, places and headings, and the server took back no movement.
+- **Bug fixed.** After two players clicked one square at once, the slower one saw a block too few in their hand. Vanilla has the same fault. On a ghast the server now sends the items again, with vanilla's own call.
+- **Checks.** The two-player test passed. The full build and the client suite run once the open worktree branches are merged.
+- **Lesson.** Java doesn't list `-XstartOnFirstThread` among a game's options, so a second game started from the first needs it added on macOS. The test server also has a whitelist.
+- **Open.** Shields, rockets, forms and armour are untested with two players.
 
 ## 2026-12-16 06:28:31 UTC — Two-player test, saved unfinished
 

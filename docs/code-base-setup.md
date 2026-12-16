@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-16 05:25:17 UTC
+**Last modified** 2026-12-16 15:47:00 UTC
 
 # Codebase setup
 
@@ -114,6 +114,19 @@ The full client suite takes about two minutes, because each test class builds it
 ```
 
 The test then joins a real server on this computer. Its files, `eula.txt` included, stay in `build/run/clientGameTest/`.
+
+### Test two players
+
+`GhastTwoPlayersClientGameTest` starts a second game beside the first, and lets both play on one dedicated server. It needs the EULA flag too, and does nothing without it:
+
+```sh
+./gradlew -PclientGameTests -PgameTests=twoplayers -PminecraftEula=true runClientGameTest
+```
+
+- The first game runs the test and the server. `SecondPlayer` starts the second one, with its files in `build/run/clientGameTestGuest/`, and tells it what to do over a local socket. Its log is `output.log` there.
+- Every scene runs twice: directly, and through `SlowLink`, which delays the second player by 150 to 190 milliseconds each way.
+- Both games and the server need about 4 GB of free memory, and the test takes about four minutes.
+- Keep the class first in the list of client tests in `fabric.mod.json`. The second game runs it too, and then ends before any other test.
 
 ### Pick a test class
 
@@ -280,7 +293,6 @@ The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappygha
 
 ### Known deck problems
 
-- **Two players together are untested.** One player on a [dedicated server](#test-on-a-dedicated-server) works.
 - **A moving ghast carries nobody** on its blocks, like on its back. It stops for players.
 - **Walls have small steps** while the ghast isn't square to the world.
 - **Forced riding.** `/ride` can still seat a rider when every seat is taken or blocked.

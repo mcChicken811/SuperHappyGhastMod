@@ -1,6 +1,6 @@
 **Created** 2026-12-15 17:37:58 UTC
 
-**Last modified** 2026-12-16 05:25:17 UTC
+**Last modified** 2026-12-16 15:47:00 UTC
 
 # Building freely on a Happy Ghast
 
@@ -54,6 +54,7 @@ This replaces the fifteen spots of the [first](ghast-deck-design-2026-12-15.md) 
 - **`DeckRegion`** is a ghast's 128x128 piece of the level, worked out from its entity id, with the first layer at height 1985. Regions lie above height 1920. One shift and one turn convert a whole region to the ghast, so the conversion is the same for every block. In the body, block code sees dirt, so that torches and plants stand.
 - **`DeckBlocks`** holds one side's blocks. Its `set` repeats what `LevelChunk.setBlockState` and `Level.setBlock` do, in the same order, so neighbours hear about changes. It also runs scheduled ticks, block events and block entities, and counts blocks.
 - **Syncing.** The server sends what changed once a tick, through the `DECK` attachment. A client trusts what its player did for a second at most, or until the server's answer matches. Vanilla would undo such changes, because it waits for block updates that never come, so it doesn't track them here.
+- **Lost races.** When a placement fails, vanilla only sends the two squares again, so a player who was too late would see a block missing from their hand until that slot changes. `ServerPlayerGameModeMixin` then also calls `sendAllDataToRemote`, as vanilla's `useItem` does.
 - **Placing.** `GhastDeck.clip` finds the aimed block or square of the top face. Vanilla's `useItemOn` does the rest. `DeckView` turns the player's look into the ghast's frame during the click, so every block faces the right way whatever the ghast's direction. `BlockItemMixin` asks `GhastDeck.refusal` just before vanilla changes the level. It sees the final block and place, and knows both halves of a door.
 - **`DeckRules`** has the tags for data packs: `happy_ghast_too_heavy`, `happy_ghast_can_carry`, `happy_ghast_cannot_place` and `happy_ghast_inert`. They limit what players place, not what blocks do, or a piston couldn't move anything. The two tags for small decorations are gone.
 - **Drawing.** Faces against another block or the body are left out, as in chunks. The box that decides whether to draw the ghast includes the whole build.
@@ -132,6 +133,13 @@ The pilot's client does this alone. The server sees the ghast turned slightly di
   - a pressed button after two reloads, sand that settles again, hoppers and dropped items, a replaced chest under a hopper, and a dispenser on a turned ghast;
   - clicks sent from out of reach or at the ghast's body, and no chunks loaded around a region.
 - **Leaving and joining again, client game test** (`GhastDeckServerClientGameTest`), with real input: outline, placing, a refusal and its hint, a chest, another player's mining cracks, mining, a blocked and an open seat, stairs, and the build, its contents and the player's place on it after leaving and coming back. It passes in single player and on a [dedicated server](../code-base-setup.md#test-on-a-dedicated-server), over a local network connection.
+- **Two players, client game test** (`GhastTwoPlayersClientGameTest`), with two games on a [dedicated server](../code-base-setup.md#test-two-players), once directly and once with a third of a second of delay there and back:
+  - building side by side, both clicking one square at once, mining each other's block, and sharing a chest;
+  - a ghast that holds still for who stands on it, whatever its pilot does;
+  - a pilot and a passenger looking round, flying, building from their seats and rolling in fly mode;
+  - getting off in the air, and joining late.
+
+  Both players and the server ended every scene with the same blocks, place and heading, and the server never took back a movement. In flight the passenger sees the ghast up to 0.5 blocks behind on a fast connection and 1.2 on the slow one, as for any vanilla mount.
 - **Collision, JUnit.** `DeckPoseTest` checks exact quarter turns, the slices at other angles, and how a box stops at, slides along and leaves another.
 - **Collision, server game tests** (`GhastDeckCollisionGameTest`, 13 tests):
   - standing, walls, slabs, stairs and a block past the edge, on square and turned ghasts;
@@ -147,7 +155,7 @@ The pilot's client does this alone. The server sees the ghast turned slightly di
 
 ## Limits
 
-- **Two players together are untested**, and so are slow connections. The dedicated server test has only one client, on the same computer.
+- More than two players are untested, and so is a connection that loses data for a while.
 - **A moving ghast carries nobody.** Blocks slide from under mobs and items, as a ghast's back does. Only a player makes it stop.
 - A ghast that stops for a player turns square at once, up to 45 degrees, and its blocks turn with it.
 - Walls of a ghast at an angle have small steps, and a ghast at an angle can cut a corner of terrain by up to 0.2 blocks.
