@@ -1,6 +1,6 @@
 **Created** 2026-12-15 00:48:54 UTC
 
-**Last modified** 2026-12-15 18:46:56 UTC
+**Last modified** 2026-12-16 05:25:17 UTC
 
 # Descend and leave keys for Happy Ghast riders
 
@@ -60,7 +60,7 @@ What follows from it:
 
 - **A shot behind** still leaves from the mouth, in front. It passes through the ghast, which vanilla's projectiles ignore at first, and flies to the crosshair. The shooting face stays in front.
 - **Rocket boosts** in hover mode stay in the plane of the ghast's side faces, so a boost while looking behind goes the way the ghast faces.
-- **A pilot who boards by clicking the face** looks at the ghast, so they start out looking behind. Before, the ghast turned round to their look. Now it does when they move off.
+- **A pilot who boards by clicking the face** looks at the ghast, so they start out looking behind. Before, the ghast turned round to their look. Now it does when they move off. The owner chose to keep it this way instead of turning the pilot to face forward.
 - The pilot's drawn body turns with their look, as vanilla does for riders.
 
 ## Verification

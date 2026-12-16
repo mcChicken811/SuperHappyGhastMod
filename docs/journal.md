@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 05:20:42 UTC
+**Last modified** 2026-12-16 05:25:17 UTC
 
 # Development journal
 
@@ -8,6 +8,13 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 05:25:17 UTC — Building tested on a dedicated server
+
+- **Owner's decisions.** A pilot who boards by clicking the ghast's face keeps looking back at it; boarding won't turn them. The owner pointed out that they accepted the Minecraft EULA long ago, in `run/eula.txt` on 2026-12-14.
+- **Checks.** `GhastDeckServerClientGameTest` passed on a real dedicated server with `-PminecraftEula=true`. The client joined over a local connection, built, used a chest, mined, boarded, walked on the build, left, and found everything intact after rejoining.
+- **Docs.** The setup guide now records the owner's acceptance, so nobody has to ask again. The introduction, the free building report and the rider controls report are updated.
+- **Open.** Two players together and slow connections are untested.
 
 ## 2026-12-16 05:20:42 UTC — Document check after the merge
 

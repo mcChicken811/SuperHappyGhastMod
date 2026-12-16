@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-16 05:20:42 UTC
+**Last modified** 2026-12-16 05:25:17 UTC
 
 # Codebase setup
 
@@ -107,7 +107,7 @@ The full client suite takes about two minutes, because each test class builds it
 
 ### Test on a dedicated server
 
-`GhastDeckServerClientGameTest` runs in single player unless you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA), which a dedicated server needs. Accepting it is your own choice, so no script or agent should do it for you. After reading it, run:
+`GhastDeckServerClientGameTest` runs in single player unless you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA), which a dedicated server needs. Accepting it is your own choice, so no script or agent should do it for you. The owner accepted it for this project on 2026-12-14, in `run/eula.txt`, and confirmed it for this test on 2026-12-16. The test has its own folder and doesn't read that file, so pass the flag:
 
 ```sh
 ./gradlew -PclientGameTests -PgameTests=deckserver -PminecraftEula=true runClientGameTest
@@ -280,7 +280,7 @@ The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappygha
 
 ### Known deck problems
 
-- **Multiplayer is untested.** See [Test on a dedicated server](#test-on-a-dedicated-server).
+- **Two players together are untested.** One player on a [dedicated server](#test-on-a-dedicated-server) works.
 - **A moving ghast carries nobody** on its blocks, like on its back. It stops for players.
 - **Walls have small steps** while the ghast isn't square to the world.
 - **Forced riding.** `/ride` can still seat a rider when every seat is taken or blocked.

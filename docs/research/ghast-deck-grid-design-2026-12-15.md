@@ -1,6 +1,6 @@
 **Created** 2026-12-15 17:37:58 UTC
 
-**Last modified** 2026-12-16 05:20:42 UTC
+**Last modified** 2026-12-16 05:25:17 UTC
 
 # Building freely on a Happy Ghast
 
@@ -131,7 +131,7 @@ The pilot's client does this alone. The server sees the ghast turned slightly di
   - contents and menus when the ghast changes dimension, dies or goes away;
   - a pressed button after two reloads, sand that settles again, hoppers and dropped items, a replaced chest under a hopper, and a dispenser on a turned ghast;
   - clicks sent from out of reach or at the ghast's body, and no chunks loaded around a region.
-- **Leaving and joining again, client game test** (`GhastDeckServerClientGameTest`), with real input: outline, placing, a refusal and its hint, a chest, another player's mining cracks, mining, a blocked and an open seat, stairs, and the build, its contents and the player's place on it after leaving and coming back. It has run in single player only. With the [Minecraft EULA accepted](../code-base-setup.md#test-on-a-dedicated-server) it uses a dedicated server.
+- **Leaving and joining again, client game test** (`GhastDeckServerClientGameTest`), with real input: outline, placing, a refusal and its hint, a chest, another player's mining cracks, mining, a blocked and an open seat, stairs, and the build, its contents and the player's place on it after leaving and coming back. It passes in single player and on a [dedicated server](../code-base-setup.md#test-on-a-dedicated-server), over a local network connection.
 - **Collision, JUnit.** `DeckPoseTest` checks exact quarter turns, the slices at other angles, and how a box stops at, slides along and leaves another.
 - **Collision, server game tests** (`GhastDeckCollisionGameTest`, 13 tests):
   - standing, walls, slabs, stairs and a block past the edge, on square and turned ghasts;
@@ -147,7 +147,7 @@ The pilot's client does this alone. The server sees the ghast turned slightly di
 
 ## Limits
 
-- **Multiplayer is untested.** The test for a dedicated server is ready but nobody has run it there. It has only one client, so two players would still be untested.
+- **Two players together are untested**, and so are slow connections. The dedicated server test has only one client, on the same computer.
 - **A moving ghast carries nobody.** Blocks slide from under mobs and items, as a ghast's back does. Only a player makes it stop.
 - A ghast that stops for a player turns square at once, up to 45 degrees, and its blocks turn with it.
 - Walls of a ghast at an angle have small steps, and a ghast at an angle can cut a corner of terrain by up to 0.2 blocks.
