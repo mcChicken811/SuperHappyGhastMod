@@ -1,16 +1,22 @@
 package io.github.mcchicken811.superhappyghast.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mcchicken811.superhappyghast.GhastFrame;
 import io.github.mcchicken811.superhappyghast.ShootFireballPayload;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlock;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlocks;
 import io.github.mcchicken811.superhappyghast.deck.DeckGrid;
+import io.github.mcchicken811.superhappyghast.flight.CameraZoom;
+import io.github.mcchicken811.superhappyghast.flight.ChaseMotion;
 import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
+import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import io.github.mcchicken811.superhappyghast.flight.PilotFraming;
 import io.github.mcchicken811.superhappyghast.flight.PilotView;
 import io.github.mcchicken811.superhappyghast.flight.PilotViewSwitch;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
@@ -30,7 +36,8 @@ import java.util.List;
 /**
  * The pilot's third-person view. Taking the front seat switches to it and leaving the seat restores the player's own
  * view. The camera stands where the whole ghast and everything built on it are on screen, and clear of the crosshair, as
- * {@link PilotFraming} works out. Each part has its own option in {@link ClientConfig}.
+ * {@link PilotFraming} works out. The mouse wheel brings it nearer or further. {@link ChaseMotion} lets it trail the
+ * ghast's movement, and its turns in fly mode. {@link ClientConfig} has options for each part.
  */
 public final class PilotCamera {
     // Height in GUI pixels of the hotbar with the experience bar, hearts and food above it.
@@ -50,6 +57,9 @@ public final class PilotCamera {
     // bare ghast, however large the build, so that squares are easy to aim at.
     private static final double OVER_HEAD = 0.8;
 
+    private static final KeyMapping SCROLL_AS_USUAL = new KeyMapping("key.superhappyghast.scroll_as_usual",
+            InputConstants.KEY_LALT, ModKeys.CATEGORY);
+
     // Client thread only.
     private static final PilotViewSwitch<CameraType> SWITCH = new PilotViewSwitch<>(CameraType.THIRD_PERSON_BACK);
     private static boolean piloting;
@@ -61,10 +71,16 @@ public final class PilotCamera {
     private static double lastFrame;
     // How far the camera is on its way to the place for looking round, from 0 to 1.
     private static double round;
+    // Keeps its setting between rides.
+    private static final CameraZoom ZOOM = new CameraZoom();
+    // The distance in blocks without zooming.
+    private static double usualBack = PilotFraming.FARTHEST;
+    private static final ChaseMotion MOTION = new ChaseMotion();
 
     private PilotCamera() {}
 
     static void register() {
+        KeyMappingHelper.registerKeyMapping(SCROLL_AS_USUAL, RiderControls.RIDING_HAPPY_GHAST);
         // Also runs without a level, so leaving a world restores the view too.
         ClientTickEvents.END_CLIENT_TICK.register(PilotCamera::update);
     }
@@ -86,6 +102,55 @@ public final class PilotCamera {
             view = null;
             side = PilotFraming.Side.BELOW;
         }
+        if (!client.isPaused()) {
+            trail(client.player != null ? ShootFireballPayload.frontSeatMount(client.player) : null);
+        }
+    }
+
+    // In every view, so the camera is already where it should be when the pilot switches to this one.
+    private static void trail(@Nullable HappyGhast ghast) {
+        if (ghast == null) {
+            MOTION.reset();
+            return;
+        }
+        Vector3d turned = new Vector3d();
+        FlightAttitude attitude = GhastFlight.attitude(ghast);
+        // While hovering, the view follows the mouse at once.
+        if (FlightControls.flies(ghast) && attitude.flying()) {
+            // From the ghast's axes to those of a view along its face.
+            turned = ChaseMotion.turnBetween(attitude.rotation(0.0), attitude.rotation(1.0)).mul(-1.0, 1.0, -1.0);
+        }
+        Vec3 moved = ghast.getPosition(1.0F).subtract(ghast.getPosition(0.0F));
+        MOTION.tick(turned, new Vector3d(moved.x, moved.y, moved.z));
+    }
+
+    /**
+     * Returns how far the pilot's view has fallen behind the ghast's turns.
+     *
+     * @param partialTick the frame's partial tick
+     * @return the turn from the view fixed to the ghast, in that view's axes, or none in any other view
+     */
+    static Quaterniond turnBehind(float partialTick) {
+        return trails() ? MOTION.turn(partialTick) : new Quaterniond();
+    }
+
+    private static boolean trails() {
+        return ClientConfig.cameraMotion() && active(Minecraft.getInstance());
+    }
+
+    /**
+     * Zooms with the mouse wheel, instead of what scrolling does otherwise.
+     *
+     * @param x vanilla's scaled sideways scroll. macOS turns the wheel sideways while Shift is held.
+     * @param y vanilla's scaled scroll, positive away from the player
+     * @return whether the camera took the scroll. It doesn't in another view, or with the key held that scrolls as usual.
+     */
+    public static boolean scroll(double x, double y) {
+        if (!active(Minecraft.getInstance()) || SCROLL_AS_USUAL.isDown()) {
+            return false;
+        }
+        ZOOM.scroll(y != 0.0 ? y : -x, usualBack);
+        return true;
     }
 
     /**
@@ -124,7 +189,7 @@ public final class PilotCamera {
      *
      * @param entity the entity the camera follows
      * @param eyes the camera's position at the entity's eyes
-     * @param rotation the camera's rotation
+     * @param rotation the camera's rotation, as {@link FlightCamera} turned it
      * @param vanillaBack how far behind the eyes vanilla puts the camera
      * @param partialTick the frame's partial tick
      * @return the place, or null to leave vanilla's camera alone
@@ -140,13 +205,15 @@ public final class PilotCamera {
         double now = ghast.tickCount + partialTick;
         double share = view == null ? 1.0 : 1.0 - Math.exp(-Math.max(0.0, now - lastFrame) / EASE);
         lastFrame = now;
-        PilotView goal = goal(client, ghast, eyes, rotation, vanillaBack, partialTick, share);
+        // The usual place doesn't depend on how far the view trails.
+        Quaterniond followed = new Quaterniond(rotation).mul(turnBehind(partialTick).conjugate());
+        PilotView goal = goal(client, ghast, eyes, followed, vanillaBack, partialTick, share);
         // Boarding starts from vanilla's place. Coming back with F5 doesn't.
         PilotView next = view != null ? view.toward(goal, share)
                 : justBoarded ? new PilotView(0.0, 0.0, vanillaBack) : goal;
         justBoarded = false;
         view = next;
-        return next;
+        return trails() ? MOTION.place(next, followed, partialTick) : next;
     }
 
     private static PilotView goal(Minecraft client, HappyGhast ghast, Vec3 eyes, Quaterniondc rotation,
@@ -183,10 +250,12 @@ public final class PilotCamera {
             }
         }
         side = ahead.choose(side, usual);
-        PilotView clear = now.view(side, Math.max(usual, ahead.distance(side)));
+        PilotView fitting = now.view(side, Math.max(usual, ahead.distance(side)));
+        usualBack = fitting.back();
+        PilotView clear = now.zoomed(side, fitting, ZOOM.factor());
         // Eased by itself too, so the camera gathers speed when the pilot presses or lets go of a movement key.
         round += (lookingRound(client, toView) - round) * share;
-        return clear.toward(new PilotView(0.0, OVER_HEAD, usual), round);
+        return clear.toward(new PilotView(0.0, OVER_HEAD, usual * ZOOM.factor()), round);
     }
 
     // Whether a hovering pilot looks round at their own ghast, from 0 to 1. The crosshair then has to pass over it, not

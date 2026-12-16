@@ -125,7 +125,7 @@ and the observable result that confirms it works. Link any associated
   - The left and right keys roll it. It can turn all the way round in every axis.
   - Jump and **Descend in Fly Mode** (default **Left Ctrl**) move it along its own up and down directions. Upside down, descending climbs. The speed is fixed at 20% more than ascending in hover mode, about 2.2 blocks a second. The boost, rockets and forward speed don't change it. Holding both cancels out.
   - **Boost in Fly Mode** (default **Left Shift**) speeds it up while the stamina lasts.
-- The ghast, its riders, equipment and deck blocks tilt together, and the pilot's view tilts with them. Switching to hover returns the ghast to level in one second by a smooth quaternion turn, with normal controls at once.
+- The ghast, its riders, equipment and deck blocks tilt together, and the pilot's view tilts with them, a moment later [from behind in third person](#fr-13--pilots-third-person-view). Switching to hover returns the ghast to level in one second by a smooth quaternion turn, with normal controls at once.
 - The four ropes of a boat or animal hanging from the ghast stay tied to its lower corners, however it is turned, and pull from its turned body.
 - Boosting is the only thing that uses stamina.
   - Full stamina lasts 6 seconds and refills in a minute whenever the ghast isn't boosting. Its level is saved with the ghast.
@@ -139,11 +139,11 @@ and the observable result that confirms it works. Link any associated
   - A locked aim points ahead of a moving mob, to where the shot will meet it if the mob keeps its course.
   - A new lock sways at random around that point, by up to 80% of the circle's radius. The sway shrinks evenly to nothing over 2 seconds of holding the lock. When the lock ends or moves to another mob, the sway starts over in full.
   - The cross shows the aim with its sway, and a shot goes where the cross is.
-  - Scrolling enlarges or shrinks the circle instead of switching items. Each step changes the radius in proportion to the square root of the radius, between 2.5% and 20% of the screen's height. It starts at 4.5% and keeps its size between flights.
+  - Scrolling enlarges or shrinks the circle instead of switching items. From behind in third person the wheel zooms, so there the pilot holds **Hold to Scroll Items or Aiming Circle** (default **Left Alt**) while scrolling ([FR-13](#fr-13--pilots-third-person-view)). Each step changes the radius in proportion to the square root of the radius, between 2.5% and 20% of the screen's height. It starts at 4.5% and keeps its size between flights.
   - With no mob locked, a shot flies from the mouth to the first block under the cursor, up to 128 blocks away. With no block there, it goes the way the ghast faces, not toward the cursor. This holds in first person and from behind in third person.
   - Shots carry the ghast's speed, so a boosting ghast doesn't run into its own.
   - Shields cover the sides they are drawn on, however the ghast is turned.
-  - The pilot can also use items, attack, break blocks, drop items, switch them with the number keys and open the equipment screen. All of it aims from their eyes to the cross. Only their view is fixed to the ghast.
+  - The pilot can also use items, attack, break blocks, drop items, switch them with the number keys and open the equipment screen. All of it aims from their eyes to the cross. Only their view stays with the ghast.
   - Passengers look around and use items as usual.
 - Opening chat or another screen keeps fly mode on, flying slowly straight ahead.
 - Nobody can stand on a ghast in fly mode. It still collides with blocks.
@@ -163,7 +163,8 @@ and the observable result that confirms it works. Link any associated
 | --- | --- | --- |
 | `autoAim` | `false` | Whether fly mode locks onto hostile mobs inside the circle ([FR-10](#fr-10--hover-and-fly-modes)) |
 | `pilotThirdPerson` | `true` | Whether taking the pilot's seat switches to third person, until the pilot leaves it ([FR-13](#fr-13--pilots-third-person-view)) |
-| `pilotCamera` | `true` | Whether the pilot's third-person camera keeps the ghast and its build in view and clear of the crosshair. With `false`, the mod leaves the camera to vanilla and other mods. |
+| `pilotCamera` | `true` | Whether the pilot's third-person camera keeps the ghast and its build in view and clear of the crosshair. With `false`, the mod leaves the camera to vanilla and other mods, and scrolling doesn't zoom. |
+| `cameraMotion` | `true` | Whether that camera trails the ghast, so the ghast moves and turns on screen ([FR-13](#fr-13--pilots-third-person-view)). With `false`, it is fixed to the ghast in fly mode. Zooming still works. |
 
 - The file is read when the game starts, and each time the player takes the pilot's seat or enters fly mode, so a change needs no restart.
 - If the file or an option is missing, it is added with its default, and anything else in the file stays.
@@ -192,8 +193,20 @@ and the observable result that confirms it works. Link any associated
   - The ghast is below the crosshair. With a tall build that would need a distant camera, it goes beside the crosshair.
   - The camera goes at most 64 blocks back. If a build still doesn't fit, the middle stays free and its far ends leave the screen.
   - It moves smoothly when the build changes. Walls and ceilings stop it, as in vanilla.
+- In that view the camera trails the ghast, so the ghast visibly moves on screen.
+  - In fly mode the ghast faces and shifts into a turn, rises or sinks as it pitches, and rolls ahead of the view. A boost leaves the camera further behind, and backing up brings it closer.
+  - The camera catches up smoothly within about a second, never swings past, and moves the same at any frame rate. The ghast stays on screen.
+  - In hover mode the camera trails the ghast's movement. The view follows the mouse at once.
+  - Steering doesn't depend on the camera. With the cursor in the middle, the ghast holds its course.
+  - Shots, clicks and items go to what the cross or crosshair covered in the picture, also during a turn.
+- In that view scrolling zooms, in both modes.
+  - Scrolling up brings the camera closer. It goes from 0.35 to 2.5 times the distance it would have, and at most 64 blocks. Each step changes the distance by an eighth. Trackpads zoom smoothly.
+  - The middle of the screen stays free at every zoom. From close up, the ghast and its build don't fit on screen.
+  - The zoom stays for later rides until the game closes.
+  - While the pilot holds **Hold to Scroll Items or Aiming Circle** (default **Left Alt**), scrolling resizes the circle in fly mode and switches items in hover mode.
+  - In any other view, for passengers and on foot, scrolling does what it did before.
 - In that view the crosshair also shows while hovering. Shots, clicks, attacks, arrows and thrown items go to what it covers, within the usual reach. The pilot's own build never catches a shot.
 - A hovering pilot who looks round at their ghast without moving can place, mine and use blocks under the crosshair for as long as they like.
-- Both parts can be turned off ([FR-11](#fr-11--client-options)).
+- The switch, the camera and its trailing can each be turned off ([FR-11](#fr-11--client-options)).
 
-See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [pilot's camera](../research/pilot-camera-design-2026-12-15.md), [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), [free building](../research/ghast-deck-grid-design-2026-12-15.md) and the [first](../research/ghast-deck-design-2026-12-15.md) and [second](../research/ghast-deck-blocks-design-2026-12-15.md) deck designs it replaced, the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls and hover steering](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).
+See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [pilot's camera](../research/pilot-camera-design-2026-12-15.md), [its motion and zoom](../research/flight-camera-dynamics-design-2026-12-16.md), [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), [free building](../research/ghast-deck-grid-design-2026-12-15.md) and the [first](../research/ghast-deck-design-2026-12-15.md) and [second](../research/ghast-deck-blocks-design-2026-12-15.md) deck designs it replaced, the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls and hover steering](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

@@ -13,7 +13,7 @@ import java.util.function.Supplier;
 /**
  * Makes a pilot in third person click, use and throw at what the crosshair covers. Vanilla goes from their eyes along
  * their look, which runs beside the camera's line of sight. The look itself can't stay turned, because the camera and the
- * ghast follow it, so it turns only while vanilla needs it. In fly mode the look already follows the cross.
+ * ghast follow it, so it turns only while vanilla needs it.
  */
 public final class PilotPick {
     // Client thread only. Set just while vanilla works out what the crosshair hits.
@@ -36,8 +36,7 @@ public final class PilotPick {
             return search.get();
         }
         Vec3 covered = FlightAim.covered(player, line, true);
-        sight = new Sight(line.camera(), covered, FlightControls.inFlyMode() ? null
-                : covered.subtract(player.getEyePosition(partialTick)).normalize());
+        sight = new Sight(line.camera(), covered, covered.subtract(player.getEyePosition(partialTick)).normalize());
         try {
             return search.get();
         } finally {
@@ -63,7 +62,7 @@ public final class PilotPick {
      */
     public static Vec3 look(Entity entity, Vec3 look) {
         Sight now = sight;
-        return now != null && now.fromEyes != null && entity == Minecraft.getInstance().player ? now.fromEyes : look;
+        return now != null && entity == Minecraft.getInstance().player ? now.fromEyes : look;
     }
 
     /**
@@ -104,7 +103,7 @@ public final class PilotPick {
      *
      * @param camera where the camera is
      * @param covered the first block or entity on it beyond the pilot's eyes, leaving out their own ghast and its blocks
-     * @param fromEyes the direction from the eyes to {@code covered}, or null if their look already goes there
+     * @param fromEyes the direction from the eyes to {@code covered}
      */
-    record Sight(Vec3 camera, Vec3 covered, @Nullable Vec3 fromEyes) {}
+    record Sight(Vec3 camera, Vec3 covered, Vec3 fromEyes) {}
 }

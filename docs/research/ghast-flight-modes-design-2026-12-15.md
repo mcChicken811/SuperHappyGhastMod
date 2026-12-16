@@ -4,7 +4,9 @@
 
 # Hover and fly modes: flying a Happy Ghast like a spaceship
 
-> **Update:** two later changes affect hover mode and the view. A hovering ghast turns toward its pilot's look [only while they move it](rider-controls-design-2026-12-15.md#hover-steering). Piloting switches to third person with [a camera that fits the ghast and its build](pilot-camera-design-2026-12-15.md). The controls of fly mode are unchanged.
+> **Update:** later changes affect hover mode and the view. A hovering ghast turns toward its pilot's look [only while they move it](rider-controls-design-2026-12-15.md#hover-steering). Piloting switches to third person with [a camera that fits the ghast and its build](pilot-camera-design-2026-12-15.md). The controls of fly mode are unchanged.
+>
+> In that view the camera no longer stays fixed to the ghast. It [trails the ghast's turns and movement](flight-camera-dynamics-design-2026-12-16.md), scrolling zooms, and the circle is resized with Left Alt held. An option turns the trailing off. First person is still a cockpit.
 
 ## Abstract
 

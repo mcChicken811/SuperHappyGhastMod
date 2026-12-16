@@ -27,7 +27,8 @@ public final class ClientConfig {
     private static final Option AUTO_AIM = new Option("autoAim", false);
     private static final Option PILOT_THIRD_PERSON = new Option("pilotThirdPerson", true);
     private static final Option PILOT_CAMERA = new Option("pilotCamera", true);
-    private static final List<Option> OPTIONS = List.of(AUTO_AIM, PILOT_THIRD_PERSON, PILOT_CAMERA);
+    private static final Option CAMERA_MOTION = new Option("cameraMotion", true);
+    private static final List<Option> OPTIONS = List.of(AUTO_AIM, PILOT_THIRD_PERSON, PILOT_CAMERA, CAMERA_MOTION);
 
     private ClientConfig() {}
 
@@ -56,6 +57,15 @@ public final class ClientConfig {
      */
     public static boolean pilotCamera() {
         return PILOT_CAMERA.value;
+    }
+
+    /**
+     * Returns whether that camera trails the ghast, so the ghast moves and turns on screen.
+     *
+     * @return false if the player turned it off, for example because it makes them feel sick
+     */
+    public static boolean cameraMotion() {
+        return CAMERA_MOTION.value;
     }
 
     /**

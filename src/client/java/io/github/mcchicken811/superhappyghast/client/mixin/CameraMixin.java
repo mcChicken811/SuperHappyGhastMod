@@ -5,6 +5,7 @@ import io.github.mcchicken811.superhappyghast.client.FlightCamera;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import io.github.mcchicken811.superhappyghast.client.FlightControls;
 import io.github.mcchicken811.superhappyghast.client.PilotCamera;
 import io.github.mcchicken811.superhappyghast.flight.PilotView;
 import net.minecraft.client.Camera;
@@ -24,7 +25,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Fixes the pilot's view to the ghast in fly mode, including the roll vanilla's camera has no setting for. */
+/**
+ * Fixes the pilot's view to the ghast in fly mode, including the roll vanilla's camera has no setting for, and places
+ * their third-person camera.
+ */
 @Mixin(Camera.class)
 // Vanilla initializes the shadowed fields.
 @SuppressWarnings("NullAway.Init")
@@ -97,6 +101,11 @@ abstract class CameraMixin {
         Vec3 across = new Vec3(left).scale(-view.right()).add(new Vec3(up).scale(view.up()));
         setPosition(position.add(PilotCamera.room(followed, position, across)));
         return original.call(camera, (float) view.back());
+    }
+
+    @Inject(method = "alignWithEntity", at = @At("TAIL"))
+    private void superhappyghast$aimThroughCross(float partialTicks, CallbackInfo ci) {
+        FlightControls.lookThroughCross(partialTicks);
     }
 
     // Vanilla's setRotation has just run, so its cached matrices are already marked stale.

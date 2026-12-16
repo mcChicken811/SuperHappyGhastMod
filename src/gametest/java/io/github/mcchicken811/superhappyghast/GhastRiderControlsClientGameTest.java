@@ -80,7 +80,7 @@ public class GhastRiderControlsClientGameTest implements FabricClientGameTest {
         context.runOnClient(client -> {
             List<KeyMapping> keys = Arrays.stream(client.options.keyMappings)
                     .filter(key -> key.getName().startsWith("key.superhappyghast.")).toList();
-            check(keys.size() == 7, "Expected seven keys, found " + keys.size());
+            check(keys.size() == 8, "Expected eight keys, found " + keys.size());
             for (KeyMapping key : keys) {
                 check(key.getCategory().label().getString().equals("Super Happy Ghast"),
                         key.getName() + " is under " + key.getCategory().label().getString());

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 05:40:18 UTC
+**Last modified** 2026-12-16 06:28:31 UTC
 
 # Development journal
 
@@ -8,6 +8,11 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 06:28:31 UTC — Flight camera and zoom, saved unfinished
+
+- **Unfinished.** The agent was stopped because the usage limit was reached. Its work is saved as it stood. The final build and test runs were not finished or not checked, so run them before merging.
+- **Owner's decision.** In fly mode, Left Alt with scrolling resizes the circle, because plain scrolling zooms.
 
 ## 2026-12-16 05:40:18 UTC — Research on cameras behind spaceships
 

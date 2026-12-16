@@ -10,7 +10,7 @@ Hold **Space** to rise and **Left Shift** to sink. Press **Z** to leave the ghas
 
 While you hold **W**, **A**, **S** or **D**, the ghast turns to where you look and flies that way. Let go, and it keeps facing the way it does while you look round, build on it or shoot.
 
-You see your ghast from behind while you pilot it, with everything you built on it, and shots, arrows and clicks go where the crosshair points. Press **F5** for another view. Leaving the seat brings your earlier view back.
+You see your ghast from behind while you pilot it, with everything you built on it, and shots, arrows and clicks go where the crosshair points. **Scroll** to bring the camera closer or further away. Hold **Left Alt** to scroll through your items instead. Press **F5** for another view. Leaving the seat brings your earlier view back.
 
 Press **X** to switch between **hover mode**, with the controls above, and **fly mode**, which flies the ghast like a spaceship:
 
@@ -19,9 +19,10 @@ Press **X** to switch between **hover mode**, with the controls above, and **fly
 - **Space** and **Left Ctrl** move up and down as the ghast sees it. Upside down, **Left Ctrl** climbs.
 - **Left Shift** boosts. The blue bar is the ghast's stamina: only boosting uses it, it lasts about 6 seconds, and it refills in a minute.
 - You can still shoot with **V** and raise shields with **B**. Shots fly to the small cross: whatever block it covers, or straight ahead if there is none. A second ring around the circle means there is something to hit.
-- Scroll to make the circle larger or smaller.
+- Hold **Left Alt** and scroll to make the circle larger or smaller. Without it, scrolling moves the camera, as in hover mode. In first person you don't need the key. Rebind it as **Hold to Scroll Items or Aiming Circle**.
+- The camera follows your ghast a moment late, so you see it lean into turns and pull away when you boost. [Turn that off](#options) if it makes you feel sick.
 - **Auto-aim** is off unless you [turn it on](#options). It locks onto hostile mobs inside the circle. The cross jumps to the one nearest its middle, aims ahead if it moves, and shows where your shot will go. It wobbles at first and steadies if you hold the lock for 2 seconds. A larger circle locks more easily but wobbles more.
-- You can use items, attack and open the inventory as usual. Everything aims at the cross. Switch items with the number keys, because scrolling resizes the circle.
+- You can use items, attack and open the inventory as usual. Everything aims at the cross. Switch items with the number keys, because scrolling moves the camera or resizes the circle.
 
 **Rocket boost:** hold at least 5 firework rockets and right-click as the pilot, in either mode. It uses 5 rockets and pushes the ghast along for a moment, longer with more gunpowder in the rockets. In hover mode it pushes where your movement keys and your look point, or up or down with your look if you hold none, always along the way the ghast faces, and in fly mode straight ahead.
 
@@ -35,13 +36,15 @@ The mod keeps your own options in `config/superhappyghast.json` in your game fol
 {
   "autoAim": false,
   "pilotThirdPerson": true,
-  "pilotCamera": true
+  "pilotCamera": true,
+  "cameraMotion": true
 }
 ```
 
 - **`autoAim`**: set to `true` to lock onto hostile mobs in fly mode. With `false`, the cross stays in the middle of the circle. A change applies the next time you press **X** to enter fly mode. It affects only you, on any server.
 - **`pilotThirdPerson`**: switches to third person when you take the pilot's seat, and back to your own view when you leave it. Set it to `false` to keep your view.
-- **`pilotCamera`**: keeps your whole ghast and what you built on it in view, beside a free crosshair, in the pilot's third-person view. Set it to `false` if another camera mod should decide. Changes to these two apply the next time you take the pilot's seat.
+- **`pilotCamera`**: keeps your whole ghast and what you built on it in view, beside a free crosshair, in the pilot's third-person view. Set it to `false` if another camera mod should decide. Scrolling then no longer zooms.
+- **`cameraMotion`**: lets that camera follow your ghast a moment late. Set it to `false` to fix the ghast in place on screen in fly mode. Changes to these three apply the next time you take the pilot's seat.
 
 ## More about your ghast
 

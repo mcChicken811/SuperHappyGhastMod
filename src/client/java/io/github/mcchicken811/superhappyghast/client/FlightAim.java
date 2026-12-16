@@ -7,7 +7,6 @@ import io.github.mcchicken811.superhappyghast.flight.FlightCursor;
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import io.github.mcchicken811.superhappyghast.flight.ShotFlight;
 import net.minecraft.client.Camera;
-import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -22,7 +21,6 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
-import org.joml.Quaterniondc;
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -174,8 +172,8 @@ public final class FlightAim {
      * Returns the direction from the pilot's eyes to what the cursor covers on screen.
      *
      * <p>The third-person camera looks from behind the eyes, so the same cursor covers a different point than it would
-     * from them. This finds the covered point first. The front view faces the pilot, where the cursor covers nothing
-     * ahead, so there it aims as in first person.
+     * from them. This first finds the point that it covered in the last frame, which is what the player saw. The front
+     * view faces the pilot, where the cursor covers nothing ahead, so there it aims from the ghast's face instead.
      *
      * @param client the game client
      * @return a unit vector in the world, or null while hovering
@@ -188,10 +186,10 @@ public final class FlightAim {
      * Returns where the pilot looks in fly mode: from their eyes to the cross, for using items and reaching.
      *
      * @param client the game client
-     * @return a unit vector in the world for the frame being drawn, or null while hovering
+     * @param partialTick the fraction of a tick to look from
+     * @return a unit vector in the world, or null while hovering
      */
-    static @Nullable Vec3 pilotLook(Minecraft client) {
-        float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+    static @Nullable Vec3 pilotLook(Minecraft client, float partialTick) {
         Vec3 direction = direction(client, partialTick);
         Vec3 aim = lockedAim(partialTick);
         return direction == null || aim == null || client.player == null ? direction
@@ -206,37 +204,17 @@ public final class FlightAim {
             return null;
         }
         Camera camera = client.gameRenderer.mainCamera();
-        Vector3d body = cursor.direction(camera.getFov());
-        Quaterniond attitude = GhastFlight.attitude(ghast).rotation(partialTick);
-        Vector3d turned = attitude.transform(new Vector3d(body));
-        Vec3 direction = new Vec3(turned.x, turned.y, turned.z);
-        if (client.options.getCameraType() != CameraType.THIRD_PERSON_BACK) {
-            return direction;
+        if (client.options.getCameraType().isMirrored()) {
+            Vector3d ahead = GhastFlight.attitude(ghast).rotation(partialTick)
+                    .transform(cursor.direction(camera.getFov()));
+            return new Vec3(ahead.x, ahead.y, ahead.z);
         }
-        Vec3 eye = player.getEyePosition(partialTick);
-        // The camera looks out of the ghast's face.
-        Vec3 from = pastEyes(camera, eye, attitude.rotateY(Math.PI), direction);
-        Vec3 to = from.add(direction.scale(RANGE));
+        Line line = drawnLine(camera, null);
+        // Aiming starts level with the eyes, so nothing between the camera and the ghast counts.
+        Vec3 from = line.pastEyes();
+        Vec3 to = from.add(line.direction().scale(RANGE));
         Vec3 hit = clip(player, from, to);
-        return (hit != null ? hit : to).subtract(eye).normalize();
-    }
-
-    // Where a line of sight from the third-person camera passes the pilot's eyes. Aiming starts there, so nothing
-    // between the camera and the ghast counts.
-    private static Vec3 pastEyes(Camera camera, Vec3 eye, Quaterniondc view, Vec3 direction) {
-        return line(camera, eye, view, direction).pastEyes();
-    }
-
-    // The camera was placed for the last frame, so this puts it where it stands for the given eyes and view.
-    private static Line line(Camera camera, Vec3 eye, Quaterniondc view, Vec3 direction) {
-        Vec3 moved = camera.position().subtract(lastEyes);
-        Vector3d offset = new Quaterniond(camera.rotation()).transformInverse(new Vector3d(moved.x, moved.y, moved.z));
-        double depth = offset.z;
-        view.transform(offset);
-        Vec3 from = eye.add(offset.x, offset.y, offset.z);
-        Vector3d ahead = view.transform(new Vector3d(0.0, 0.0, -1.0));
-        double along = direction.dot(new Vec3(ahead.x, ahead.y, ahead.z));
-        return new Line(from, direction, from.add(direction.scale(depth / along)));
+        return (hit != null ? hit : to).subtract(player.getEyePosition(partialTick)).normalize();
     }
 
     /**
@@ -247,24 +225,26 @@ public final class FlightAim {
      * @return the line, or null in any other view, where vanilla aims from the pilot's eyes
      */
     static @Nullable Line line(Minecraft client, float partialTick) {
-        LocalPlayer player = client.player;
-        HappyGhast ghast = player != null ? GhastFlight.pilotedMount(player) : null;
-        if (player == null || !PilotCamera.active(client)) {
-            return null;
-        }
-        Vec3 eye = player.getEyePosition(partialTick);
-        Camera camera = client.gameRenderer.mainCamera();
+        return PilotCamera.active(client) ? drawnLine(client.gameRenderer.mainCamera(), lockedAim(partialTick)) : null;
+    }
+
+    // Through the cross in the last frame drawn. The camera trails the ghast, so where it looks can't be told from the
+    // ghast, and the player aims by what they see. A point in the world stays right while the ghast moves on.
+    private static Line drawnLine(Camera camera, @Nullable Vec3 lockedAim) {
+        Vec3 from = camera.position();
+        Quaterniond view = new Quaterniond(camera.rotation());
+        Vector3d ahead = view.transform(new Vector3d(0.0, 0.0, -1.0));
+        Vector3d through = ahead;
         FlightCursor cursor = FlightControls.cursor();
-        if (cursor == null || ghast == null) {
-            Quaterniond view = FlightCamera.view(player, partialTick);
-            Vector3d ahead = view.transform(new Vector3d(0.0, 0.0, -1.0));
-            return line(camera, eye, view, new Vec3(ahead.x, ahead.y, ahead.z));
+        if (cursor != null) {
+            // The cursor measures along the ghast's face, which a view looks out of.
+            through = view.rotateY(Math.PI).transform(cursor.direction(camera.getFov()));
         }
-        Quaterniond attitude = GhastFlight.attitude(ghast).rotation(partialTick);
-        Vector3d through = attitude.transform(cursor.direction(camera.getFov()));
-        Vec3 aim = lockedAim(partialTick);
-        return line(camera, eye, attitude.rotateY(Math.PI), aim != null ? aim.subtract(camera.position()).normalize()
-                : new Vec3(through.x, through.y, through.z));
+        Vec3 direction = lockedAim != null ? lockedAim.subtract(from).normalize()
+                : new Vec3(through.x, through.y, through.z);
+        Vec3 forward = new Vec3(ahead.x, ahead.y, ahead.z);
+        double depth = lastEyes.subtract(from).dot(forward);
+        return new Line(from, direction, from.add(direction.scale(depth / direction.dot(forward))));
     }
 
     /**

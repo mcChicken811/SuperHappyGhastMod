@@ -4,6 +4,8 @@
 
 # The pilot's third-person camera
 
+> **Update:** this camera now [trails the ghast and zooms by scrolling](flight-camera-dynamics-design-2026-12-16.md). The place described here is where it comes to rest, at the usual zoom. Aiming now uses the camera that drew the last frame.
+
 ## Abstract
 
 **Taking the pilot's seat switches to third person, and leaving it restores the view the player had.** The camera stands where the whole ghast and everything built on it are on screen, above the hotbar, while the middle of the screen stays free for aiming. It follows the build, the field of view and the window's shape. A bare ghast puts it about 20 blocks behind the pilot's eyes and 2.4 above, where vanilla uses 8 and 0.

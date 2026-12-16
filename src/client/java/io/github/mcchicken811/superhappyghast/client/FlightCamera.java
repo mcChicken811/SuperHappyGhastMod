@@ -14,7 +14,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The pilot's view in fly mode. It is fixed to the ghast like a cockpit, so it pitches and rolls with it, and eases in and
- * out of that view by a quaternion turn rather than cutting.
+ * out of that view by a quaternion turn rather than cutting. In the pilot's third-person view it trails the ghast's turns,
+ * as {@link PilotCamera} says.
  *
  * <p>Rotations here are the camera's: from view space (x right, y up, looking along -z) to the world.
  */
@@ -42,7 +43,7 @@ public final class FlightCamera {
         if (entity != player || player == null || (!FlightControls.inFlyMode() && age >= duration)) {
             return null;
         }
-        return view(player, partialTick);
+        return view(player, partialTick).mul(PilotCamera.turnBehind(partialTick));
     }
 
     /**
@@ -83,8 +84,8 @@ public final class FlightCamera {
         changingFrom = null;
     }
 
-    /** Returns the player's view, as turned for fly mode or on the way back from it. */
-    static Quaterniond view(LocalPlayer player, float partialTick) {
+    // The view as turned for fly mode or on the way back from it, without trailing.
+    private static Quaterniond view(LocalPlayer player, float partialTick) {
         Quaterniond view = base(player, partialTick);
         if (age < duration) {
             double left = FlightAttitude.ease((age + partialTick) / duration);
