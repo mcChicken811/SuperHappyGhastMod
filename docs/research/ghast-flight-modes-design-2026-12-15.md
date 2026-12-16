@@ -1,8 +1,10 @@
 **Created** 2026-12-15 03:32:46 UTC
 
-**Last modified** 2026-12-15 07:48:49 UTC
+**Last modified** 2026-12-16 05:20:42 UTC
 
 # Hover and fly modes: flying a Happy Ghast like a spaceship
+
+> **Update:** two later changes affect hover mode and the view. A hovering ghast turns toward its pilot's look [only while they move it](rider-controls-design-2026-12-15.md#hover-steering). Piloting switches to third person with [a camera that fits the ghast and its build](pilot-camera-design-2026-12-15.md). The controls of fly mode are unchanged.
 
 ## Abstract
 

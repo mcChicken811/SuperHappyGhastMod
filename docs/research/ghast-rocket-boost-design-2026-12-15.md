@@ -1,8 +1,10 @@
 **Created** 2026-12-15 06:05:20 UTC
 
-**Last modified** 2026-12-15 07:18:45 UTC
+**Last modified** 2026-12-16 05:20:42 UTC
 
 # Rocket boosts for Happy Ghasts
+
+> **Update:** a hovering ghast now [keeps its heading](rider-controls-design-2026-12-15.md#hover-steering) until its pilot moves it. A boost still goes the way the ghast faces, so a pilot who looks behind without moving boosts forward.
 
 ## Abstract
 
@@ -77,5 +79,5 @@ Boosting needs item use, which fly mode used to block. The pilot can now do ever
 - Other players see a boost once the server tells them. That path has no automated test.
 - Rockets with firework stars don't explode or hurt anyone.
 - Passengers' eyes stay above their seats, so their aim is unaffected by the tilt.
-- The look's left and right don't count. If the pilot has just looked aside, the boost starts the way the ghast faces and turns with it as it catches up.
+- The look's left and right don't count. If the pilot looks aside, the boost starts the way the ghast faces. It turns with the ghast only while a movement key is held.
 - The server trusts the pilot's client for the push and its direction, as it does for all mount movement.

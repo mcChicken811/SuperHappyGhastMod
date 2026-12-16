@@ -1,6 +1,6 @@
 **Created** 2026-12-15 17:37:58 UTC
 
-**Last modified** 2026-12-15 18:46:56 UTC
+**Last modified** 2026-12-16 05:20:42 UTC
 
 # Building freely on a Happy Ghast
 
@@ -140,9 +140,10 @@ The pilot's client does this alone. The server sees the ghast turned slightly di
   - a tower stopped by a roof and a beam, sliding, a stuck tower, and fly mode;
   - arrows from a stranger and from a rider.
 - **Collision, client game test** (`GhastDeckCollisionClientGameTest`), with real keys: up stairs to a wall, jumping onto a beam and along it to a fence, sneaking at the edge, sliding along a wall of a turned ghast, and a pilot flying a tower under a roof and into a beam. Client and server agree on every position. It also passes with Sodium and Lithium.
-- **Collision with other mods.** All 89 server game tests pass with Lithium, and with Lithium and C2ME.
+- **Collision with other mods.** All 89 server game tests of that phase passed with Lithium, and with Lithium and C2ME.
 - **Client game test** (`GhastDeckClientGameTest`), with real clicks: the outline on the top, stacking, hitting the ghast with a block in hand, both hints, a house with a door, stairs and a double chest, a furnace, a sign, a jukebox, mining, a lever with a lamp and a piston, a 20-block tower seen without the ghast, a ghast turned by 37 degrees, and building from the pilot's and a passenger's seat.
 - **Other mods.** That client test also passed with Sodium, Iris, Lithium, MoreCulling, ImmediatelyFast, EntityCulling and Complementary shaders at once.
+- **After the merge** with the pilot's camera and hover steering, all 101 server and all seventeen client game tests passed. The building, collision, camera, hover and seat tests also passed [with other mods and shaders](mod-compatibility-2026-12-15.md).
 
 ## Limits
 

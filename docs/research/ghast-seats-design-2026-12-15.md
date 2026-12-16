@@ -1,8 +1,10 @@
 **Created** 2026-12-15 02:06:52 UTC
 
-**Last modified** 2026-12-15 02:46:14 UTC
+**Last modified** 2026-12-16 05:20:42 UTC
 
 # Choosing a seat on a Happy Ghast
+
+> **Update:** since [free building](ghast-deck-grid-design-2026-12-15.md#decisions), boarding needs an empty main hand. Each seat covers two squares of the ghast's top, and a block on either, or right above them, closes it. A pilot who boards by clicking the face now [starts out looking back](rider-controls-design-2026-12-15.md#hover-steering) at the ghast. How seats are chosen and kept still applies.
 
 ## Abstract
 

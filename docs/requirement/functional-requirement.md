@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-15 18:46:56 UTC
+**Last modified** 2026-12-16 05:20:42 UTC
 
 # Functional requirements
 
@@ -88,7 +88,7 @@ and the observable result that confirms it works. Link any associated
 - Vanilla's outline shows the aimed square of the top while a player holds a block, and the aimed block at any time.
 - One ghast carries at most 50 blocks. A door or a bed counts as two and is never placed by half.
 - Any block can be placed unless it is too heavy. Blocks as hard as obsidian or harder, unbreakable ones and heavy cores are too heavy. Dragon eggs can't be placed. Liquids can't be poured out.
-- A message above the hotbar says why a block was refused: too heavy, not allowed, the ghast is full, or someone is sitting there.
+- A message above the hotbar says why a block was refused: too heavy, not allowed, the ghast is full or has no harness, it is too far from the ghast, or someone is sitting there.
 - Each seat sits across two squares. A block on either, or right above them, closes the seat. While someone sits there, nothing can be placed in those four spaces. Nothing can be placed where a player or mob stands either.
 - Attacking a block mines it, with the usual speed, cracks and drops. That is the only way to take one off.
 - Blocks work as they do in the world, from the ground, from on top or while riding:
@@ -176,7 +176,8 @@ and the observable result that confirms it works. Link any associated
 - In hover mode the pilot's keys and look decide the direction when the boost starts, not the way the ghast still drifts.
   - Forward boosts where the pilot looks up or down, and back the opposite way. Ascend and descend add to that, or boost straight up or down on their own.
   - Sideways keys don't count, so the boost is parallel to the left and right faces.
-  - Without any of those keys it boosts where the pilot looks.
+  - Without any of those keys it follows the pilot's look up or down.
+  - A pilot who looks aside or behind still boosts along the way the ghast faces, because a hovering ghast [keeps its heading](#fr-10--hover-and-fly-modes).
 - In fly mode it adds speed straight ahead. Turning is no faster.
 - The boost keeps its first direction, relative to the ghast, until it ends. The movement keys don't turn it.
 - Four 3D rockets, modelled on vanilla's, show while the boost lasts, without fading in or out. Each side face has one at its top back and one in the middle of the harness's panel, clear of the shields. They point along the boost and spray firework sparks behind them.
@@ -195,4 +196,4 @@ and the observable result that confirms it works. Link any associated
 - A hovering pilot who looks round at their ghast without moving can place, mine and use blocks under the crosshair for as long as they like.
 - Both parts can be turned off ([FR-11](#fr-11--client-options)).
 
-See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [pilot's camera](../research/pilot-camera-design-2026-12-15.md), [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), the [deck](../research/ghast-deck-design-2026-12-15.md) and its [working blocks](../research/ghast-deck-blocks-design-2026-12-15.md), the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).
+See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover the [pilot's camera](../research/pilot-camera-design-2026-12-15.md), [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), [free building](../research/ghast-deck-grid-design-2026-12-15.md) and the [first](../research/ghast-deck-design-2026-12-15.md) and [second](../research/ghast-deck-blocks-design-2026-12-15.md) deck designs it replaced, the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls and hover steering](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

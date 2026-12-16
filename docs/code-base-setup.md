@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-15 18:46:56 UTC
+**Last modified** 2026-12-16 05:20:42 UTC
 
 # Codebase setup
 
@@ -98,7 +98,7 @@ The full client suite takes about two minutes, because each test class builds it
 | `rider-controls` | `GhastRiderControlsGameTest` | `GhastRiderControlsClientGameTest` |
 | `shields` | `GhastShieldsGameTest` | `GhastShieldsClientGameTest` |
 | `seats` | `GhastSeatsGameTest` | `GhastSeatsClientGameTest` |
-| `deck` | `GhastDeckGameTest`, `GhastDeckEdgeCasesGameTest` | `GhastDeckClientGameTest` |
+| `deck` | `GhastDeckGameTest`, `GhastDeckEdgeCasesGameTest`, `GhastDeckCollisionGameTest` | `GhastDeckClientGameTest`, `GhastDeckCollisionClientGameTest`, `GhastDeckServerClientGameTest` |
 | `rocket` | `GhastRocketsGameTest` | `GhastRocketsClientGameTest` |
 | `flight` | `GhastFlightGameTest` | `GhastFlightClientGameTest`, `GhastFlightAimClientGameTest`, `GhastFlightLockClientGameTest` |
 | `hover` | None. The server's part is in `GhastFlightGameTest` | `GhastHoverClientGameTest` |
@@ -340,8 +340,8 @@ If a boost seems to be missing, look for `Can't keep up!` in `run/logs/latest.lo
 - [Shared Java](../src/main/java/) contains `SuperHappyGhast`, the initializer for both environments, plus the payloads (including the leave request), firing logic, mouth transform and charged fireball. Its `charge` package holds the reusable charge meter. [Client Java](../src/client/java/) contains `SuperHappyGhastClient`, the charge bar, the fireball renderer, the shooting face, the descend and leave keys in `RiderControls`, and the client mixins. Each package is `@NullMarked`, so types are non-null unless annotated `@Nullable`. Keep client-only imports in that source set.
 - [superhappyghast.mixins.json](../src/main/resources/superhappyghast.mixins.json) lists the shared mixins. [superhappyghast.client.mixins.json](../src/client/resources/superhappyghast.client.mixins.json) lists the client mixins, which `fabric.mod.json` loads on the client only.
 - The shared `rocket` package holds rocket boosts. `GhastRocketsClient` pushes the ghast, draws the rockets and sprays the sparks.
-- The shared `flight` package holds fly mode: the flight model, cursor, stamina, each ghast's attitude and the server's side. `FlightControls`, `FlightCamera`, `FlightCrosshair` and `FlightTilt` are its client half.
-- The shared `deck` package holds the working blocks on the ghast: the grid in `DeckGrid`, the positions block code sees in `DeckRegion`, the blocks in `DeckBlocks`, and the rules for building in `GhastDeck`. `GhastDeckClient` draws them. The rules are block tags under `data/superhappyghast/tags/block/`.
+- The shared `flight` package holds fly mode: the flight model, cursor, stamina, each ghast's attitude and the server's side. `FlightControls`, `FlightCamera`, `FlightCrosshair` and `FlightTilt` are its client half. The package also holds the plain Java for hover steering, `HoverTurn`, and for the pilot's camera, `PilotFraming` and `PilotViewSwitch`. `HoverSteering`, `PilotCamera` and `PilotPick` use them on the client.
+- The shared `deck` package holds the working blocks on the ghast: the grid in `DeckGrid`, the positions block code sees in `DeckRegion`, the blocks in `DeckBlocks`, collision in `DeckCollision` and `DeckTerrain`, and the rules for building in `GhastDeck`. `GhastDeckClient` draws them. The rules are block tags under `data/superhappyghast/tags/block/`.
 - The shared `seat` package holds chosen seats: `SeatChoice` picks the clicked side, and `GhastSeats` stores each rider's seat and boards players.
 - The shared `shield` package holds the mounted shields, raising, coverage and deflection, with the `happy_ghast_shields` item tag. `GhastShieldsClient` draws them.
 - The shared `armor` package holds the armour items, materials and the equipment menu. Original item icons and worn textures live in [client textures](../src/client/resources/assets/superhappyghast/textures/item/). Equipment assets, recipes and the `happy_ghast_armor` tag sit under each source set's resources.

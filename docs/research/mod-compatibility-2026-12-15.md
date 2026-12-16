@@ -1,6 +1,6 @@
 **Created** 2026-12-15 08:56:56 UTC
 
-**Last modified** 2026-12-15 19:08:29 UTC
+**Last modified** 2026-12-16 05:20:42 UTC
 
 # Compatibility with popular Fabric mods
 
@@ -46,7 +46,9 @@
 | With | Problem | Cause | Fix |
 | --- | --- | --- | --- |
 | Sodium | No cracks on a deck block while it is mined | Vanilla draws the cracks in the same pass as a deck block. Sodium's order within the pass differs, and the block covered them. | The cracks are drawn in a later pass. |
-| MoreCulling | No text on deck signs | It hides the text of signs that face away from the camera, judging by the sign's position. A deck sign's position is its virtual one, far above the world. | An optional mixin keeps deck signs' text. |
+| MoreCulling | No text on deck signs | It hides the text of signs that face away from the camera, judging by the sign's position. A deck sign's position is its virtual one, far above the world. | An optional mixin, `MoreCullingMixin`, keeps deck signs' text. |
+| Lithium | Players and mobs would walk through blocks on a ghast | It replaces vanilla's movement and free space checks with code that only knows whole entities. | `EntityOnDeckMixin` and `LevelNoCollisionMixin` add the blocks to both. |
+| Lithium | Hoppers on a ghast didn't pick up dropped items | It watches only the hopper's own position, which is a virtual one. | `HopperBlockEntityMixin` looks at the ghast. |
 
 ## Limits
 

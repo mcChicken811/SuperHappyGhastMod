@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-15 19:08:29 UTC
+**Last modified** 2026-12-16 05:20:42 UTC
 
 # Development journal
 
@@ -8,6 +8,16 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 05:20:42 UTC — Document check after the merge
+
+- **Request.** The owner asked whether every document is up to date and the design reports are present. All design reports were there, linked from the introduction, with an abstract and valid links. Every commit has its journal entry.
+- **Fixed.** Older documents that the new features had overtaken:
+  - The seats, flight modes and rocket boost reports now say what changed since. The rocket boost requirement and the README said that a boost goes where the pilot looks, but a ghast that holds its heading boosts the way it faces.
+  - The requirements' closing list now links the free building report, and FR-9 names every hint.
+  - The compatibility report lists the two problems found with Lithium.
+  - The setup guide lists all deck tests, and the camera and steering classes. The introduction names the open decisions.
+- **Checks.** Links, anchors, timestamps and the index were checked by script. No code changed, so no tests were run.
 
 ## 2026-12-15 19:08:29 UTC — Building and the pilot's camera merged
 
