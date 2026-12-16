@@ -49,6 +49,9 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 | Cursor | Stays where it is left, limited to a circle, with a small dead zone for flying straight | **My choice** |
 | Aim | A shot goes to the block under the cursor, or the way the ghast faces if there is none | Owner |
 | Target ring | A second circle around the cursor shows that the aim has something to hit | Owner |
+| Colour | The circles, the line and the cross invert the colours behind them instead of being white, without the dark edge | Owner |
+| Where lines meet or cross | They count as one shape, so a crossing looks like any other part of the line | **My choice** |
+| Line thickness | Whole pixels of the window, the nearest to 0.75 GUI pixels and at least 1, so it is the same all the way round | **My choice** |
 | Locking onto mobs | A cross, at the circle's centre by default, locks onto hostile mobs in the circle, and shots fly to them | Owner |
 | Moving mobs | The lock aims ahead of them | Owner |
 | Sway | A random distortion of the locked cross, to weaken the lock. It shrinks while the aim holds and starts over when it ends. | Owner |
@@ -71,6 +74,10 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 - **Euler angles for pitch and roll.** They lock up when the nose points straight up or down, and they don't blend smoothly. A quaternion has neither problem.
 - **Flying on the server.** Every turn would lag by a round trip, and vanilla already lets the pilot's client move the mount. The server would have to fight that.
 - **Syncing the levelling-out animation.** Each side instead eases from its own current attitude when fly mode ends. Nothing jumps, whatever the network delay.
+- **Inverting with a shape drawn by the graphics card.** The circle used to be made of up to 96 short rectangles that overlap at their corners, and an overlap inverted twice shows as a dot. A ring with shared corners fixes the circle, but not the places where the line, the cross and the rings cross each other.
+- **Vanilla's own drawing methods.** `GuiGraphicsExtractor` inverts rectangles with `fill` and sprites with `blitSprite`.
+  - A sprite can't keep its line thickness while the circle is resized.
+  - A `fill` for each row of pixels would need up to about 1,700 at 1080p. Vanilla compares each new one with those before it, and puts it a layer higher if their bounds touch, which they do here because bounds are whole GUI pixels.
 
 ## How it works
 
@@ -83,7 +90,7 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 - **On the client:**
   - `FlightControls` handles the keys and cursor and flies the ghast in place of vanilla's steering. It predicts the stamina during a boost, then goes back to the server's value;
   - `FlightCamera` gives the camera the ghast's attitude, and eases in and out;
-  - `FlightCrosshair` draws the cursor;
+  - `FlightCrosshair` draws the cursor ([details](#the-crosshairs-colours));
   - `FlightTilt` tilts the drawn ghast about its centre and each rider about their feet.
 - **Aiming.** Where the cursor points depends on the field of view and the camera, which only the client knows.
   - `FlightAim` turns the cursor's place on screen into a direction from the pilot's eyes and sends it with the shot. In third person it first finds what the cursor covers from the camera, because the camera sits behind the eyes.
@@ -98,9 +105,18 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
 - **Ropes.** Vanilla places a hanging boat's four ropes by the ghast's yaw alone, once when drawing them and once when pulling the boat. `EntityRendererMixin` and `LeashableMixin` replace those two turns with the body's rotation from `GhastFrame`. As in vanilla, the ropes are drawn to the lower corners while the pull comes from points at mid-height.
 - **Items.** The pilot's look follows the cross, so items, reach and attacks aim there while the camera stays fixed to the ghast. The [rocket boost report](ghast-rocket-boost-design-2026-12-15.md) explains how.
 
+### The crosshair's colours
+
+Vanilla's crosshair is drawn with a blend that turns each colour into its opposite. Drawing on a pixel twice brings the first colour back, so every pixel must be drawn exactly once.
+
+- **`CrosshairPixels`** works out which pixels of the window the rings, the line and the cross cover, row by row, and joins the pieces that overlap. No pixel can come out twice, whatever crosses what. A line is at least one pixel thick, so it has no holes either. The circle's centre moves by whole pixels, so its outline doesn't flicker as it moves.
+- **`InvertedPixels`** hands all of them to the HUD as one element, with vanilla's `GuiPipeline.INVERT`. That is the same blend as `GuiPipeline.CROSSHAIR`, which needs a texture.
+
+**What comes from vanilla and Fabric.** The pipeline, the HUD element's interface (`GuiElementRenderState`) and Fabric's `HudElementRegistry`, which puts the cursor in the crosshair's place and order. Fabric API opens `GuiGraphicsExtractor.guiRenderState` for such elements. There is no shader and no new mixin. Only choosing the pixels is our own, because vanilla has no circles or slanted lines for the HUD, and its rectangles fail for the reasons [above](#options-considered). One element with many rectangles is how vanilla draws tiled sprites, in `TiledBlitRenderState`.
+
 ## Verification
 
-- **JUnit** (32 tests) covers turn directions, a full loop through upside down, speeds, rising and sinking at any attitude and speed, the return to level, the boost's drain and refill, the cursor's damping and limits, the direction it points in, the circle's growth and limits, the sway, and aiming ahead against a tick-by-tick simulation of a fireball.
+- **JUnit** covers turn directions, a full loop through upside down, speeds, rising and sinking at any attitude and speed, the return to level, the boost's drain and refill, the cursor's damping and limits, the direction it points in, the circle's growth and limits, the sway, and aiming ahead against a tick-by-tick simulation of a fireball. `CrosshairPixelsTest` adds that no pixel is drawn twice, and that rings are closed and symmetrical at any size, lines have no holes at any angle, and crossings lose nothing.
 - **Server game tests** (`GhastFlightGameTest`, 13 tests) cover:
   - the seat, mouth and frame on a rolled ghast, and levelling out;
   - who can switch modes, and broken requests;
@@ -126,10 +142,32 @@ Fly mode began as **flee mode**: held rather than toggled, with stamina drained 
   Screenshots show the cursor and line, both bars, the rolled horizon in all three views, and the ghast halfway back to level.
 - **Aiming client game test** (`GhastFlightAimClientGameTest`) projects the aimed block back through the game's own camera. It landed within 0.2% of half the screen's height from the circle's centre, in first person and from behind. A real shot passed 0.7 blocks from that point, 26° off the screen's centre. With only sky under the cursor, the shot followed the ghast's face.
 - **Locking client game test** (`GhastFlightLockClientGameTest`) first checks that a husk isn't locked with auto-aim off, and how the option is added, read and rejected. With it on, the test ignores a cow, then scrolls until a husk off to the side is inside the circle. It checks the lock in first and third person, that a wall breaks it, and that the sway shrinks and starts over. With the husk walking sideways, the aim led it by 2 blocks and a real shot hit it. It also checks both size limits. Screenshots show the single circle, the second ring, and the cross on and ahead of the husk.
+- **Crosshair client game test** (`GhastFlightCrosshairClientGameTest`) draws each frame twice, with and without the HUD, and compares the pixels.
+  - Every pixel of the lines is the opposite of what is behind it, to within 2 of 255, and nothing beside them changes, so there is no edge. Where lines are at least 2 pixels thick, their middle is inverted all the way along, also where they cross. At every thickness, paint poured into the circle wouldn't leak out. With the HUD hidden nothing is drawn.
+  - It passed exactly on its own and with Sodium and ImmediatelyFast. With Iris and Complementary it allows differences of 40 of 255 and looks for an edge only within 12 pixels of the lines, because the shaders' smoothing changes the picture between two frames. On grey walls it then proves little.
+  - It covers sky, clouds, night, six kinds of wall and dark deepslate, three circle sizes, three window sizes at each GUI scale from 1 to 3 that fits, and third person. A cross that a locked aim moves onto the circle is only covered by JUnit.
 - **Ropes client game test** (`GhastRopesClientGameTest`) hangs a boat from the ghast. The drawn ropes ended within 0.01 blocks of its corners while hovering, rolling, on its side, upside down and levelling out. The ropes held at thrust, boost and rocket speed, with the boat at most 7 blocks from the ghast on the server. They snap at 12.
+
+**How visible the crosshair is,** as the mean difference in brightness between the lines and what is behind them. 0% is invisible, 100% is black on white:
+
+| Background | Plain | With Complementary shaders |
+| --- | --- | --- |
+| Night sky | 92% | 63% |
+| Black concrete | 89% | 44% to 52% |
+| Deepslate at night | 85% | 84% |
+| Day sky, clouds | 58% | 43% to 51% |
+| Snow | 59% | 44% |
+| Moss | 37% | 11% to 14% |
+| White concrete, in the shade of its side | 33% | 33% |
+| Dirt | 32% | 9% to 11% |
+| Stone by day | 19% | **5% to 7%** |
+| Smooth stone by day | **7%** | 14% to 17% |
+
+Differences of hue don't count here, so the blue and purple lines on dirt and moss look clearer than their numbers. With shaders, haze covered part of the walls.
 
 ## Limits
 
+- **The crosshair is hard to see on middle grey,** as vanilla's is. The opposite of middle grey is middle grey. In the screenshots it nearly disappears on sunlit smooth stone, and on sunlit stone with Complementary. Stone without shaders is readable but faint. The owner asked for the dark edge, which would help there, to go.
 - **Ropes pass through the body** when the ghast is upside down, and cross each other, because the boat still hangs below while the corners are on top.
 - A hanging boat stays level and is drawn slightly behind a fast ghast, since the server moves it and the pilot's client moves the ghast. The ropes are then drawn up to about 11 blocks long.
 - An animal on a single lead is still tied to a fixed point inside the ghast's body.

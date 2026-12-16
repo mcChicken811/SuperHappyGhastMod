@@ -33,6 +33,8 @@
 
 **Pilot's camera.** Added later. Its two client tests and the deck test passed with Sodium, Iris and Complementary at once. Other camera mods are untested. `pilotCamera` turns it off ([design](pilot-camera-design-2026-12-15.md)).
 
+**Fly mode's crosshair.** Added later, and drawn with vanilla's invert blend. Its client test compares every pixel with what is behind it. It passed exactly with Sodium and ImmediatelyFast, which batches HUD drawing. With Iris and Complementary added it passed with a wider tolerance, because the shaders' smoothing changes the picture between two frames. Those lines are hard to see on sunlit stone ([how visible](ghast-flight-modes-design-2026-12-15.md#verification)).
+
 **Building, collision and hover steering.** Added later. The deck, collision, camera, hover and seat client tests passed with Sodium, Iris, Lithium, ImmediatelyFast, EntityCulling, MoreCulling and Complementary at once. All 101 server tests passed with Lithium, C2ME, FerriteCore and Krypton.
 
 **Together.** With all fifteen mods and Complementary at once, the deck, flight, shield and armour client tests passed, and so did every server test.

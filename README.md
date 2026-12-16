@@ -18,7 +18,7 @@ Press **X** to switch between **hover mode**, with the controls above, and **fly
 - **W** and **S** fly forward and backward, and **A** and **D** roll.
 - **Space** and **Left Ctrl** move up and down as the ghast sees it. Upside down, **Left Ctrl** climbs.
 - **Left Shift** boosts. The blue bar is the ghast's stamina: only boosting uses it, it lasts about 6 seconds, and it refills in a minute.
-- You can still shoot with **V** and raise shields with **B**. Shots fly to the small cross: whatever block it covers, or straight ahead if there is none. A second ring around the circle means there is something to hit.
+- You can still shoot with **V** and raise shields with **B**. Shots fly to the small cross: whatever block it covers, or straight ahead if there is none. A second ring around the circle means there is something to hit. All of it inverts the colours behind it, like the normal crosshair.
 - Scroll to make the circle larger or smaller.
 - **Auto-aim** is off unless you [turn it on](#options). It locks onto hostile mobs inside the circle. The cross jumps to the one nearest its middle, aims ahead if it moves, and shows where your shot will go. It wobbles at first and steadies if you hold the lock for 2 seconds. A larger circle locks more easily but wobbles more.
 - You can use items, attack and open the inventory as usual. Everything aims at the cross. Switch items with the number keys, because scrolling resizes the circle.

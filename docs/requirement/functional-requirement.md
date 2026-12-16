@@ -120,6 +120,7 @@ and the observable result that confirms it works. Link any associated
   - This holds in every view, and everyone sees the same heading.
 - **Fly mode** flies the ghast like a spaceship.
   - The mouse drags a cursor away from the screen's centre, and the ghast keeps turning toward it. The cursor is a circle joined to the centre by a thin line, in place of the crosshair.
+  - The circles, the line and the small cross invert the colours behind them, as vanilla's crosshair does, with no outline. Each pixel is inverted once, so they have no gaps or dots where they meet or cross, at any circle size, GUI scale and window size. They hide with the HUD.
   - The cursor follows the mouse with some damping: smoothly for small corrections, quickly for large movements, and never past where it was dragged. It feels the same at any frame rate.
   - With no keys held the ghast flies slowly forward. The forward and back keys fly it forward and backward.
   - The left and right keys roll it. It can turn all the way round in every axis.
