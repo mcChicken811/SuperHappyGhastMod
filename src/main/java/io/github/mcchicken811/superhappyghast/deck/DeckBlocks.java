@@ -1,6 +1,8 @@
 package io.github.mcchicken811.superhappyghast.deck;
 
 import io.github.mcchicken811.superhappyghast.GhastFrame;
+import io.github.mcchicken811.superhappyghast.inertia.BlockMasses;
+import io.github.mcchicken811.superhappyghast.inertia.BodyMass;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEventPacket;
@@ -29,6 +31,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * One side's working blocks on a ghast. It does for them what a level and its chunks do for blocks in the world, in the
@@ -53,6 +56,9 @@ public final class DeckBlocks {
     private boolean dirty;
     private @Nullable AABB bounds;
     private double reach = -1.0;
+    // With the version of the block masses it is from.
+    private @Nullable BodyMass mass;
+    private int massVersion;
 
     /**
      * Creates the blocks of a ghast, to be filled from its attachments on first use.
@@ -193,6 +199,26 @@ public final class DeckBlocks {
                 GhastFrame.rotation(ghast)) : null;
     }
 
+    /**
+     * Returns the mass of the ghast with every block on it. Only the server knows what blocks weigh.
+     *
+     * @return the mass and inertia, worked out again after any block changed
+     */
+    public BodyMass mass() {
+        BodyMass known = mass;
+        if (known == null || massVersion != BlockMasses.version()) {
+            known = BodyMass.BARE;
+            // In the same order each time, so rounding can't make a difference.
+            for (BlockPos cell : new TreeSet<>(blocks.keySet())) {
+                known = known.with(BlockMasses.of(stateAt(cell)), cell.getX() + 0.5,
+                        cell.getY() + 0.5 + DeckGrid.TOP - BodyMass.BODY / 2.0, cell.getZ() + 0.5);
+            }
+            mass = known;
+            massVersion = BlockMasses.version();
+        }
+        return known;
+    }
+
     void markDirty() {
         dirty = true;
     }
@@ -213,6 +239,7 @@ public final class DeckBlocks {
     private void changed() {
         bounds = null;
         reach = -1.0;
+        mass = null;
         Set<HappyGhast> carriers = ((DeckLevel) ghast.level()).superhappyghast$ghastsWithBlocks();
         if (blocks.isEmpty()) {
             carriers.remove(ghast);

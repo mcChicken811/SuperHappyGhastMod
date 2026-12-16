@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-16 18:21:03 UTC
+**Last modified** 2026-12-16 20:26:18 UTC
 
 # Functional requirements
 
@@ -125,7 +125,7 @@ and the observable result that confirms it works. Link any associated
 - The pilot of a harnessed adult Happy Ghast presses **Switch Hover/Fly Mode** (default **X**) to switch modes. Every ride starts in hover mode.
 - **Hover mode** has the normal controls: move, ascend and descend ([FR-6](#fr-6--descend-and-leave-keys)).
   - While the pilot holds forward, back, left or right, the ghast turns toward where they look, at vanilla's speed. It moves along their look from the start, even while it is still turning.
-  - With none of those held, the ghast keeps its heading, body and head, however the pilot looks. Ascending and descending don't turn it.
+  - With none of those held, the ghast keeps its heading, body and head, however the pilot looks. Ascending and descending don't turn it. A turn that was under way runs on for a moment, longer with a [load](#fr-15--inertia).
   - This holds in every view, and everyone sees the same heading.
 - **Fly mode** flies the ghast like a spaceship.
   - The mouse drags a cursor away from the screen's centre, and the ghast keeps turning toward it. The cursor is a circle, in place of the crosshair. An [option](#fr-11--client-options), off by default, joins it to the centre by a thin line.
@@ -231,4 +231,16 @@ and the observable result that confirms it works. Link any associated
 - This holds for every mob that targets a player. Only mobs on the same ghast, on its team, or that can't attack it stay after the player.
 - A mob that targets the ghast attacks it and gives up by its own rules. Raised [shields](#fr-7--mounted-shields) protect the ghast.
 
-See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover [mobs that attack ridden ghasts](../research/ghast-mob-target-design-2026-12-16.md), the [pilot's camera](../research/pilot-camera-design-2026-12-15.md), [its motion and zoom](../research/flight-camera-dynamics-design-2026-12-16.md), [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), [free building](../research/ghast-deck-grid-design-2026-12-15.md) and the [first](../research/ghast-deck-design-2026-12-15.md) and [second](../research/ghast-deck-blocks-design-2026-12-15.md) deck designs it replaced, the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls and hover steering](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).
+### FR-15 — Inertia
+
+- A piloted ghast has a mass and an inertia tensor, from its own body and every block on it. Both change as soon as a block is placed or broken, also in flight.
+- The controls mean the same with any load, and the top speeds and turn rates stay. A load makes the ghast take longer to speed up, slow down and turn. It never swings past where the controls ask it to go.
+  - The ghast is no stronger with a load. Twice as heavy, it takes twice as long to change its speed, and the same goes for its moment of inertia and turning.
+  - Blocks count more for turning the further out they are. A plank to the side slows yawing and rolling, but hardly pitching.
+  - The ghast turns about the centre of mass of its body and blocks together. With a lopsided or tall build, its body and riders swing round that point when it turns, hovers round or levels out, while the centre of mass keeps its course.
+  - Without blocks, the ghast flies in fly mode as it would without inertia.
+- This holds in hover and fly mode and for [rockets](#fr-12--rocket-boost). Levelling out and stopping before the pilot gets off take at most 2.5 times longer, whatever the load.
+- Blocks weigh what they do in Valkyrien Skies 2: wool and planks 500 kg, stone 2,500 and gold 19,300. A ghast weighs 32,000 kg. Data packs can change that with files in its format, `data/<namespace>/vs_mass/*.json`. A block that no file mentions weighs 1,000 kg.
+- Riders, armour, shields and the contents of chests don't count. Without a pilot the ghast floats as in vanilla.
+
+See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover [inertia](../research/ghast-inertia-design-2026-12-16.md), [mobs that attack ridden ghasts](../research/ghast-mob-target-design-2026-12-16.md), the [pilot's camera](../research/pilot-camera-design-2026-12-15.md), [its motion and zoom](../research/flight-camera-dynamics-design-2026-12-16.md), [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), [free building](../research/ghast-deck-grid-design-2026-12-15.md) and the [first](../research/ghast-deck-design-2026-12-15.md) and [second](../research/ghast-deck-blocks-design-2026-12-15.md) deck designs it replaced, the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls and hover steering](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

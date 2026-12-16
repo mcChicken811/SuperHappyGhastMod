@@ -1,5 +1,6 @@
 package io.github.mcchicken811.superhappyghast.flight;
 
+import io.github.mcchicken811.superhappyghast.inertia.Handling;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Quaterniondc;
@@ -9,8 +10,9 @@ import org.joml.Vector3d;
  * The flight of a ghast in fly mode, as a rigid body steered like a spaceship.
  *
  * <p>The attitude is a quaternion from the body frame (x to the ghast's left, y up, z out of its face) to the world.
- * Turns apply about the body's own axes, so the ghast can loop and roll without gimbal lock. Turning and speed both
- * ease toward what the controls ask for, which gives the ghast some weight.
+ * Turns apply about the body's own axes, so the ghast can loop and roll without gimbal lock. The controls ask for a turn
+ * rate and a velocity. {@link Handling} says how hard the ghast works to get there and what its mass and inertia tensor make
+ * of that, so a loaded ghast answers more slowly.
  */
 public final class FlightModel {
     /** Fastest pitch, in degrees per tick. */
@@ -40,13 +42,16 @@ public final class FlightModel {
     // As SPEED_RESPONSE, but with rockets burning, for a kick at the start.
     private static final double ROCKET_RESPONSE = 0.25;
 
-    // Share of the gap to the wanted turn rate and velocity closed each tick.
+    // Share of the gap to the wanted turn rate and velocity closed each tick by a ghast without blocks.
     private static final double TURN_RESPONSE = 0.25;
     private static final double SPEED_RESPONSE = 0.12;
 
     private final Quaterniond attitude;
-    // Degrees per tick about the body's x, y and z axes.
+    // Before the last turn.
+    private final Quaterniond attitudeBefore;
+    // Radians per tick about the body's x, y and z axes.
     private final Vector3d turnRate = new Vector3d();
+    private Handling handling = Handling.BARE;
 
     /**
      * Starts a flight.
@@ -55,6 +60,7 @@ public final class FlightModel {
      */
     public FlightModel(Quaterniondc attitude) {
         this.attitude = new Quaterniond(attitude).normalize();
+        attitudeBefore = new Quaterniond(this.attitude);
     }
 
     /**
@@ -67,6 +73,30 @@ public final class FlightModel {
     }
 
     /**
+     * Changes the mass that the ghast flies with, from a block placed or broken on it. Its body goes on as before. The
+     * centre of mass is somewhere else then, and in a turn that moves at another speed.
+     *
+     * @param load how it handles now
+     * @return what to add to its velocity, which is that of the centre of mass
+     */
+    public Vec3 carry(Handling load) {
+        Vector3d moved = load.body().centre().sub(handling.body().centre());
+        handling = load;
+        Vector3d change = attitude.transform(turnRate.cross(moved, moved));
+        return new Vec3(change.x, change.y, change.z);
+    }
+
+    /**
+     * Returns how far the last turn moves the middle of the ghast's body, because it turns about its centre of mass.
+     *
+     * @return the movement in the world, to add to this tick's velocity
+     */
+    public Vec3 swing() {
+        Vector3d swing = handling.swing(attitudeBefore, attitude);
+        return new Vec3(swing.x, swing.y, swing.z);
+    }
+
+    /**
      * Turns the ghast for one tick.
      *
      * @param input the controls
@@ -74,14 +104,16 @@ public final class FlightModel {
      */
     public double turn(FlightInput input) {
         // About x (left) a positive turn is nose down, about y (up) it is nose left, about z (forward) right side down.
-        turnRate.lerp(new Vector3d(input.pitch() * MAX_PITCH, -input.yaw() * MAX_YAW, input.roll() * MAX_ROLL),
-                TURN_RESPONSE);
-        double degrees = turnRate.length();
-        if (degrees > 1.0E-6) {
-            attitude.rotateAxis(Math.toRadians(degrees), turnRate.x / degrees, turnRate.y / degrees,
-                    turnRate.z / degrees).normalize();
+        Vector3d wanted = new Vector3d(input.pitch() * MAX_PITCH, -input.yaw() * MAX_YAW, input.roll() * MAX_ROLL)
+                .mul(Math.toRadians(1.0));
+        Vector3d torque = handling.torque(wanted, turnRate, TURN_RESPONSE);
+        turnRate.add(handling.turnAcceleration(torque, turnRate));
+        attitudeBefore.set(attitude);
+        double angle = turnRate.length();
+        if (angle > 1.0E-8) {
+            attitude.rotateAxis(angle, turnRate.x / angle, turnRate.y / angle, turnRate.z / angle).normalize();
         }
-        return degrees;
+        return Math.toDegrees(angle);
     }
 
     /**
@@ -114,21 +146,23 @@ public final class FlightModel {
     }
 
     /**
-     * Eases a velocity toward what the controls ask for: speed along the ghast's face, and rising or sinking along its
+     * Pushes the ghast toward the velocity that the controls ask for: speed along the ghast's face, and rising or sinking along its
      * own up direction, which points down when it is upside down.
      *
-     * @param current the current velocity
+     * @param current the current velocity of the centre of mass
      * @param input the controls
      * @param scale multiplies the forward speed, for ghasts with a changed flying speed
      * @param riseSpeed the speed of rising and sinking from {@link #riseSpeed}, which nothing else changes
      * @param rockets speed added by burning rockets, in the ghast's frame: left, up and forward
-     * @return the velocity for this tick
+     * @return its velocity for this tick
      */
     public Vec3 velocity(Vec3 current, FlightInput input, double scale, double riseSpeed, Vec3 rockets) {
         Vector3d forward = attitude.transform(new Vector3d(rockets.x,
                 input.rise() * riseSpeed + rockets.y,
                 speed(input.throttle(), input.boost()) * scale + rockets.z));
-        return current.lerp(new Vec3(forward.x, forward.y, forward.z),
-                rockets.lengthSqr() > 0.0 ? ROCKET_RESPONSE : SPEED_RESPONSE);
+        Vector3d velocity = new Vector3d(current.x, current.y, current.z);
+        Vector3d force = handling.force(forward, velocity, rockets.lengthSqr() > 0.0 ? ROCKET_RESPONSE : SPEED_RESPONSE);
+        velocity.add(handling.acceleration(force));
+        return new Vec3(velocity.x, velocity.y, velocity.z);
     }
 }

@@ -97,9 +97,11 @@ public class GhastHoverClientGameTest implements FabricClientGameTest {
         check(worst < 3.0, "The ghast flew " + worst + " degrees off the look");
         check(fastest < 11.0F && lastHeading - heading > 45.0F, "The ghast turned oddly, at most " + fastest);
 
-        // Letting go stops the turn where it is.
+        // Letting go stops the turn. The ghast's inertia carries it a little further.
         context.getInput().releaseKey(options -> options.keyUp);
-        context.waitTicks(2);
+        context.waitTicks(15);
+        check(Mth.wrapDegrees(heading(context) - lastHeading) < 12.0F, "The turn ran on from " + lastHeading + " to "
+                + heading(context));
         float stopped = heading(context);
         check(Math.abs(Mth.wrapDegrees(look - stopped)) > 30.0F, "The turn shouldn't be over yet");
         context.waitTicks(40);

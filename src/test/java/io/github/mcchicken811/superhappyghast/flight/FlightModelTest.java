@@ -1,5 +1,7 @@
 package io.github.mcchicken811.superhappyghast.flight;
 
+import io.github.mcchicken811.superhappyghast.inertia.BodyMass;
+import io.github.mcchicken811.superhappyghast.inertia.Handling;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 import org.junit.jupiter.api.Test;
@@ -141,5 +143,109 @@ class FlightModelTest {
                 assertEquals(RISE, settled(south(), new FlightInput(0, 0, 0, throttle, 1, boost)).y, 1.0E-6);
             }
         }
+    }
+
+    @Test
+    void aBareGhastFliesAsBeforeItHadInertia() {
+        FlightModel flight = south();
+        FlightInput input = new FlightInput(-0.6, 0.8, 1, 1, 0, true);
+        Vector3d rate = new Vector3d();
+        Vec3 before = new Vec3(0.1, 0.2, -0.3);
+        Vec3 now = before;
+        for (int tick = 0; tick < 100; tick++) {
+            // What the model did: it closed a fixed share of the gap.
+            rate.lerp(new Vector3d(-0.6 * FlightModel.MAX_PITCH, -0.8 * FlightModel.MAX_YAW, FlightModel.MAX_ROLL), 0.25);
+            assertEquals(rate.length(), flight.turn(input), 1.0E-9);
+            Vector3d wanted = axis(flight, 0.0, 0.0, FlightModel.speed(1, true));
+            before = before.lerp(new Vec3(wanted.x, wanted.y, wanted.z), 0.12);
+            now = flight.velocity(now, input, 1.0, RISE, Vec3.ZERO);
+            assertEquals(0.0, before.distanceTo(now), 1.0E-9);
+        }
+    }
+
+    @Test
+    void aLoadSlowsChangesButNotTheTopSpeed() {
+        BodyMass load = BodyMass.BARE;
+        for (int i = 0; i < 50; i++) {
+            // Stone in five layers.
+            load = load.with(2_500.0, i % 10 % 4 - 1.5, 2.5 + i / 10, i % 10 / 4 - 1.0);
+        }
+        FlightModel loaded = south();
+        loaded.carry(new Handling(load));
+        FlightInput ahead = new FlightInput(0, 1, 0, 1, 0, false);
+        FlightModel bare = south();
+        assertTrue(loaded.turn(ahead) < 0.7 * bare.turn(ahead));
+        FlightInput straight = new FlightInput(0, 0, 0, 1, 0, false);
+        FlightModel level = south();
+        level.carry(new Handling(load));
+        Vec3 first = level.velocity(Vec3.ZERO, straight, 1.0, RISE, Vec3.ZERO);
+        assertTrue(first.z < 0.6 * south().velocity(Vec3.ZERO, straight, 1.0, RISE, Vec3.ZERO).z);
+        // Five times as heavy, so it needs longer than the others here.
+        Vec3 velocity = Vec3.ZERO;
+        for (int i = 0; i < 1_000; i++) {
+            velocity = level.velocity(velocity, straight, 1.0, RISE, Vec3.ZERO);
+        }
+        assertEquals(FlightModel.THRUST_SPEED, velocity.z, 1.0E-3);
+        // It keeps turning at the same rate in the end too.
+        double rate = 0.0;
+        for (int i = 0; i < 1_000; i++) {
+            rate = loaded.turn(ahead);
+        }
+        assertEquals(FlightModel.MAX_YAW, rate, 1.0E-3);
+    }
+
+    private static Handling lopsided() {
+        BodyMass body = BodyMass.BARE;
+        // A wooden plank to the left and up.
+        for (int i = 0; i < 12; i++) {
+            body = body.with(500.0, 1.5 + i, 2.5, -0.5);
+        }
+        return new Handling(body);
+    }
+
+    private static Vec3 centreOfMass(FlightModel flight, Handling load, Vec3 middle) {
+        Vector3d centre = flight.attitude().transform(load.body().centre());
+        return middle.add(centre.x, centre.y, centre.z);
+    }
+
+    @Test
+    void aLopsidedGhastTurnsAboutItsCentreOfMass() {
+        FlightModel flight = south();
+        Handling load = lopsided();
+        flight.carry(load);
+        FlightInput turning = new FlightInput(0.5, 1, 1, 1, 0, false);
+        Vec3 velocity = Vec3.ZERO;
+        Vec3 middle = Vec3.ZERO;
+        double swung = 0.0;
+        for (int tick = 0; tick < 200; tick++) {
+            Vec3 before = centreOfMass(flight, load, middle);
+            flight.turn(turning);
+            velocity = flight.velocity(velocity, turning, 1.0, RISE, Vec3.ZERO);
+            middle = middle.add(velocity).add(flight.swing());
+            // The force alone moves the centre of mass. The middle of the body goes round it.
+            assertEquals(0.0, centreOfMass(flight, load, middle).subtract(before).distanceTo(velocity), 1.0E-9);
+            swung = Math.max(swung, flight.swing().length());
+        }
+        assertTrue(swung > 0.02, "The body should swing visibly, but moved at most " + swung + " in a tick");
+        FlightModel even = south();
+        even.turn(turning);
+        assertEquals(0.0, even.swing().length());
+    }
+
+    @Test
+    void aBlockPlacedInATurnDoesntJoltTheBody() {
+        FlightModel flight = south();
+        FlightInput turning = new FlightInput(0, 1, 0, 1, 0, false);
+        Vec3 velocity = Vec3.ZERO;
+        for (int tick = 0; tick < 100; tick++) {
+            flight.turn(turning);
+            velocity = flight.velocity(velocity, turning, 1.0, RISE, Vec3.ZERO);
+        }
+        Vec3 middleBefore = velocity.add(flight.swing());
+        velocity = velocity.add(flight.carry(lopsided()));
+        flight.turn(turning);
+        velocity = flight.velocity(velocity, turning, 1.0, RISE, Vec3.ZERO);
+        // At this turn rate the centre of mass alone would jump by 0.06.
+        assertEquals(0.0, velocity.add(flight.swing()).distanceTo(middleBefore), 0.03);
     }
 }

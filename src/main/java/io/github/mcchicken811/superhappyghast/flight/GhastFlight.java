@@ -3,6 +3,7 @@ package io.github.mcchicken811.superhappyghast.flight;
 import io.github.mcchicken811.superhappyghast.GhastFrame;
 import io.github.mcchicken811.superhappyghast.ShootFireballPayload;
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
+import io.github.mcchicken811.superhappyghast.inertia.GhastInertia;
 import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
 import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -208,7 +209,7 @@ public final class GhastFlight {
         }
         Quaternionfc synced = ghast.getAttached(ATTITUDE);
         attitude(ghast).tick(synced == null ? null : new Quaterniond(synced), ghast.yBodyRot,
-                server ? 1.0 : REMOTE_FOLLOW);
+                server ? 1.0 : REMOTE_FOLLOW, GhastInertia.levellingTicks(ghast));
     }
 
     private static void tickSession(HappyGhast ghast, Session session) {

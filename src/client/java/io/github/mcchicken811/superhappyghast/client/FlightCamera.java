@@ -2,6 +2,7 @@ package io.github.mcchicken811.superhappyghast.client;
 
 import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
+import io.github.mcchicken811.superhappyghast.inertia.GhastInertia;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
@@ -77,7 +78,8 @@ public final class FlightCamera {
         if (from != null && player != null) {
             base(player, 0.0F).conjugate().mul(from, OFFSET);
             age = 0;
-            duration = FlightControls.inFlyMode() ? ENTER_TICKS : FlightAttitude.RECOVERY_TICKS;
+            duration = FlightControls.inFlyMode() ? ENTER_TICKS : player.getVehicle() instanceof HappyGhast ghast
+                    ? GhastInertia.levellingTicks(ghast) : FlightAttitude.RECOVERY_TICKS;
         } else if (age < duration) {
             age++;
         }

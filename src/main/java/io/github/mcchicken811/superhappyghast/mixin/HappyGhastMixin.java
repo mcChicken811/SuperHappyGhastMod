@@ -17,6 +17,8 @@ import io.github.mcchicken811.superhappyghast.deck.DeckBlocks;
 import io.github.mcchicken811.superhappyghast.deck.DeckCarrier;
 import io.github.mcchicken811.superhappyghast.deck.DeckCollision;
 import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
+import io.github.mcchicken811.superhappyghast.inertia.GhastInertia;
+import io.github.mcchicken811.superhappyghast.inertia.SlowGhast;
 import io.github.mcchicken811.superhappyghast.rocket.GhastRockets;
 import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
 import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
@@ -59,7 +61,7 @@ import java.util.Optional;
  */
 @Mixin(HappyGhast.class)
 abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScreen, FlyingGhast,
-        DeckCarrier {
+        DeckCarrier, SlowGhast {
     // Created on first use, because vanilla's constructor can ask before field initializers run.
     @Unique
     private @Nullable FlightAttitude superhappyghast$flightAttitude;
@@ -70,6 +72,9 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
     // The raised shield facing the attack that vanilla is working out, server thread only.
     @Unique
     private @Nullable ShieldBlock superhappyghast$shieldBlock;
+
+    @Unique
+    private Vec3 superhappyghast$movementBefore = Vec3.ZERO;
 
     // Whether that shield stopped all of it.
     @Unique
@@ -145,12 +150,31 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
         GhastFlight.tick((HappyGhast) (Object) this);
         GhastRockets.tick((HappyGhast) (Object) this);
         GhastDeck.tick((HappyGhast) (Object) this);
+        GhastInertia.tick((HappyGhast) (Object) this);
         // Vanilla squares the yaw of a ghast that holds still, and its body follows later. Blocks turn with the body,
         // and only square ones are exactly solid.
         if (isOnStillTimeout() && !GhastFlight.attitude((HappyGhast) (Object) this).active()
                 && DeckBlocks.of((HappyGhast) (Object) this).bounds() != null) {
             yBodyRot = getYRot();
         }
+    }
+
+    @Inject(method = "aiStep", at = @At("HEAD"))
+    private void superhappyghast$rememberMovement(CallbackInfo ci) {
+        superhappyghast$movementBefore = getDeltaMovement();
+    }
+
+    @Override
+    public Vec3 superhappyghast$movementBefore() {
+        return superhappyghast$movementBefore;
+    }
+
+    // Blocks on a hovering ghast give it inertia. Fly mode has its own movement.
+    @WrapOperation(method = "travel", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/animal/happyghast/HappyGhast;travelFlying(Lnet/minecraft/world/phys/Vec3;FF)V"))
+    private void superhappyghast$hoverWithInertia(HappyGhast ghast, Vec3 input, float fluidSpeed, float airSpeed,
+            Operation<Void> original) {
+        GhastInertia.hover(ghast, input, eased -> original.call(ghast, eased, fluidSpeed, airSpeed));
     }
 
     // Raised shields bounce projectiles back, as a breeze does.

@@ -1,0 +1,7 @@
+Masses of Minecraft's blocks in kilograms, in the format of Valkyrien Skies 2.
+
+Most values are those of Valkyrien Skies 2, https://github.com/ValkyrienSkies/Valkyrien-Skies-2, LGPL-3.0, read on
+2026-12-16 from common/src/main/resources/data/valkyrienskies/vs_mass. Blocks newer than its data follow their closest
+relative: stairs weigh 3/4 of the full block, slabs and walls half.
+
+The low priority lets every other data pack in this format override them, Valkyrien Skies' own included.

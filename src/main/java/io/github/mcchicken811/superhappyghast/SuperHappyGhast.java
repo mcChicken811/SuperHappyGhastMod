@@ -5,6 +5,7 @@ import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
 import io.github.mcchicken811.superhappyghast.form.GhastAttachments;
 import io.github.mcchicken811.superhappyghast.form.GhastFeeding;
+import io.github.mcchicken811.superhappyghast.inertia.GhastInertia;
 import io.github.mcchicken811.superhappyghast.rocket.GhastRockets;
 import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
@@ -24,7 +25,7 @@ public final class SuperHappyGhast implements ModInitializer {
     public SuperHappyGhast() {}
 
     /**
-     * Registers the mod's projectiles, armour, shields, seats, deck blocks, fly mode, rocket boosts, ghast data,
+     * Registers the mod's projectiles, armour, shields, seats, deck blocks and their mass, fly mode, rocket boosts, ghast data,
      * networking, feeding and the mobs that attack ridden ghasts.
      */
     @Override
@@ -35,6 +36,7 @@ public final class SuperHappyGhast implements ModInitializer {
         ShootFireballPayload.register();
         HappyGhastShotPayload.register();
         LeaveGhastPayload.register();
+        GhastInertia.register();
         GhastFlight.register();
         GhastRockets.register();
         GhastShields.register();

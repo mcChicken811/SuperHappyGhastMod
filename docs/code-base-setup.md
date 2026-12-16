@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-16 18:21:03 UTC
+**Last modified** 2026-12-16 20:26:18 UTC
 
 # Codebase setup
 
@@ -98,6 +98,7 @@ The full client suite takes about two minutes, because each test class builds it
 | `rider-controls` | `GhastRiderControlsGameTest` | `GhastRiderControlsClientGameTest` |
 | `shields` | `GhastShieldsGameTest` | `GhastShieldsClientGameTest` |
 | `mob-target` | `GhastMobTargetGameTest` | None |
+| `inertia` | `GhastInertiaGameTest` | `GhastInertiaClientGameTest` |
 | `seats` | `GhastSeatsGameTest` | `GhastSeatsClientGameTest` |
 | `deck` | `GhastDeckGameTest`, `GhastDeckEdgeCasesGameTest`, `GhastDeckCollisionGameTest` | `GhastDeckClientGameTest`, `GhastDeckCollisionClientGameTest`, `GhastDeckServerClientGameTest` |
 | `rocket` | `GhastRocketsGameTest` | `GhastRocketsClientGameTest` |
@@ -326,6 +327,16 @@ The [hover client test](../src/gametest/java/io/github/mcchicken811/superhappygh
 
 The [flight client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightClientGameTest.java) covers steps 1 to 7 with real keys and mouse movement, except the full loop, arrows and clicking. The [aiming client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightAimClientGameTest.java) checks shots against the circle's place on screen. The [locking client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightLockClientGameTest.java) checks the auto-aim option, scrolling, the ring, locking onto a husk, the sway and aiming ahead. The [crosshair client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightCrosshairClientGameTest.java) compares the crosshair's pixels with what is behind them over several backgrounds, sizes and GUI scales, and saves a screenshot of each. The [flight server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFlightGameTest.java) cover the rules, shields on a rolled ghast, the ropes' pull, and that the ghast isn't solid. The [ropes client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastRopesClientGameTest.java) covers step 9 with a boat tied by the test, and flies with it at every speed. Known problems are in the [design report](research/ghast-flight-modes-design-2026-12-15.md#limits).
 
+## Verify inertia
+
+1. Pilot a ghast without blocks in both modes. It should feel as it always did.
+2. Build a house of planks on it and then one of stone, and fly the same way. The ghast starts, stops and turns more slowly, and reaches the same speeds.
+3. Build a long plank to one side. Yawing and rolling get slow, pitching doesn't.
+4. Turn and roll in fly mode with the plank: you swing round a point between the ghast and the plank. Break the plank off in flight. The ghast answers quickly again at once.
+5. Change a mass: put `[{"block": "minecraft:oak_planks", "mass": 20000}]` in `data/test/vs_mass/test.json` of a data pack and run `/reload`. A ghast with planks gets slow.
+
+The [inertia client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastInertiaClientGameTest.java) compares a bare and a loaded ghast with real keys. The [server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastInertiaGameTest.java) cover weighing the blocks.
+
 ## Verify the pilot's camera
 
 1. In first person, take the pilot's seat. The view moves behind the ghast, with the whole ghast below the crosshair. Press **Z**: first person is back. Try it again from the front view.
@@ -361,6 +372,7 @@ If a boost seems to be missing, look for `Can't keep up!` in `run/logs/latest.lo
 - [superhappyghast.mixins.json](../src/main/resources/superhappyghast.mixins.json) lists the shared mixins. [superhappyghast.client.mixins.json](../src/client/resources/superhappyghast.client.mixins.json) lists the client mixins, which `fabric.mod.json` loads on the client only.
 - The shared `rocket` package holds rocket boosts. `GhastRocketsClient` pushes the ghast, draws the rockets and sprays the sparks.
 - The shared `flight` package holds fly mode: the flight model, cursor, stamina, each ghast's attitude and the server's side. `FlightControls`, `FlightCamera`, `FlightCrosshair` and `FlightTilt` are its client half. The package also holds the plain Java for hover steering, `HoverTurn`, and for the pilot's camera, `PilotFraming`, `CameraZoom`, `ChaseMotion`, `CameraLag` and `PilotViewSwitch`, and for the crosshair, `CrosshairPixels`, which `InvertedPixels` draws. `HoverSteering`, `PilotCamera` and `PilotPick` use them on the client.
+- The shared `inertia` package holds a ghast's mass, its inertia tensor, how they slow its answer to the controls, and what blocks weigh. The map of masses is in `data/superhappyghast/vs_mass/`.
 - The shared `deck` package holds the working blocks on the ghast: the grid in `DeckGrid`, the positions block code sees in `DeckRegion`, the blocks in `DeckBlocks`, collision in `DeckCollision` and `DeckTerrain`, and the rules for building in `GhastDeck`. `GhastDeckClient` draws them. The rules are block tags under `data/superhappyghast/tags/block/`.
 - The shared `seat` package holds chosen seats: `SeatChoice` picks the clicked side, and `GhastSeats` stores each rider's seat and boards players.
 - The shared `shield` package holds the mounted shields, raising, coverage, deflection, blocking and the shields' shared health, with the `happy_ghast_shields` item tag. `GhastShieldsClient` draws them.

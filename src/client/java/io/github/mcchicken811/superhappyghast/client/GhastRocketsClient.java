@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import io.github.mcchicken811.superhappyghast.GhastFrame;
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
+import io.github.mcchicken811.superhappyghast.inertia.GhastInertia;
 import io.github.mcchicken811.superhappyghast.rocket.AimRocketsPayload;
 import io.github.mcchicken811.superhappyghast.rocket.GhastRockets;
 import io.github.mcchicken811.superhappyghast.rocket.RocketBoost;
@@ -128,8 +129,8 @@ public final class GhastRocketsClient {
         }
         Vec3 direction = direction(ghast, burn.angle);
         Vec3 movement = ghast.getDeltaMovement();
-        ghast.setDeltaMovement(movement.add(direction.scale(PUSH))
-                .add(direction.scale(GhastRockets.HOVER_SPEED).subtract(movement).scale(PULL)));
+        Vec3 change = direction.scale(PUSH).add(direction.scale(GhastRockets.HOVER_SPEED).subtract(movement).scale(PULL));
+        ghast.setDeltaMovement(movement.add(change.scale(1.0 / GhastInertia.handling(ghast).slowdown())));
     }
 
     /**

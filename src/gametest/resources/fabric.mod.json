@@ -16,7 +16,8 @@
       "io.github.mcchicken811.superhappyghast.GhastDeckEdgeCasesGameTest",
       "io.github.mcchicken811.superhappyghast.GhastFlightGameTest",
       "io.github.mcchicken811.superhappyghast.GhastRocketsGameTest",
-      "io.github.mcchicken811.superhappyghast.GhastMobTargetGameTest"
+      "io.github.mcchicken811.superhappyghast.GhastMobTargetGameTest",
+      "io.github.mcchicken811.superhappyghast.GhastInertiaGameTest"
     ],
     "fabric-client-gametest": [
       "io.github.mcchicken811.superhappyghast.GhastTwoPlayersClientGameTest",
@@ -31,6 +32,7 @@
       "io.github.mcchicken811.superhappyghast.GhastDeckCollisionClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastDeckServerClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastHoverClientGameTest",
+      "io.github.mcchicken811.superhappyghast.GhastInertiaClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastCameraClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastCameraBuildClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastCameraMotionClientGameTest",

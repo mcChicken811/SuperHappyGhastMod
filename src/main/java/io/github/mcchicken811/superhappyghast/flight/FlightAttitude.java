@@ -10,13 +10,13 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Normally it is inactive and the body turns only by its yaw. In fly mode it follows the pilot's attitude. When
  * flying ends it keeps the tilt relative to the yaw, and eases that tilt back to level along the shortest arc over
- * {@value #RECOVERY_TICKS} ticks, while the ghast already steers normally.
+ * {@value #RECOVERY_TICKS} ticks, or longer with a load, while the ghast already steers normally.
  *
  * <p>Each side keeps its own copy per ghast and calls {@link #tick} once per game tick. Attitudes are quaternions from
  * the body frame (x left, y up, z forward) to the world. The class has no game dependencies.
  */
 public final class FlightAttitude {
-    /** Ticks to return to level after flying. */
+    /** Ticks to return to level after flying, without a load. */
     public static final int RECOVERY_TICKS = 20;
 
     private final Quaterniond previous = new Quaterniond();
@@ -25,6 +25,7 @@ public final class FlightAttitude {
     private boolean active;
     private boolean flying;
     private int recoveryTicks;
+    private int recoveryLength = RECOVERY_TICKS;
     private boolean pilotedHere;
     private @Nullable Quaterniondc pilotAttitude;
 
@@ -104,8 +105,9 @@ public final class FlightAttitude {
      * @param synced the attitude the server gives, or null when the ghast isn't flying
      * @param bodyYaw the body's yaw in degrees
      * @param follow the share of the way to move toward the flying attitude, below 1 to smooth network updates
+     * @param levelling how many ticks levelling out takes, if it starts now
      */
-    public void tick(@Nullable Quaterniondc synced, double bodyYaw, double follow) {
+    public void tick(@Nullable Quaterniondc synced, double bodyYaw, double follow, int levelling) {
         previous.set(current);
         Quaterniondc target = pilotedHere ? pilotAttitude : synced;
         if (target != null) {
@@ -121,18 +123,37 @@ public final class FlightAttitude {
         if (flying) {
             flying = false;
             recoveryTicks = 0;
+            recoveryLength = levelling;
             upright(bodyYaw).conjugate().mul(current, releasedTilt);
         }
         if (active) {
-            if (recoveryTicks >= RECOVERY_TICKS) {
+            if (recoveryTicks >= recoveryLength) {
                 active = false;
                 return;
             }
             recoveryTicks++;
-            Quaterniond tilt = releasedTilt.slerp(new Quaterniond(), ease((double) recoveryTicks / RECOVERY_TICKS),
-                    new Quaterniond());
-            upright(bodyYaw).mul(tilt, current).normalize();
+            current.set(levelling(releasedTilt, (double) recoveryTicks / recoveryLength, bodyYaw));
         }
+    }
+
+    private static Quaterniond levelling(Quaterniondc tilt, double progress, double bodyYaw) {
+        return upright(bodyYaw).mul(tilt.slerp(new Quaterniond(), ease(progress), new Quaterniond())).normalize();
+    }
+
+    /**
+     * Returns the rotation that the next {@link #tick} will give a ghast that isn't flying, or won't be then. The ghast
+     * moves before that, and needs to know how it turns to swing round its centre of mass.
+     *
+     * @param bodyYaw the body's yaw in degrees
+     * @param levelling how many ticks levelling out takes, if it starts now
+     * @return the rotation from the body frame to the world
+     */
+    public Quaterniond upcoming(double bodyYaw, int levelling) {
+        if (!active || !flying && recoveryTicks >= recoveryLength) {
+            return upright(bodyYaw);
+        }
+        return flying ? levelling(upright(bodyYaw).conjugate().mul(current), 1.0 / levelling, bodyYaw)
+                : levelling(releasedTilt, (recoveryTicks + 1.0) / recoveryLength, bodyYaw);
     }
 
     /**

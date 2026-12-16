@@ -1,10 +1,12 @@
 package io.github.mcchicken811.superhappyghast.client;
 
 import io.github.mcchicken811.superhappyghast.flight.HoverTurn;
+import io.github.mcchicken811.superhappyghast.inertia.GhastInertia;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Steers the hovering ghast this client's player pilots. It turns to where they look only while they move it, so they can
@@ -16,6 +18,7 @@ public final class HoverSteering {
 
     // Client thread only.
     private static final HoverTurn TURN = new HoverTurn();
+    private static @Nullable HappyGhast steered;
 
     private HoverSteering() {}
 
@@ -41,9 +44,17 @@ public final class HoverSteering {
      */
     public static Vec3 input(HappyGhast ghast, Player controller, Vec3 input) {
         if (!steers(ghast, controller)) {
+            if (controller == Minecraft.getInstance().player) {
+                TURN.reset();
+            }
             return input;
         }
-        TURN.tick(isMoving(controller) && !FlightControls.isLeaving(ghast), ghast.getYRot(), controller.getYRot());
+        if (steered != ghast) {
+            TURN.reset();
+            steered = ghast;
+        }
+        TURN.tick(isMoving(controller) && !FlightControls.isLeaving(ghast), ghast.getYRot(), controller.getYRot(),
+                GhastInertia.handling(ghast).yawSlowdown());
         // The other way round from yaw, which turns clockwise seen from above.
         return input.yRot((float) Math.toRadians(-TURN.lead()));
     }

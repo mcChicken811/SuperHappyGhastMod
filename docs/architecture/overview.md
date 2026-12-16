@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-16 18:21:03 UTC
+**Last modified** 2026-12-16 20:26:18 UTC
 
 # Fabric startup and fireballs
 
@@ -168,6 +168,16 @@ The `flight` package and its [design report](../research/ghast-flight-modes-desi
 - The boost and fly mode descend keys use the `FLYING` key context, separate from the riding keys, so they can share keys with them.
 - The pilot's client follows its own flight instead of the synced attitude, so it sees no delay.
 - Every frame and tick, `client.FlightControls` turns the pilot's look to the cross, so vanilla aims items, reach and attacks there. The camera has its own rotation. Use `GhastFlight.face` for the way the ghast faces, not the pilot's look.
+
+## Inertia
+
+The `inertia` package and its [design report](../research/ghast-inertia-design-2026-12-16.md) cover the feature.
+
+- `BlockMasses` reads what blocks weigh from data packs, in [Valkyrien Skies' format](../research/block-masses-2026-12-16.md). Only the server has them.
+- `DeckBlocks.mass` adds up the `BodyMass`, a mass, a centre of mass and an inertia tensor, whenever a block changed. `GhastInertia.tick` puts it in the synced `BODY_MASS` attachment.
+- `Handling` turns what the controls ask for into a force and a torque, and those into accelerations. Anything that moves or turns a piloted ghast should go through it, or divide by its slowdowns. Its responses are those of a ghast without blocks.
+- **A piloted ghast's `getDeltaMovement` is the velocity of its centre of mass.** When it turns, its position also moves by a swing round that. Use `GhastInertia.move` to move it, or compare positions to see how far it went.
+- `FlightModel` uses it in fly mode. `GhastInertia.hover` wraps vanilla's movement in hover mode, and `HoverTurn` turns there.
 
 ## Pilot's camera
 

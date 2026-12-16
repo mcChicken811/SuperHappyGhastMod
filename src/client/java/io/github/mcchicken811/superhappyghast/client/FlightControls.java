@@ -11,6 +11,7 @@ import io.github.mcchicken811.superhappyghast.flight.FlightInput;
 import io.github.mcchicken811.superhappyghast.flight.FlyPayload;
 import io.github.mcchicken811.superhappyghast.flight.FlightStamina;
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
+import io.github.mcchicken811.superhappyghast.inertia.GhastInertia;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingContext;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -20,7 +21,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.phys.Vec3;
@@ -66,7 +66,7 @@ public final class FlightControls {
     // Ticks after a boost before trusting the server's stamina over this client's, so late updates have arrived.
     private static final int SETTLE_TICKS = 20;
 
-    // Share of its speed a ghast keeps each tick while its pilot waits to leave. From full boost it stops in about the
+    // Share of its speed a ghast without blocks keeps each tick while its pilot waits to leave. From full boost it stops in about the
     // time it takes to level out.
     private static final double BRAKING = 0.82;
     // Blocks per tick slow enough to step off.
@@ -164,8 +164,9 @@ public final class FlightControls {
      * @param ghast the ghast
      */
     public static void brake(HappyGhast ghast) {
-        ghast.setDeltaMovement(ghast.getDeltaMovement().scale(BRAKING));
-        ghast.move(MoverType.SELF, ghast.getDeltaMovement());
+        double slowdown = Math.min(GhastInertia.LONGEST_STOP, GhastInertia.handling(ghast).slowdown());
+        GhastInertia.move(ghast, ghast.getDeltaMovement().scale(1.0 - (1.0 - BRAKING) / slowdown),
+                GhastInertia.swing(ghast));
     }
 
     /**
@@ -283,6 +284,7 @@ public final class FlightControls {
             return;
         }
         FlightInput input = readInput(Minecraft.getInstance(), current);
+        ghast.addDeltaMovement(current.model.carry(GhastInertia.handling(ghast)));
         current.model.turn(input);
         current.input = input;
         var attitude = current.model.attitude();
@@ -305,11 +307,12 @@ public final class FlightControls {
     public static void move(HappyGhast ghast) {
         Flight current = flight;
         if (current != null) {
+            GhastInertia.keepSlowMovement(ghast);
             double flyingSpeed = ghast.getAttributeValue(Attributes.FLYING_SPEED);
-            ghast.setDeltaMovement(current.model.velocity(ghast.getDeltaMovement(), current.input,
+            GhastInertia.move(ghast, current.model.velocity(ghast.getDeltaMovement(), current.input,
                     flyingSpeed / NORMAL_FLYING_SPEED, FlightModel.riseSpeed(flyingSpeed),
-                    GhastRocketsClient.flyPush(ghast)));
-            ghast.move(MoverType.SELF, ghast.getDeltaMovement());
+                    GhastRocketsClient.flyPush(ghast)),
+                    current.model.swing());
         }
     }
 

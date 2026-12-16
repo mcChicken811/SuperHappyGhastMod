@@ -61,6 +61,8 @@ Fireballs can cause explosion and fire damage, including to nearby riders.
 
 Hold a block and aim at the top of a harnessed Happy Ghast. The square you aim at is outlined, as on the ground. Click to place the block, then build on and against it: up, past the edges and down the sides, up to 50 blocks.
 
+Blocks are heavy, so the more your ghast carries, the longer it takes to speed up, stop and turn, though it gets as fast in the end. Stone weighs five times as much as planks. It turns about the balance point of the whole build, so with a tall or lopsided one you swing round that. Tall and long builds are the hardest to turn, so brake and level out early in fly mode.
+
 - Blocks work as they do in the world, even in flight. Chests store items and join, furnaces smelt, hoppers, redstone and pistons run, and a jukebox's music comes along. They don't affect blocks on the ground.
 - Blocks are solid. Walk on them, climb ladders and stand behind walls: the ghast holds still while you are on it. When you fly, your build stops at terrain, so mind your tower.
 - Mine a block to take it off.

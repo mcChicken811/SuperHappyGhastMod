@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 18:21:03 UTC
+**Last modified** 2026-12-16 20:28:39 UTC
 
 # Development journal
 
@@ -8,6 +8,24 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 20:28:39 UTC — Inertia from the ghast's blocks
+
+- **Request.** The owner asked for inertia: a mass and an inertia tensor updated for every block placed or destroyed, accelerations for position and rotation with the controls going through them, damping or a controller so that the controls still mean roughly the same, and a map of block masses that other mods use. After a first version, where the ghast pushed harder the more it carried, they asked for that to go, so that a load is felt in full. Then they asked for it to turn about its centre of mass, to follow real physics. Added [FR-15](requirement/functional-requirement.md#fr-15--inertia), the [design report](research/ghast-inertia-design-2026-12-16.md) and the [research on block masses](research/block-masses-2026-12-16.md).
+- **Change.**
+  - The new `inertia` package weighs the blocks on the server and syncs the result. `Handling` turns what the controls ask for into a force and a torque, and those into accelerations.
+  - Fly mode, hovering, rockets, levelling out and stopping use it. Top speeds are unchanged.
+  - Masses come from data packs in Valkyrien Skies 2's format. The mod ships a map with its values, with ours for newer blocks.
+- **My choices.** It pushes through its centre of mass, so speeding up doesn't turn it. A hovering turn now runs on for a moment after the pilot lets go. The design report lists the rest.
+- **For the owner.** The map follows an LGPL-3.0 project, which `SOURCE.txt` credits. This mod has no licence yet. Choose one before a release and check that it fits.
+- **Checks.**
+  - The full offline build passed with 114 server game tests, 2 of them new. The inertia, deck and flight server tests also passed with Lithium, Krypton and FerriteCore, with the first version.
+  - Every client game test passed with the first version, except the two-player test, which needs the EULA flag.
+  - **The full client suite was not run again after the push was made constant and the ghast turned about its centre of mass,** at the owner's request. `GhastInertiaClientGameTest` and `GhastCameraBuildClientGameTest` were, and passed.
+  - JUnit checks that a free body keeps its angular momentum, that a lopsided ghast's centre of mass keeps its course while it turns, that 400 random builds settle without swinging past, and that a bare ghast flies in fly mode as before.
+- **Bugs found by the tests.** The first hover turn started with a jerk and ran on too far. Its responses are now the fastest that can't swing past. And a heavy ghast couldn't climb, or with gold move at all, because vanilla stops movement below 0.003 blocks a tick. Loaded ghasts now keep it.
+- **For tests.** After a long flight, bring the player back and wait before boarding a new ghast.
+- **Open.** How it feels is for the owner to judge. Large builds are now very slow to turn in fly mode: a stone house 10 times slower than a bare ghast, a 50-high stone tower 500 times. And with such a tower the pilot swings round a point 21 blocks above. A larger `GHAST_MASS` makes every load count less. Knockback ignores the mass, and multiplayer wasn't tested with this.
 
 ## 2026-12-16 18:21:03 UTC — Mobs attack the ghast of a player they are after
 
