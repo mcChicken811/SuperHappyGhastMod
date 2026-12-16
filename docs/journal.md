@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 20:28:39 UTC
+**Last modified** 2026-12-16 20:32:48 UTC
 
 # Development journal
 
@@ -8,6 +8,13 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 20:32:48 UTC — Licences
+
+- **Request.** The owner chose the MIT License for the mod, with LGPL-3.0 for the block masses, which are based on Valkyrien Skies 2's data.
+- **Change.** Added `LICENSE` and `LICENSES/`, which the build puts in every JAR, and the licences in `fabric.mod.json`. `SOURCE.txt` now names the licence of the masses and lists what was changed. The [research](research/block-masses-2026-12-16.md#licence) says why. This settles the open question in the entry below.
+- **Checks.** The full offline build passed with 114 server game tests. The JARs contain the licences, and the texts are those from gnu.org. No client game tests were run, because no code changed.
+- **Owner's decision.** The copyright line names mcChicken811, the project's Git user.
 
 ## 2026-12-16 20:28:39 UTC — Inertia from the ghast's blocks
 

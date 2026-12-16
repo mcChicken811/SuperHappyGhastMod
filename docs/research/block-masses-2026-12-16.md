@@ -1,6 +1,6 @@
 **Created** 2026-12-16 19:36:25 UTC
 
-**Last modified** 2026-12-16 19:36:25 UTC
+**Last modified** 2026-12-16 20:32:48 UTC
 
 # What blocks weigh in other mods
 
@@ -64,6 +64,10 @@ Every entry has priority 10, so any other data pack in this format wins over our
 
 ## Licence
 
-The values are facts about materials, but the map as a whole follows an LGPL-3.0 project. `SOURCE.txt` beside the file credits it, and is part of the JAR. This mod has no licence of its own yet. **Before the first release, the owner should choose one and check that it fits.**
+The mod is under the MIT License, and `vanilla.json` under LGPL-3.0. The owner chose this on 2026-12-16. The file is based on an LGPL-3.0 project, and only its authors could put their work under MIT. MIT code may read an LGPL file.
+
+LGPL-3.0 asks for a credit, a note of what was changed, and copies of the LGPL and the GPL that it builds on. `SOURCE.txt` beside the file has the first two, and `LICENSES/` the copies. The build puts all of them in the JAR.
+
+Valkyrien Skies' `LICENSE` is the LGPL-3.0, but its Fabric metadata says Apache-2.0. We follow the `LICENSE`, which asks for more.
 
 Nothing was taken from Sable.

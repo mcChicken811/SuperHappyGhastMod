@@ -4,6 +4,7 @@
   "version": "${version}",
   "name": "Super Happy Ghast",
   "description": "A Fabric mod for Minecraft's Happy Ghast.",
+  "license": ["MIT", "LGPL-3.0-only"],
   "environment": "*",
   "entrypoints": {
     "main": ["io.github.mcchicken811.superhappyghast.SuperHappyGhast"],

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-16 20:26:18 UTC
+**Last modified** 2026-12-16 20:32:48 UTC
 
 # Codebase setup
 
@@ -381,6 +381,7 @@ If a boost seems to be missing, look for `Can't keep up!` in `run/logs/latest.lo
 - [fabric.mod.json](../src/main/resources/fabric.mod.json) declares the mod ID `superhappyghast`, entry points and dependencies. Gradle fills in versions during resource processing.
 - [Client resources](../src/client/resources/) hold assets such as the English translation file.
 - [Tests](../src/test/java/) check that Fabric discovers the mod, Minecraft and Fabric API, and cover the charge meter, fireball strengths, form rules and ride history. [Game tests](../src/gametest/java/) exercise front-seat changes, the mouth position, view-ray targeting, duplicate requests, the key binding, the shooting face, feeding, transformations and the form projectiles. Their separate test mod stays out of the release JAR.
+- [LICENSE](../LICENSE) is the mod's own licence, MIT. [LICENSES/](../LICENSES/) has those of files under another one. Both go into every JAR. Before adding someone else's work, check its licence, say where it comes from beside it, and add its licence there and to `fabric.mod.json`.
 - [scripts/](../scripts/) holds developer tooling: the hotswap JBR installer, the [compatibility mods](#test-with-other-mods) installer and the armour art. After changing the art, run `java scripts/GhastArmorArt.java` and check the screenshots of both armour client tests.
 - `build/`, `.gradle/`, `.vscode/` and `run/` are local outputs. `.gradle/jbr/` holds the hotswap runtime. Keep the wrapper scripts and JAR in version control.
 - Keep Markdown and Mermaid source in Git. Generated sites and archives stay under `build/`. For manual exports, `javadoc/` at the repository root, `docs/javadoc/`, `docs/generated/` and `*-javadoc.jar` files are also ignored. `./gradlew clean` removes the Gradle outputs, including the optional UML preview. `genSources` generates local game sources only.

@@ -96,3 +96,9 @@ The same screen has eleven shield slots: three on each side of the ghast, and tw
 Axes wear the shields down. The orange bar shows what they can still take: each axe hit costs a fifth, and the fifth one breaks them for 5 seconds. Six seconds without a hit, and the bar refills. Nobody can slip past the shields by walking into your ghast either, because it pushes them out.
 
 You will need them: two out of three mobs that come after you while you ride go for your ghast instead.
+
+## Licence
+
+Super Happy Ghast is under the [MIT License](LICENSE).
+
+One file isn't: the [block masses](src/main/resources/data/superhappyghast/vs_mass/vanilla.json) are based on data from [Valkyrien Skies 2](https://github.com/ValkyrienSkies/Valkyrien-Skies-2) and are under the [LGPL-3.0](LICENSES/LGPL-3.0-only.txt), as [its note](src/main/resources/data/superhappyghast/vs_mass/SOURCE.txt) says.

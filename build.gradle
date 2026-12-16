@@ -222,3 +222,11 @@ test {
     workingDir = layout.buildDirectory.dir('junit').get().asFile
     doFirst { workingDir.mkdirs() }
 }
+
+// Everyone who gets the mod gets its licences. LICENSES has those of the block masses, which aren't under the mod's own.
+tasks.withType(Jar).configureEach {
+    from('LICENSE')
+    from('LICENSES') {
+        into 'LICENSES'
+    }
+}
