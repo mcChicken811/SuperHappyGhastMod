@@ -1,16 +1,16 @@
-**Created** @NOW@ UTC
+**Created** 2026-12-16 06:28:31 UTC
 
-**Last modified** @NOW@ UTC
+**Last modified** 2026-12-16 16:00:39 UTC
 
 # A pilot's camera that moves with the ghast, and zooming
 
 ## Abstract
 
-**In fly mode the ghast now turns, rolls and shifts on screen, and the camera catches up in about half a second.** Before, the view was fixed to the ghast, which looked like a model glued to the screen. The view falls behind the ghast's turns by up to 15 degrees in yaw and pitch and about 20 in roll. The camera falls behind its movement too, so a boost pulls the ghast about 4 blocks away. It never swings past, and moves the same at any frame rate.
+**In fly mode the ghast now turns, rolls and shifts on screen, and the camera catches up smoothly, most of it within half a second.** Before, the view was fixed to the ghast, which looked like a model glued to the screen. The view falls behind the ghast's turns by up to 15 degrees in yaw and pitch and about 20 in roll. The camera falls behind its movement too, so a boost pulls the ghast about 4 blocks away. It never swings past, and moves the same at any frame rate.
 
 **Scrolling zooms** in and out, from about a third to two and a half times the automatic distance, in both modes. Holding Left Alt, rebindable, gives the wheel its earlier use: the aiming circle in fly mode, and items while hovering.
 
-Aiming stays exact because it uses the camera that drew the last frame. @SHOTS@ The camera has no effect on steering, so the two can't chase each other.
+Aiming stays exact because it uses the camera that drew the last frame. In tests, shots fired during hard turns passed within 0.1 blocks of what the cross covered. The camera has no effect on steering, so the two can't chase each other.
 
 A new option, `cameraMotion`, turns the trailing off for players it makes sick. Everything here belongs to the pilot's third-person view from behind, and `pilotCamera` turns all of it off.
 
@@ -83,6 +83,8 @@ The factor stays until the game closes. While looking round at the ghast in hove
 
 ### Vanilla and Fabric first
 
+Project Rule 10 asks to use their code where possible, for compatibility with other mods, and to say where that didn't work.
+
 | Need | Vanilla or Fabric | Used? |
 | --- | --- | --- |
 | Distance and walls | The `camera_distance` attribute and `Camera.getMaxZoom` | Yes. The mount's distance is the least the automatic camera uses, and vanilla's wall check still has the last word. |
@@ -103,7 +105,26 @@ The factor stays until the game closes. While looking round at the ghast in hove
 
 ## Verification
 
-@VERIFY@
+- **JUnit:**
+  - `CameraLagTest`: the gap behind a steady movement, catching up without swinging past, the same path at 30, 60, 144 and 240 frames a second, no jumps in speed, and the limit;
+  - `ChaseMotionTest`, which flies `FlightModel`: which way and how far the ghast moves and turns in yaw, pitch, roll and boosted turns, coming to rest, staying on screen through 20 seconds of wild flight, and teleports;
+  - `CameraZoomTest` and `PilotFramingTest`: limits, parts of a notch, and the free middle at every zoom.
+- **Client game test** (`GhastCameraMotionClientGameTest`), with real keys, mouse and wheel, measured through the game's own projection:
+
+| At 70 degrees, 854x480 | Ghast on screen, from where it rests |
+| --- | --- |
+| Hard right turn, 16 ticks | 13 degrees into the turn, and 15% of half the screen's height to the right |
+| Climb, 12 ticks | 11 degrees nose up, 11% higher |
+| Dive, 10 ticks | 13 degrees nose down, 13% lower |
+| Roll, 14 ticks | 19 degrees ahead of the view |
+| Boost, 30 ticks | Camera 3.9 blocks further back |
+| Boosted left turn, 16 ticks | 12 degrees and 11% into the turn |
+
+  - After each one it was back at rest, and leaving fly mode in a turn moved the camera at most 0.3 blocks and 6 degrees a tick.
+  - Four shots during turns, with the view 4 to 12 degrees behind, passed 0.03 to 0.08 blocks from what the cross covered in the last frame. The aim was also compared with the picture on every tick. A shot from a moving, hovering ghast passed within 0.07.
+  - Zooming in both modes to both limits (6.9 and 49 blocks back), by a notch and by twentieths of one. Left Alt in both modes, first person, the front view, on foot, the next ride, and both options off.
+- **Screenshots** of each manoeuvre at several moments. They led to two changes. Delays of 4 ticks and a swing of 60% hid most of the shift, so turns got 5 ticks and half. Boosted turns barely moved the ghast, so trailing across the screen now counts half.
+- The earlier camera, flight, hover, rocket and rider controls tests pass. Two needed changes: the camera's usual place is now checked after a turn instead of during it, and the locking test sets first person itself, because from behind plain scrolling zooms.
 
 ## Limits
 

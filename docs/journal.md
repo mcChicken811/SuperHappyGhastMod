@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 06:28:31 UTC
+**Last modified** 2026-12-16 16:00:39 UTC
 
 # Development journal
 
@@ -8,6 +8,19 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 16:00:39 UTC — Flight camera and zoom finished
+
+- **Request.** Finish the dynamic camera for fly mode and zooming by scrolling, saved unfinished below. Updated [FR-10](requirement/functional-requirement.md#fr-10--hover-and-fly-modes), [FR-11](requirement/functional-requirement.md#fr-11--client-options) and [FR-13](requirement/functional-requirement.md#fr-13--pilots-third-person-view), and wrote the [design report](research/flight-camera-dynamics-design-2026-12-16.md).
+- **Change.**
+  - The pilot's third-person camera trails the ghast's turns in fly mode, and its movement in both modes. The new option `cameraMotion` turns that off.
+  - Scrolling in that view zooms between 0.35 and 2.5 times the automatic distance. It stays for later rides.
+  - Aiming uses the camera of the last frame drawn, in every view but the front one. Before, it worked out where the camera would be, up to a tick ahead of the picture.
+- **Decisions.** The owner decided that holding Left Alt while scrolling resizes the circle in fly mode. That it also switches items in hover mode is my default, as are the delays, the limits and the option.
+- **Rule 10.** The owner's new rule, to follow vanilla and Fabric where possible, arrives with the merge. The report says what was used. Fabric's `ClientHotbarScrollEvents` wasn't, because it sees only whole steps and a trackpad would zoom in jumps.
+- **For tests.** From behind, plain scrolling zooms now. Set the view before scrolling the circle: views carry over from one client test to the next, and the locking test failed that way until it set its own. To measure the camera, place it with `gameRenderer.update(DeltaTracker.ONE)` first, because the last frame can be from any moment of a tick.
+- **Checks.** On the final code, the full offline `build` passed, with JUnit and 101 server game tests, and all camera, flight, hover, rocket and rider controls client tests passed in one run. Shots during hard turns passed within 0.1 blocks of what the cross covered. I looked at the screenshots of the manoeuvres and the zoom.
+- **Open.** How the motion and the zoom feel needs a person, also on a real trackpad. Other camera mods, shaders and multiplayer weren't tested with this.
 
 ## 2026-12-16 06:28:31 UTC — Flight camera and zoom, saved unfinished
 

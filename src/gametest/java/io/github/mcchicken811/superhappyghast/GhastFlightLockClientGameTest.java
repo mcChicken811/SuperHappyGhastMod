@@ -28,6 +28,8 @@ public class GhastFlightLockClientGameTest implements FabricClientGameTest {
             connection.waitForChunksDownload();
             var server = world.getServer();
             var input = context.getInput();
+            // From behind, plain scrolling zooms. An earlier test may have left that view.
+            context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
             server.runCommand("time set noon");
             server.runCommand("difficulty normal");
             server.runCommand("execute at @p run summon minecraft:happy_ghast ~ ~60 ~ "
