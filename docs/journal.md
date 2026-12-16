@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 15:47:00 UTC
+**Last modified** 2026-12-16 15:50:29 UTC
 
 # Development journal
 
@@ -8,6 +8,12 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 15:50:29 UTC — New project rules for working with agents
+
+- **Request.** The owner asked for three rules in [project-rule.md](project-rule.md), which is the consent that Rule 1 needs: agents read the introduction and `docs/` before they start (Rule 11), no forks (Rule 12), and a one-hour prompt cache (Rule 13).
+- **Why.** Forks carry the whole conversation with them. With the default cache of five minutes, agents that waited for a game test paid to load their whole conversation again.
+- **Checks.** None needed, because no code changed. The logs of both running agents show that the one-hour cache is in use.
 
 ## 2026-12-16 15:47:00 UTC — Two players tested on a server
 

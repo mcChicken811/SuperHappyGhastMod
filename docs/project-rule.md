@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:07:40 UTC
 
-**Last modified** 2026-12-16 05:53:33 UTC
+**Last modified** 2026-12-16 15:50:29 UTC
 
 # Project rules
 
@@ -14,3 +14,6 @@
 8. Perform all setup in an isolated, project-local environment. Do not install, upgrade or configure anything in the computer's global setup, such as system packages, globally installed SDKs and tools, shell profiles or user-level tool configuration.
 9. Write a design report in `docs/research/` for each major design, such as a new feature or a significant change to how one works. Name it `<topic>-design-<YYYY-MM-DD>.md`, for example [`ghast-armor-design-2026-12-15.md`](research/ghast-armor-design-2026-12-15.md). Follow Rule 6's format. Cover the behaviour, the design and the alternatives considered, which choices the owner made and which the agent made by default, how it was verified, and its limits. Link the report from the introduction's documentation index and the relevant requirements.
 10. Follow vanilla's or Fabric's own code where possible, to stay compatible with other mods. Before writing something new, check how Minecraft and the Fabric API handle it, and use their methods, events and data formats. Where neither fits, keep your own code and mixins small, and say why in the design report or the journal.
+11. Start every agent by having it read [the introduction](introduction.md) and the other documents in `docs/` that its task touches, these rules included. It must understand the project before it starts to work. Say so in its prompt.
+12. Don't fork the conversation into agents. Start fresh agents, which learn what they need from the introduction and `docs/`. This depends on those documents being well maintained (Rules 3 and 5).
+13. Keep the agents' prompt cache at one hour. `.claude/settings.json` sets it with `"subagentPromptCacheTtl": "1h"`. Check that it is still there before starting agents.
