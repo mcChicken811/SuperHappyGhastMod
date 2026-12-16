@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:19:26 UTC
 
-**Last modified** 2026-12-16 05:25:17 UTC
+**Last modified** 2026-12-16 15:52:21 UTC
 
 # SuperHappyGhastMod · Agent guide
 

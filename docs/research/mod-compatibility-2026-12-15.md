@@ -1,6 +1,6 @@
 **Created** 2026-12-15 08:56:56 UTC
 
-**Last modified** 2026-12-16 05:20:42 UTC
+**Last modified** 2026-12-16 15:52:21 UTC
 
 # Compatibility with popular Fabric mods
 

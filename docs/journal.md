@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 06:28:31 UTC
+**Last modified** 2026-12-16 15:52:21 UTC
 
 # Development journal
 
@@ -8,6 +8,18 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-16 15:52:21 UTC — Inverted flight crosshair finished
+
+- **Request.** The owner asked for "the fly mode cross hair and circles should be made to invert the pixel colour instead of rendering as white (also remove their black outline)." This finishes the work saved below. Updated [FR-10](requirement/functional-requirement.md#fr-10--hover-and-fly-modes), the [design report](research/ghast-flight-modes-design-2026-12-15.md#the-crosshairs-colours), the architecture, the setup guide, the README and the compatibility report.
+- **Change.** The circles, the line and the cross invert what is behind them with vanilla's own blend, and the dark edge is gone. Inverting a pixel twice undoes it, so `CrosshairPixels` joins all the shapes into pixels without overlaps, and `InvertedPixels` draws them as one HUD element.
+- **Vanilla and Fabric first.** The owner's new rule. The blend, the HUD element's interface and the registry are theirs, with no new mixin or shader. Only choosing the pixels is our own. The design report says why.
+- **Bugs found by the tests.** Rounding could leave out a pixel where a circle's edge fell exactly on pixel centres, and a level line one pixel thick could vanish.
+- **Checks.**
+  - The full offline build passed with 101 server game tests. The four flight client tests passed without other mods, and with Sodium, Iris, ImmediatelyFast and Complementary shaders. The new crosshair test also passed with only Sodium and ImmediatelyFast. The other client tests were not run.
+  - The crosshair test compares pixels with and without the HUD in 62 pictures. I also looked at enlarged pictures over light, dark and grey backgrounds.
+- **For tests.** Don't use grass blocks as a background. Covered ones turn to dirt at random and change the picture.
+- **Open.** The crosshair nearly disappears on middle grey, such as sunlit smooth stone, or sunlit stone with Complementary. That comes with inverting. The owner can judge it in play.
 
 ## 2026-12-16 06:28:31 UTC — Inverted flight crosshair, saved unfinished
 

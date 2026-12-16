@@ -1,6 +1,6 @@
 **Created** 2026-12-15 03:32:46 UTC
 
-**Last modified** 2026-12-16 05:20:42 UTC
+**Last modified** 2026-12-16 15:52:21 UTC
 
 # Hover and fly modes: flying a Happy Ghast like a spaceship
 
@@ -152,14 +152,14 @@ Vanilla's crosshair is drawn with a blend that turns each colour into its opposi
 
 | Background | Plain | With Complementary shaders |
 | --- | --- | --- |
-| Night sky | 92% | 63% |
-| Black concrete | 89% | 44% to 52% |
-| Deepslate at night | 85% | 84% |
-| Day sky, clouds | 58% | 43% to 51% |
-| Snow | 59% | 44% |
-| Moss | 37% | 11% to 14% |
-| White concrete, in the shade of its side | 33% | 33% |
-| Dirt | 32% | 9% to 11% |
+| Night sky | 91% | 68% |
+| Black concrete | 89% | 49% to 54% |
+| Deepslate at night | 85% | 85% |
+| Day sky, clouds | 58% | 47% to 55% |
+| Snow | 58% | 44% to 46% |
+| Moss | 36% | 12% to 14% |
+| White concrete, in the shade of its side | 33% | 33% to 35% |
+| Dirt | 31% | 10% to 11% |
 | Stone by day | 19% | **5% to 7%** |
 | Smooth stone by day | **7%** | 14% to 17% |
 
