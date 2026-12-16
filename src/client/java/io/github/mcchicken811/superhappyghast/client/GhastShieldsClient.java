@@ -30,7 +30,7 @@ import net.minecraft.world.item.ItemStack;
  * Draws a Happy Ghast's mounted shields with vanilla's item renderer, so they look exactly like a player's shield,
  * patterns, glint and resource packs included.
  *
- * <p>Lowered, the shields hang around the bottom of the body below the armour, tilted to face slightly upward.
+ * <p>Lowered, the shields hang around the bottom of the body outside the armour, tilted to face slightly upward.
  * Raised, they rise to just below the middle of each side and press flat against it. A shield that deflects a projectile
  * swings out on its top edge and back.
  */
@@ -95,7 +95,7 @@ public final class GhastShieldsClient {
         // ghast's left, -z its face and +y down. The model draws each pixel a quarter of a block wide.
         private static final float BODY_HALF = 8.0F;
         private static final float SPACING = 16.0F / 3.0F;
-        // Lowered shields sit in the bottom 6 pixels the armour leaves bare.
+        // Lowered shields hang in front of the bottom of the body and the armour's skirt.
         private static final float LOWERED_Y = 5.0F;
         // Raised shields sit a little below the side's centre.
         private static final float RAISED_Y = 2.3F;
@@ -124,6 +124,11 @@ public final class GhastShieldsClient {
             poseStack.pushPose();
             root.translateAndRotate(poseStack);
             root.getChild("body").translateAndRotate(poseStack);
+            if (GhastArmorClient.wearsArmor(state)) {
+                // Armour only shrinks the skin. The shields keep their place, which is outside the armour too.
+                float scale = 1.0F / GhastArmorModel.SQUEEZE;
+                poseStack.scale(scale, scale, scale);
+            }
             poseStack.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
             float raise = smoothstep(data.raise);
             for (int slot = 0; slot < ShieldSide.SLOTS; slot++) {

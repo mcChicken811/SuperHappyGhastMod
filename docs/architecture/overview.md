@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-15 18:46:56 UTC
+**Last modified** 2026-12-16 06:12:25 UTC
 
 # Fabric startup and fireballs
 
@@ -40,6 +40,7 @@ Both environments apply the [shared mixin config](../../src/main/resources/super
 Only the game client applies the [client mixin config](../../src/client/resources/superhappyghast.client.mixins.json):
 
 - `HappyGhastRendererMixin` sets the texture, the worn armour, the shields and the transformation turn.
+- `HappyGhastModelMixin` shrinks the body inside worn [armour](#armour), and `RopesLayerMixin` draws ropes around it.
 - `ClientPacketListenerMixin` opens the equipment screen from vanilla's mount screen packet and names the leave key in the boarding prompt.
 - `KeyboardInputMixin` withholds sneak from the server while riding a Happy Ghast.
 - `HappyGhastDescendMixin` lowers the pilot's ghast while the descend key is held.
@@ -102,7 +103,7 @@ The `armor` package and its [design report](../research/ghast-armor-design-2026-
 - `GhastArmor` registers one item per `GhastArmorMaterial`, with horse armour stats bound to the chest slot, since the body slot holds the harness.
 - `HappyGhastMixin` implements `HasCustomInventoryScreen`, so the inventory key opens the screen while riding. It also wears the chest slot down in `hurtArmor`.
 - The screen reuses vanilla's mount screen packet and `AbstractMountInventoryMenu`. `HappyGhastInventoryScreen` draws the horse layout with a smaller portrait.
-- `GhastArmorClient` draws worn armour with vanilla's `SimpleEquipmentLayer` on the `happy_ghast_body` layer. `scripts/GhastArmorArt.java` draws its textures and the item icons, which are checked in.
+- `GhastArmorClient` draws worn armour with vanilla's `SimpleEquipmentLayer` on the `happy_ghast_body` layer, with `GhastArmorModel`: a shell between the skin and the harness. The harness never moves. The body shrinks to make room, so anything drawn from the body's transform, such as shields, must undo that with `GhastArmorModel.SQUEEZE` when `wearsArmor` is true. `scripts/GhastArmorArt.java` draws its textures and the item icons, which are checked in.
 
 ## Rider controls
 

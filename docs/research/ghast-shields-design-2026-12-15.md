@@ -1,6 +1,6 @@
 **Created** 2026-12-15 01:28:51 UTC
 
-**Last modified** 2026-12-15 09:30:46 UTC
+**Last modified** 2026-12-16 06:12:25 UTC
 
 # Happy Ghast shields
 
@@ -63,8 +63,8 @@ The feature reuses vanilla throughout:
   An accessor mixin reads the arrow's private base damage.
 - **No shooting.** The client cancels the charge while the shield key is held. The server's `GhastFireballs.fire` also refuses while the guard is raised.
 - **Drawing.** `GhastShieldsClient` copies the shields into the render state with vanilla's `ItemModelResolver`, then a render layer submits each `ItemStackRenderState`. That is the path a player's held shield takes, so the shield special renderer draws the base colour and patterns.
-  - The layer works in the body's model pixels, after the model's root and body transforms, so the harness's 93.75% shrink applies.
-  - Each shield is drawn at 6.555 times item size, about 2.25 blocks tall. The owner asked twice for larger shields, 20% and then 15%, so they are 38% larger than first built. Neighbouring shields nearly touch. A lowered shield sits 5 pixels below the body's centre, in the bottom 6 rows the armour leaves bare, hinged 20° out at the bottom. Raised, it moves to 2.3 pixels below the centre, about 0.6 blocks, lowered there in two steps at the owner's request, and stands flat.
+  - The layer works in the body's model pixels, after the model's root and body transforms, so the harness's 93.75% shrink applies. Worn armour [shrinks the body further](ghast-armor-design-2026-12-15.md#the-worn-layer), which the layer undoes, so the shields stay outside the armour.
+  - Each shield is drawn at 6.555 times item size, about 2.25 blocks tall. The owner asked twice for larger shields, 20% and then 15%, so they are 38% larger than first built. Neighbouring shields nearly touch. A lowered shield sits 5 pixels below the body's centre, in front of the armour's skirt, hinged 20° out at the bottom. Raised, it moves to 2.3 pixels below the centre, about 0.6 blocks, lowered there in two steps at the owner's request, and stands flat.
   - Item models draw from a corner half a unit off their centre, so the layer shifts each shield back by half a unit.
 
 ## Verification
