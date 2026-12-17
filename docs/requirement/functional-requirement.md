@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-17 01:08:51 UTC
+**Last modified** 2026-12-17 01:26:48 UTC
 
 # Functional requirements
 
@@ -115,7 +115,12 @@ and the observable result that confirms it works. Link any associated
 - Blocks on one ghast affect each other: chests join, bookshelves help an enchanting table, hoppers move items, and redstone and pistons work, with Lithium too. Apart from explosions and sounds, they don't affect blocks in the world, or the other way round.
 - Explosions break blocks on a ghast as they do in the world, and hard blocks in between shelter them. TNT on a ghast can be lit in every usual way. It also breaks the ground around the ghast and hurts the ghast ([design](../research/deck-vanilla-parity-design-2026-12-17.md)).
 - Sculk sensors and calibrated ones hear what happens on the ghast and around it, and what happens on the ghast can be heard in the world.
-- Spawners, vaults, beehives, conduits, lodestones, sculk catalysts and shriekers, and beds, among others, are only for show and can't be used.
+- Players can sleep in beds on a ghast by vanilla's rules ([design](../research/deck-beds-design-2026-12-17.md)).
+  - That never sets their spawn point, nor does clicking such a bed by day.
+  - They stay in bed while the ghast moves, turns and rolls. A pilot can fly on meanwhile. Without one the ghast holds still.
+  - They get up on the ghast, beside the bed if there is room. If the ghast is in fly mode, they take a free seat.
+  - Where beds explode, they do so at the ghast.
+- Spawners, vaults, beehives, conduits, lodestones, and sculk catalysts and shriekers, among others, are only for show and can't be used.
 - Light from blocks on the ghast spreads between them as in the world, with shaders too: it fades with distance, and solid blocks stop it ([design](../research/deck-block-light-design-2026-12-17.md)).
   - Riders get the light at their head. The ghast's body is lit evenly, with the average over its skin.
   - With LambDynamicLights installed, the blocks also light the world around the ghast. The ghast is then fully lit and its blocks almost evenly, which is a [known issue](../research/mod-compatibility-2026-12-15.md#known-issue-with-lambdynamiclights).

@@ -20,6 +20,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -264,7 +265,8 @@ public final class DeckCollision {
         AABB near = bounds.inflate(STANDING_MARGIN, STANDING_HEIGHT, STANDING_MARGIN);
         for (Player player : ghast.level().players()) {
             Vec3 position = player.getRootVehicle().position();
-            if (player.isSpectator() || player.getRootVehicle() instanceof HappyGhast || !near.contains(position)) {
+            if (player.isSpectator() || player.getRootVehicle() instanceof HappyGhast || !near.contains(position)
+                    || DeckBeds.isCarried(ghast, player)) {
                 continue;
             }
             Vec3 feet = pose.toLocal(position);
@@ -352,6 +354,29 @@ public final class DeckCollision {
             }
         }
         return best;
+    }
+
+    /**
+     * Returns what something in a ghast's region collides with, for block code that looks for room there.
+     *
+     * @param level the level
+     * @param context who looks
+     * @param box a box in the region
+     * @return the shapes of the ghast's blocks and body that the box touches
+     */
+    public static List<VoxelShape> inRegion(Level level, CollisionContext context, AABB box) {
+        List<VoxelShape> shapes = new ArrayList<>();
+        VoxelShape space = Shapes.create(box);
+        // Fences reach into the cell above theirs.
+        for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY - 1.0, box.minZ),
+                BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+            VoxelShape shape = level.getBlockState(pos).getCollisionShape(level, pos, context)
+                    .move(pos.getX(), pos.getY(), pos.getZ());
+            if (Shapes.joinIsNotEmpty(shape, space, BooleanOp.AND)) {
+                shapes.add(shape);
+            }
+        }
+        return shapes;
     }
 
     private static final class InRegion extends EntityCollisionContext {

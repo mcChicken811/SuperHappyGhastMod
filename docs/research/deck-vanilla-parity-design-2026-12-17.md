@@ -1,6 +1,6 @@
 **Created** 2026-12-17 00:44:01 UTC
 
-**Last modified** 2026-12-17 01:08:51 UTC
+**Last modified** 2026-12-17 01:26:48 UTC
 
 # Blocks on the ghast that work as on the ground
 
@@ -66,5 +66,6 @@ This changes the owner's earlier rule that blocks on a ghast never affect the gr
 - **Wool in the world** between a sound and a sensor on a ghast doesn't muffle it. Wool on the ghast does.
 - **Fire** from an explosion doesn't catch on a ghast.
 - **Still missing:** random ticks, so crops and copper don't change, and growing plants with bone meal.
-- **Still only for show:** beds, spawners, trial spawners, vaults, beehives, bee nests, conduits, creaking hearts, lodestones, sculk catalysts and sculk shriekers.
+- **Still only for show:** spawners, trial spawners, vaults, beehives, bee nests, conduits, creaking hearts, lodestones, sculk catalysts and sculk shriekers.
 - Two players were not tested with this.
+- Beds [can be slept in](deck-beds-design-2026-12-17.md) since later the same day.

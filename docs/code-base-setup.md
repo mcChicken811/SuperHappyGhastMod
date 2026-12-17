@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-17 01:08:51 UTC
+**Last modified** 2026-12-17 01:26:48 UTC
 
 # Codebase setup
 
@@ -100,7 +100,7 @@ The full client suite takes about two minutes, because each test class builds it
 | `mob-target` | `GhastMobTargetGameTest` | None |
 | `inertia` | `GhastInertiaGameTest` | `GhastInertiaClientGameTest` |
 | `seats` | `GhastSeatsGameTest` | `GhastSeatsClientGameTest` |
-| `deck` | `GhastDeckGameTest`, `GhastDeckEdgeCasesGameTest`, `GhastDeckCollisionGameTest`, `GhastDeckParityGameTest` | `GhastDeckClientGameTest`, `GhastDeckLightClientGameTest`, `GhastDeckRedstoneClientGameTest`, `GhastDeckCollisionClientGameTest`, `GhastDeckServerClientGameTest` |
+| `deck` | `GhastDeckGameTest`, `GhastDeckEdgeCasesGameTest`, `GhastDeckCollisionGameTest`, `GhastDeckParityGameTest`, `GhastDeckBedsGameTest` | `GhastDeckClientGameTest`, `GhastDeckBedsClientGameTest`, `GhastDeckLightClientGameTest`, `GhastDeckRedstoneClientGameTest`, `GhastDeckCollisionClientGameTest`, `GhastDeckServerClientGameTest` |
 | `rocket` | `GhastRocketsGameTest` | `GhastRocketsClientGameTest` |
 | `flight` | `GhastFlightGameTest` | `GhastFlightClientGameTest`, `GhastFlightAimClientGameTest`, `GhastFlightLockClientGameTest`, `GhastFlightCrosshairClientGameTest` |
 | `hover` | None. The server's part is in `GhastFlightGameTest` | `GhastHoverClientGameTest` |
@@ -283,7 +283,7 @@ The [seats client test](../src/gametest/java/io/github/mcchicken811/superhappygh
 
 1. Harness a Happy Ghast and get level with its top, on a pillar or on the ghast itself. Hold planks and aim at the top: the square under the crosshair is outlined. Click, without sneaking, and the block stands there. Aim at the ghast's side: no outline, and nothing is placed.
 2. Click the top and the sides of that block to stack and to build past the ghast's edge.
-3. Build a small house with a door, stairs, a bed and two chests side by side. The chests join. The bed does nothing when clicked.
+3. Build a small house with a door, stairs, a bed and two chests side by side. The chests join. Click the bed at night: you sleep, wake in the morning beside it, and your spawn point stays the same.
 4. Try obsidian, then place 50 blocks and try one more: a message says why each is refused.
 5. Right-click a furnace. Start smelting, fly around, and look again: it kept going.
 6. Connect a lever, a lamp and a piston with redstone dust, and put a hopper above a chest. They work, also with Lithium. Put a sculk sensor beside the dust and walk past.
@@ -297,7 +297,7 @@ The [seats client test](../src/gametest/java/io/github/mcchicken811/superhappygh
 
 The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckClientGameTest.java) covers most of these with real key presses and screenshots. The [deck server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckGameTest.java) cover the rules and the rest, and place every block item in the game. The collision tests, [client](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckCollisionClientGameTest.java) and [server](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckCollisionGameTest.java), cover the last two steps. The [light client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckLightClientGameTest.java), section `decklight`, compares the light with the same blocks in the world.
 
-The [parity server test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckParityGameTest.java), section `parity`, builds circuits and sensors on a ghast and on the ground and compares every change. **After changing how blocks on a ghast run, run it with Lithium too:** `./gradlew -PgameTests=parity -PcompatMods=lithium runGameTest`. To cover another block, add a build to its list. The [redstone client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckRedstoneClientGameTest.java), section `deckredstone`, uses dust, a sensor and TNT with real clicks.
+The [parity server test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckParityGameTest.java), section `parity`, builds circuits and sensors on a ghast and on the ground and compares every change. **After changing how blocks on a ghast run, run it with Lithium too:** `./gradlew -PgameTests=parity -PcompatMods=lithium runGameTest`. To cover another block, add a build to its list. The [redstone client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckRedstoneClientGameTest.java), section `deckredstone`, uses dust, a sensor and TNT with real clicks. The [bed tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckBedsGameTest.java), section `deckbeds`, cover sleeping.
 
 ### Known deck problems
 

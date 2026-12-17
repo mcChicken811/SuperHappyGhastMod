@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-17 01:08:51 UTC
+**Last modified** 2026-12-17 01:26:48 UTC
 
 # Fabric startup and fireballs
 
@@ -36,7 +36,7 @@ Both environments apply the [shared mixin config](../../src/main/resources/super
 - `StopAttackingIfTargetInvalidMixin` lets piglins and others keep a [ridden ghast as their target](#mobs-that-attack-ridden-ghasts).
 - `AbstractArrowAccessor` reads an arrow's base damage for shield wear.
 - `ServerPlayerMixin` opens that screen.
-- `LevelMixin`, `ServerLevelMixin`, `PlayerListMixin`, `PlayerMixin`, `ServerGamePacketListenerImplMixin`, `ServerPlayerGameModeMixin`, `WorldBorderMixin`, `SignBlockEntityMixin`, `EnchantingTableBlockEntityMixin`, `LevelTicksMixin`, `BlockItemMixin`, `TallBlockMixin`, `ScaffoldingBlockItemMixin`, `PistonBaseBlockMixin`, `PistonMovingBlockEntityMixin`, `FallingBlockEntityMixin`, `HopperBlockEntityMixin`, `LevelChunkMixin`, `ServerExplosionMixin`, `VibrationListenerMixin` and `SculkSensorVibrationUserMixin` make blocks on the [deck](#deck) work.
+- `LevelMixin`, `ServerLevelMixin`, `PlayerListMixin`, `PlayerMixin`, `ServerGamePacketListenerImplMixin`, `ServerPlayerGameModeMixin`, `WorldBorderMixin`, `SignBlockEntityMixin`, `EnchantingTableBlockEntityMixin`, `LevelTicksMixin`, `BlockItemMixin`, `TallBlockMixin`, `ScaffoldingBlockItemMixin`, `PistonBaseBlockMixin`, `PistonMovingBlockEntityMixin`, `FallingBlockEntityMixin`, `HopperBlockEntityMixin`, `LevelChunkMixin`, `ServerExplosionMixin`, `VibrationListenerMixin`, `SculkSensorVibrationUserMixin`, `AbstractBedBlockMixin` and `BedBlockMixin` make blocks on the [deck](#deck) work.
 
 Only the game client applies the [client mixin config](../../src/client/resources/superhappyghast.client.mixins.json):
 
@@ -155,6 +155,7 @@ The [free building report](../research/ghast-deck-grid-design-2026-12-15.md) des
 - `GhastSeats.isOpen` treats a seat that blocks close as taken, and `canAddPassenger` refuses riders when no seat is open.
 - `DeckLight` spreads the blocks' light from cell to cell ([design](../research/deck-block-light-design-2026-12-17.md)). Ask `DeckBlocks.light` for the light in a cell, or the level at its anchor. `client.DeckView` shows vanilla's block renderer the blocks with that light and their turned shading.
 - `DeckExplosion` adds the blocks that a blast reaches to vanilla's own list, and `DeckVibrations` passes game events on to sculk sensors there ([design](../research/deck-vanilla-parity-design-2026-12-17.md)). When vanilla acts on a place in the world, hand it the ghast's block by its anchor in the same way, instead of adding rules for single blocks.
+- `DeckBeds` keeps those who sleep on a ghast in their beds, and `client.DeckSleepers` draws them there ([design](../research/deck-beds-design-2026-12-17.md)). Vanilla stores a sleeper's bed by its anchor, so never use that as a place in the world.
 - `GhastDeckClient` draws the blocks, raises the light on the ghast and its riders, and lets the crosshair hit blocks, and the top face with a block in hand.
 
 ## Hover and fly modes

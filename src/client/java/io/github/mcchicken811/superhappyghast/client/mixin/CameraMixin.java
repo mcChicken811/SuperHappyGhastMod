@@ -5,6 +5,7 @@ import io.github.mcchicken811.superhappyghast.client.FlightCamera;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import io.github.mcchicken811.superhappyghast.client.DeckSleepers;
 import io.github.mcchicken811.superhappyghast.client.FlightControls;
 import io.github.mcchicken811.superhappyghast.client.PilotCamera;
 import io.github.mcchicken811.superhappyghast.flight.PilotView;
@@ -76,6 +77,10 @@ abstract class CameraMixin {
         }
         setPosition(position.add(FlightCamera.eyeShift(followed, Mth.lerp(partialTicks, eyeHeightOld, eyeHeight),
                 partialTicks)));
+        Vec3 inBed = DeckSleepers.eyes(followed, Mth.lerp(partialTicks, eyeHeightOld, eyeHeight), partialTicks);
+        if (inBed != null) {
+            setPosition(inBed);
+        }
         FlightAim.seenFrom(position);
         superhappyghast$turn(FlightCamera.rotation(followed, partialTicks));
     }
@@ -86,6 +91,13 @@ abstract class CameraMixin {
     private void superhappyghast$frontView(float partialTicks, CallbackInfo ci) {
         Quaterniond view = entity != null ? FlightCamera.rotation(entity, partialTicks) : null;
         superhappyghast$turn(view != null ? view.rotateY(Math.PI) : null);
+    }
+
+    // Vanilla looks along the bed, as it points in the ghast's region.
+    @Inject(method = "alignWithEntity", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/Camera;setRotation(FF)V", ordinal = 3, shift = At.Shift.AFTER))
+    private void superhappyghast$viewFromBed(float partialTicks, CallbackInfo ci) {
+        superhappyghast$turn(entity != null ? DeckSleepers.view(entity, partialTicks) : null);
     }
 
     // Moved across first and then back, so vanilla's check for walls still applies.

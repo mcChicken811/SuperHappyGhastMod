@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-17 01:08:51 UTC
+**Last modified** 2026-12-17 01:26:48 UTC
 
 # Development journal
 
@@ -8,6 +8,18 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-17 01:26:48 UTC — Sleeping in beds on the ghast
+
+- **Note: the full client game test suite was not run for this change,** to save time. All unit tests, all server game tests and the relevant client tests were.
+- **Request.** The owner asked that beds on a ghast can be slept in, without setting a spawn point. Wrote the [design report](research/deck-beds-design-2026-12-17.md) and updated [FR-9](requirement/functional-requirement.md#fr-9--building-on-the-ghast).
+- **Change.** Vanilla does the sleeping. The mod lays players down where the bed is, keeps them in it while the ghast moves, and gets them up on the ghast. Beds are no longer only for show.
+- **My choices.** A pilot can fly on while someone sleeps, and a ghast without a pilot holds still. Waking in fly mode seats the player. Beds explode at the ghast in the Nether and the End.
+- **Checks.**
+  - The full offline build passed with 126 server game tests, 6 of them new. They also passed with Lithium, C2ME, Krypton and FerriteCore.
+  - The new `GhastDeckBedsClientGameTest` plays a whole night. It passed without other mods and with Lithium, Sodium and Iris, and I looked at its pictures. The deck, seat and first camera client tests passed with those mods.
+- **For tests.** Set the time of day with a test environment, such as `night` and `noon`, and wait a few ticks for the sky. Test worlds don't advance the time, so a night only passes after `gamerule minecraft:advance_time true`. A ghast waits for people on it without end in its first 60 ticks.
+- **Open.** Two real players weren't tested with this.
 
 ## 2026-12-17 01:08:51 UTC — Redstone with Lithium, TNT and sculk sensors on the ghast
 

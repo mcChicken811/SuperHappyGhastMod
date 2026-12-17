@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.mcchicken811.superhappyghast.GhastFrame;
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
+import io.github.mcchicken811.superhappyghast.deck.DeckBeds;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlock;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlocks;
 import io.github.mcchicken811.superhappyghast.deck.DeckGrid;
@@ -38,6 +39,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
@@ -172,8 +174,8 @@ public final class GhastDeckClient {
     }
 
     /**
-     * Returns the block light on an entity, raised by the deck blocks of the ghast it is or rides. A rider gets the
-     * light at their head. A ghast gets the average over its skin, because its model has one light for all of it. Every
+     * Returns the block light on an entity, raised by the deck blocks of the ghast it is or rides. A rider or
+     * sleeper gets the light at their head. A ghast gets the average over its skin, because its model has one light for all of it. Every
      * renderer and shader pack lights an entity from this, so they need nothing else to show it.
      *
      * @param entity the entity
@@ -189,6 +191,11 @@ public final class GhastDeckClient {
             // Riders tip with the ghast, so their head is above their seat in its frame.
             double head = Math.max(0.0, seat.y + entity.getEyeHeight() - DeckGrid.TOP);
             return DeckBlocks.of(ghast).light(LightLayer.BLOCK, BlockPos.containing(seat.x, head, seat.z), light);
+        }
+        DeckRegion region = entity instanceof LivingEntity sleeper ? DeckBeds.region(sleeper) : null;
+        if (region != null) {
+            BlockPos head = region.cell(BlockPos.containing(region.fromWorld(entity.position())));
+            return DeckBlocks.of(region.ghast()).light(LightLayer.BLOCK, head, light);
         }
         return light;
     }

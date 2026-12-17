@@ -22,6 +22,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
@@ -166,6 +167,13 @@ abstract class LevelMixin implements LevelAccessor, DeckLevel {
         List<VoxelShape> blocks = DeckCollision.colliders((Level) (Object) this, source, area);
         return blocks.isEmpty() ? entities : entities.isEmpty() ? blocks
                 : Stream.concat(entities.stream(), blocks.stream()).toList();
+    }
+
+    // Vanilla looks into chunks, and a region has none.
+    @Override
+    public Iterable<VoxelShape> getBlockCollisionsFromContext(CollisionContext context, AABB box) {
+        return DeckRegion.inRegions(box.minY) ? DeckCollision.inRegion((Level) (Object) this, context, box)
+                : LevelAccessor.super.getBlockCollisionsFromContext(context, box);
     }
 
     // Vanilla asks this only for things that fly or strike, not for what a player aims at.

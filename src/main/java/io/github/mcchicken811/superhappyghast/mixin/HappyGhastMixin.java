@@ -8,6 +8,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import io.github.mcchicken811.superhappyghast.BodyPush;
 import io.github.mcchicken811.superhappyghast.armor.GhastArmor;
 import io.github.mcchicken811.superhappyghast.armor.GhastInventoryOpener;
+import io.github.mcchicken811.superhappyghast.deck.DeckBeds;
 import io.github.mcchicken811.superhappyghast.flight.FlightAttitude;
 import io.github.mcchicken811.superhappyghast.flight.FlyingGhast;
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
@@ -121,6 +122,13 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
         if (GhastFlight.inFlyMode((HappyGhast) (Object) this)) {
             cir.setReturnValue(false);
         }
+    }
+
+    // Sleepers stay in their beds by themselves, so a pilot can fly on with them.
+    @ModifyExpressionValue(method = "scanPlayerAboveGhast", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/player/Player;isSpectator()Z"))
+    private boolean superhappyghast$carrySleepers(boolean spectator, @Local Player player) {
+        return spectator || DeckBeds.isCarried((HappyGhast) (Object) this, player);
     }
 
     // A player on the ghast's blocks keeps it still like one on its back.

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-17 00:35:15 UTC
+**Last modified** 2026-12-17 01:26:48 UTC
 
 # SuperHappyGhastMod
 
@@ -69,7 +69,8 @@ Blocks are heavy, so the more your ghast carries, the longer it takes to speed u
 - Light from lanterns, glowstone and others spreads between the blocks as in the world, with shaders too, and lights the ghast softly. With LambDynamicLights installed, they also light the world around it, but see the known issue below.
 - Obsidian, netherite blocks and anything harder are too heavy.
 - TNT goes off as usual. It breaks your build and the ground around it, and hurts your ghast. Creepers and other explosions break your build too.
-- Spawners, beds and beehives, among others, are only for show.
+- Sleep in a bed on your ghast, even while someone else flies it. It never changes your spawn point.
+- Spawners and beehives, among others, are only for show.
 - To ride, click with an empty hand. Each seat covers the two squares in the middle of its edge, and a block on either closes it.
 
 Right-click the side of a harnessed Happy Ghast where you want to sit: front, back, left or right. Only the front seat steers and shoots, and riders keep their seats until they get off.

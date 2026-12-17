@@ -2,7 +2,9 @@ package io.github.mcchicken811.superhappyghast.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.sugar.Local;
+import io.github.mcchicken811.superhappyghast.deck.DeckBeds;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlocks;
 import io.github.mcchicken811.superhappyghast.deck.DeckRegion;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
@@ -21,6 +23,14 @@ abstract class ServerGamePacketListenerImplMixin {
             target = "Lnet/minecraft/server/level/ServerLevel;getMaxY()I"))
     private int superhappyghast$useAboveLimit(int maxY, @Local(argsOnly = true) ServerboundUseItemOnPacket packet) {
         return DeckRegion.inRegions(packet.hitResult().getBlockPos().getY()) ? Integer.MAX_VALUE : maxY;
+    }
+
+    // Vanilla pulls sleepers back when they seem to move. On a ghast they do, on both sides.
+    @WrapWithCondition(method = "handlePlayerPositionChange", at = @At(value = "INVOKE", ordinal = 0,
+            target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;teleport(DDDFF)V"))
+    private boolean superhappyghast$sleepOnGhast(ServerGamePacketListenerImpl self, double x, double y, double z,
+            float yRot, float xRot) {
+        return DeckBeds.region(self.player) == null;
     }
 
     @ModifyReturnValue(method = "noBlocksAround", at = @At("RETURN"))

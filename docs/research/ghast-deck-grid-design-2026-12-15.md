@@ -1,6 +1,6 @@
 **Created** 2026-12-15 17:37:58 UTC
 
-**Last modified** 2026-12-17 01:08:51 UTC
+**Last modified** 2026-12-17 01:26:48 UTC
 
 # Building freely on a Happy Ghast
 
@@ -37,7 +37,7 @@ This replaces the fifteen spots of the [first](ghast-deck-design-2026-12-15.md) 
 | Seats, above | A block right above a seat's squares, at the rider's head, closes it too | **My choice**, told to the owner |
 | Counting | A door or a bed is two blocks and is refused whole. A piston's head isn't counted. | **My choice**, the first part told to the owner |
 | Reach | No block more than 50 cells from the body. Only a build in separate pieces can meet this. | **My choice** |
-| Only for show | TNT and sculk sensors (both [work](deck-vanilla-parity-design-2026-12-17.md) since 2026-12-17), spawners, vaults, beehives, conduits, creaking hearts, lodestones, sculk blocks and now beds. Hoppers work. | **My choice**, the list but beds told to the owner |
+| Only for show | TNT and sculk sensors (both [work](deck-vanilla-parity-design-2026-12-17.md) since 2026-12-17), spawners, vaults, beehives, conduits, creaking hearts, lodestones, sculk blocks and now beds, which can be [slept in](deck-beds-design-2026-12-17.md) since 2026-12-17. Hoppers work. | **My choice**, the list but beds told to the owner |
 | Off hand | Boarding looks at the main hand only. A block in either hand finds the top face. | **My choice** |
 | Attacking | With a block in hand, attacking the top face hits the ghast | **My choice** |
 | Older saves | Each block moves to the nearest free square, with its contents | **My choice**, told to the owner |

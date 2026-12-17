@@ -144,6 +144,7 @@ public final class GhastDeck {
     public static void tick(HappyGhast ghast) {
         if (ghast.isAlive()) {
             DeckBlocks.of(ghast).tick();
+            DeckBeds.carry(ghast);
         }
     }
 

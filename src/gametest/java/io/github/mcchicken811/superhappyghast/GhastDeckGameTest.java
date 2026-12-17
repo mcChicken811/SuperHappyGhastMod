@@ -311,19 +311,17 @@ public final class GhastDeckGameTest {
             place(player, ghast, Items.BED.red(), INNER);
             test.assertTrue(block(test, ghast, inBed).state().getValue(BlockStateProperties.BED_PART) == BedPart.HEAD,
                     "The bed should point away from the player");
-            Vec3 before = player.position();
-            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            use(player, ghast, INNER);
-            test.assertTrue(!player.isSleeping() && player.position().equals(before), "Nobody sleeps on a ghast");
+
+            place(player, ghast, Items.SPAWNER, FRONT_RIGHT);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.OAK_LEAVES));
-            click(player, ghast, inBed, Direction.WEST);
-            test.assertTrue(block(test, ghast, inBed.west()).state().is(Blocks.OAK_LEAVES),
+            click(player, ghast, FRONT_RIGHT, Direction.WEST);
+            test.assertTrue(block(test, ghast, FRONT_RIGHT.west()).state().is(Blocks.OAK_LEAVES),
                     "Blocks should go against one that is only for show");
 
             test.assertTrue(player.gameMode.destroyBlock(anchor(ghast, FRONT_LEFT)), "The door should break");
             test.assertTrue(player.gameMode.destroyBlock(anchor(ghast, INNER)), "The bed should break");
         });
-        test.assertTrue(DeckBlocks.of(ghast).count() == 1, "Both halves should go: " + GhastDeck.deck(ghast));
+        test.assertTrue(DeckBlocks.of(ghast).count() == 2, "Both halves should go: " + GhastDeck.deck(ghast));
         test.succeed();
     }
 
