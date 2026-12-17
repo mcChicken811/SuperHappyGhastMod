@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-17 01:26:48 UTC
+**Last modified** 2026-12-17 01:55:51 UTC
 
 # Functional requirements
 
@@ -52,6 +52,7 @@ and the observable result that confirms it works. Link any associated
 - Worn armour shows on adult ghasts as a layer of its own between the skin and the harness, with a visible gap to the skin, thick edges, and openings at the face, the corners, between the skirt's flaps and underneath. The harness, and what stands or hangs on the ghast, stays in place.
 - Armour gives the material's horse armour protection, toughness and knockback resistance. Damage is reduced by vanilla's armour formula.
 - Armour loses durability when the ghast is hurt, like player armour. It can be repaired with its material and always drops when the ghast dies.
+- In survival it can be enchanted at an enchanting table and with books at an anvil. It takes Protection, Fire, Blast and Projectile Protection, Thorns, Unbreaking, and from books the curses of Binding and Vanishing. Their effects are vanilla's ([design](../research/ghast-armor-design-2026-12-15.md#enchanting)). It takes no others, except in creative mode, where an anvil takes any book for any item.
 
 ### FR-6 — Descend and leave keys
 

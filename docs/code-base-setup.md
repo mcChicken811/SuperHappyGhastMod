@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-17 01:26:48 UTC
+**Last modified** 2026-12-17 01:55:51 UTC
 
 # Codebase setup
 
@@ -94,7 +94,7 @@ The full client suite takes about two minutes, because each test class builds it
 | --- | --- | --- |
 | `fireball` | `GhastFireballsGameTest` | `FireballKeyGameTest` |
 | `forms` | `GhastFormsGameTest` | `GhastFormsClientGameTest` |
-| `armor` | `GhastArmorGameTest` | `GhastArmorClientGameTest`, `GhastArmorLayersClientGameTest` |
+| `armor` | `GhastArmorGameTest`, `GhastArmorEnchantingGameTest` | `GhastArmorClientGameTest`, `GhastArmorEnchantingClientGameTest`, `GhastArmorLayersClientGameTest` |
 | `rider-controls` | `GhastRiderControlsGameTest` | `GhastRiderControlsClientGameTest` |
 | `shields` | `GhastShieldsGameTest` | `GhastShieldsClientGameTest` |
 | `mob-target` | `GhastMobTargetGameTest` | None |
@@ -228,8 +228,9 @@ The [forms client test](../src/gametest/java/io/github/mcchicken811/superhappygh
 2. Shift-click the armour from your inventory. It should appear on the ghast under the harness, standing off the skin: look up at a lower corner, where the skin shows between the skirt's flaps and behind the armour's edge. Walk round it, and nothing should flicker or poke through. Take the harness off, and the armour stays. Vanilla chestplates and horse armour should not fit.
 3. Let something hurt the ghast. It should take less damage than without armour, and the armour's durability should drop. Kill the ghast in a test world to see the armour drop.
 4. Dye leather Happy Ghast armour at a crafting table and check that the worn colour changes.
+5. In survival, enchant a piece at an enchanting table, and put a book of Unbreaking on another at an anvil. A book of Mending or Feather Falling gives no result.
 
-The [layers client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastArmorLayersClientGameTest.java) measures the layers and photographs them close by, with everything else that sits on a ghast. Look at its screenshots after changing the model or the art. The [armour client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastArmorClientGameTest.java) covers steps 1, 2 and 4 with real key presses and shift-clicks, and saves screenshots. The [armour server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastArmorGameTest.java) cover the stats, damage, wear, drops, slot rules and recipes.
+The [layers client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastArmorLayersClientGameTest.java) measures the layers and photographs them close by, with everything else that sits on a ghast. Look at its screenshots after changing the model or the art. The [armour client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastArmorClientGameTest.java) covers steps 1, 2 and 4 with real key presses and shift-clicks, and saves screenshots. The [armour server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastArmorGameTest.java) cover the stats, damage, wear, drops, slot rules and recipes. The [enchanting tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastArmorEnchantingGameTest.java) cover step 5.
 
 ## Verify rider controls
 

@@ -19,6 +19,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.equipment.EquipmentAsset;
@@ -35,7 +36,8 @@ import java.util.Objects;
  * <p>The Happy Ghast's body slot already holds its harness, so armour is worn in the otherwise unused
  * {@linkplain #SLOT chest slot}. Each piece gives the armour, toughness and knockback resistance vanilla gives the
  * material's horse armour, so vanilla's armour formula reduces the ghast's damage as it does for horses and players.
- * Pieces lose durability as the ghast is hurt and can be repaired with their material.
+ * Pieces lose durability as the ghast is hurt and can be repaired with their material. They can be enchanted as easily
+ * as the player's armour of that material, with {@link #ENCHANTMENTS}.
  */
 public final class GhastArmor {
     /** The equipment slot a Happy Ghast wears armour in. */
@@ -46,6 +48,10 @@ public final class GhastArmor {
      * this tag.
      */
     public static final TagKey<Item> TAG = TagKey.create(Registries.ITEM,
+            Identifier.fromNamespaceAndPath(SuperHappyGhast.MOD_ID, "happy_ghast_armor"));
+
+    /** The enchantments that do something for a ghast, which its armour takes in survival. */
+    public static final TagKey<Enchantment> ENCHANTMENTS = TagKey.create(Registries.ENCHANTMENT,
             Identifier.fromNamespaceAndPath(SuperHappyGhast.MOD_ID, "happy_ghast_armor"));
 
     private static final Map<GhastArmorMaterial, Item> ITEMS = new EnumMap<>(GhastArmorMaterial.class);
@@ -116,6 +122,7 @@ public final class GhastArmor {
                 .durability(ArmorType.BODY.getDurability(vanilla.durability()))
                 .attributes(attributes(vanilla))
                 .repairable(vanilla.repairIngredient())
+                .enchantable(vanilla.enchantmentValue())
                 .delayedComponent(DataComponents.EQUIPPABLE, context -> Equippable.builder(SLOT)
                         .setEquipSound(vanilla.equipSound())
                         .setAsset(asset)
@@ -125,6 +132,6 @@ public final class GhastArmor {
         if (material.fireResistant()) {
             properties.fireResistant();
         }
-        return Registry.register(BuiltInRegistries.ITEM, key, new Item(properties.setId(key)));
+        return Registry.register(BuiltInRegistries.ITEM, key, new GhastArmorItem(properties.setId(key)));
     }
 }

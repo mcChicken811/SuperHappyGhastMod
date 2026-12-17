@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-17 01:26:48 UTC
+**Last modified** 2026-12-17 01:58:41 UTC
 
 # Development journal
 
@@ -8,6 +8,16 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-17 01:58:41 UTC — Enchanting Happy Ghast armour in survival
+
+- **Note: the full client game test suite was not run for this change,** to save time. All unit tests, all server game tests and two of the three armour client tests were. `GhastArmorLayersClientGameTest` wasn't, because the drawing didn't change.
+- **Request.** The owner asked whether the armour takes what horse armour takes in creative mode, and to be told if an enchantment does nothing there. A temporary test showed that it already did, and which ones do something. They then asked for those, except Feather Falling, in survival, at the anvil and the enchanting table, and then for Unbreaking to be as weak as on the player's armour.
+- **Change.** `GhastArmorItem` accepts the eight enchantments in the new tag `happy_ghast_armor`, through Fabric's `canBeEnchantedWith`. The pieces are as enchantable as the player's armour of their material, and in vanilla's tag `enchantable/armor`, which gives Unbreaking its rate for armour. Extended the [design report](research/ghast-armor-design-2026-12-15.md#enchanting) and [FR-5](requirement/functional-requirement.md#fr-5--armour-and-equipment-screen).
+- **Kept from vanilla.** The table never offers the two curses. Creative mode's anvil still takes any book.
+- **Checks.** The full offline build passed with 131 server game tests, 5 of them new. The armour's also passed with Lithium, C2ME, Krypton and FerriteCore. `GhastArmorEnchantingClientGameTest`, which enchants with a real click, and `GhastArmorClientGameTest` passed with Lithium, Sodium and Iris, before Unbreaking was made weaker, which only the server tests cover.
+- **For tests.** Vanilla runs Thorns when a mob swings (`doHurtTarget`), not in `hurtServer`. Press the mouse with `InputConstants.MOUSE_BUTTON_LEFT`, not 0.
+- **Open.** Other mods' enchantments for armour now fit the ghast's too. None was tried.
 
 ## 2026-12-17 01:26:48 UTC — Sleeping in beds on the ghast
 

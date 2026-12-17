@@ -1,6 +1,6 @@
 **Created** 2026-12-15 00:22:26 UTC
 
-**Last modified** 2026-12-16 06:12:25 UTC
+**Last modified** 2026-12-17 01:58:41 UTC
 
 # Happy Ghast armour and equipment screen
 
@@ -26,7 +26,10 @@ The feature reuses vanilla wherever it can: `HasCustomInventoryScreen` and the m
 | Depth | Worn armour is a separate layer that floats between the bare skin and the harness, like armour that is worn | Owner |
 | How it fits | The body shrinks further under armour. The harness, and everything outside it, stays where it is. | **My choice** |
 | Thickness and openings | The shell has a rim and a dark inside. The skirt is cut into separate flaps, and the corners below the harness are open. | **My choice** |
-| Not included | Enchanting, dispensers and putting armour on by right-clicking the ghast. | Not requested |
+| Enchanting | In survival at the enchanting table and the anvil, with the eight enchantments that do something for a ghast ([below](#enchanting)) | Owner |
+| Unbreaking | As weak as on the player's armour, not as strong as on tools | Owner |
+| Enchantability | The same as the player's armour of that material | **My choice** |
+| Not included | Dispensers and putting armour on by right-clicking the ghast. | Not requested |
 
 ## How it works
 
@@ -43,6 +46,25 @@ The feature reuses vanilla wherever it can: `HasCustomInventoryScreen` and the m
 - **Drawing.** `GhastArmorClient` adds vanilla's `SimpleEquipmentLayer` for the `happy_ghast_body` layer type, on `GhastArmorModel`. See [The worn layer](#the-worn-layer).
 - **Textures.** Original art, drawn by [scripts/GhastArmorArt.java](../../scripts/GhastArmorArt.java) and checked in as PNG files. See [The art](#the-art).
 - **Icons.** Original pixel art from the same script. Leather has a grey layer that the dye colours, and a brown strap that keeps its colour.
+
+### Enchanting
+
+Vanilla's horse armour can only be enchanted in creative mode, where an anvil puts any book on any item. The armour could already be enchanted that way. Since 2026-12-17 it can be in survival too, with what does something for a ghast:
+
+| Enchantment | Table | Anvil | What it does for a ghast |
+| --- | --- | --- | --- |
+| Protection, Fire, Blast and Projectile Protection | Yes | Yes | The same as on a horse |
+| Thorns | Yes | Yes | Hurts attackers, and wears the armour more |
+| Unbreaking | Yes | Yes | The same as on the player's armour. Level III keeps 3 in 10 wear away. |
+| Curse of Binding | No | Yes | Nobody in survival can take the armour off |
+| Curse of Vanishing | No | Yes | The armour is gone when the ghast dies |
+
+- **Left out:** Feather Falling, because ghasts take no fall damage, Mending, because mobs collect no experience, and everything that works only in other slots or in the hand.
+- **`GhastArmorItem`** answers Fabric's `canBeEnchantedWith`, which the table, the anvil and the enchant command ask. Vanilla's tags for enchantable items wouldn't do alone: the one for Unbreaking is also the one for Mending.
+- **Vanilla's `enchantable/armor` tag** holds the pieces too. Unbreaking uses its weaker rate for items in it. Enchantments from other mods that are made for that tag also fit the armour, whether or not they do anything for a ghast.
+- **Data packs** can change the list in the enchantment tag `superhappyghast:happy_ghast_armor`.
+- **The effects** are vanilla's own. They look at worn items by slot, and count the chest slot as armour.
+- **In creative mode** an anvil still takes any book, as for every item.
 
 ### The worn layer
 
@@ -124,6 +146,8 @@ The eyes and mouth stay clear, in the idle and shooting faces. These choices wer
   - It photographs every material from the front, a corner, the back and close to an edge, and without a harness. Iron is also shown enchanted, glowing, invisible, hurt, on bone and dragon ghasts, with the goggles up and down, from above, below and far away, and with blocks, shields, rockets and ropes.
   - Both armour tests also passed with Sodium, Iris, ImmediatelyFast, EntityCulling and Complementary shaders. With shaders, the armour casts a shadow on the skin behind it.
   - The screenshots were compared by eye with those of the old drawing. No flicker, gaps or parts poking through were seen, in still pictures.
+
+**Enchanting.** `GhastArmorEnchantingGameTest` tries every enchantment at an anvil on every material as a survival player, collects all offers of the table, enchants at a table with shelves, compares the damage with a horse's, and the wear with Unbreaking III with a diamond chestplate's. `GhastArmorEnchantingClientGameTest` clicks an offer in the real screen. A temporary test of all 43 enchantments on diamond armour gave the effects in the [table above](#enchanting), with the stronger Unbreaking it had then, and the glint shows on worn armour.
 
 ## Limits
 
