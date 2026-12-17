@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-16 20:26:18 UTC
+**Last modified** 2026-12-17 00:35:15 UTC
 
 # Functional requirements
 
@@ -114,7 +114,9 @@ and the observable result that confirms it works. Link any associated
 - Someone who gets off lands on top of any blocks in the middle of the ghast's back.
 - Blocks on one ghast affect each other: chests join, bookshelves help an enchanting table, hoppers move items, and redstone and pistons work. They don't affect blocks in the world, or the other way round.
 - TNT, spawners, vaults, beehives, conduits, lodestones, sculk blocks and beds, among others, are only for show and can't be used.
-- Blocks that give off light brighten the ghast, its riders and the other blocks, with shaders too. With LambDynamicLights installed, they also light the world around it.
+- Light from blocks on the ghast spreads between them as in the world, with shaders too: it fades with distance, and solid blocks stop it ([design](../research/deck-block-light-design-2026-12-17.md)).
+  - Riders get the light at their head. The ghast's body is lit evenly, with the average over its skin.
+  - With LambDynamicLights installed, the blocks also light the world around the ghast. The ghast is then fully lit and its blocks almost evenly, which is a [known issue](../research/mod-compatibility-2026-12-15.md#known-issue-with-lambdynamiclights).
 - While something stands at the front, the harness's goggles stay down over the ghast's eyes, even without a rider.
 - Blocks and their contents drop when the ghast dies.
 - Blocks from saves with the earlier fifteen spots move to the nearest free square, with their contents.
@@ -243,4 +245,4 @@ and the observable result that confirms it works. Link any associated
 - Blocks weigh what they do in Valkyrien Skies 2: wool and planks 500 kg, stone 2,500 and gold 19,300. A ghast weighs 32,000 kg. Data packs can change that with files in its format, `data/<namespace>/vs_mass/*.json`. A block that no file mentions weighs 1,000 kg.
 - Riders, armour, shields and the contents of chests don't count. Without a pilot the ghast floats as in vanilla.
 
-See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover [inertia](../research/ghast-inertia-design-2026-12-16.md), [mobs that attack ridden ghasts](../research/ghast-mob-target-design-2026-12-16.md), the [pilot's camera](../research/pilot-camera-design-2026-12-15.md), [its motion and zoom](../research/flight-camera-dynamics-design-2026-12-16.md), [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), [free building](../research/ghast-deck-grid-design-2026-12-15.md) and the [first](../research/ghast-deck-design-2026-12-15.md) and [second](../research/ghast-deck-blocks-design-2026-12-15.md) deck designs it replaced, the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls and hover steering](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).
+See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover [inertia](../research/ghast-inertia-design-2026-12-16.md), [mobs that attack ridden ghasts](../research/ghast-mob-target-design-2026-12-16.md), [light on the deck](../research/deck-block-light-design-2026-12-17.md), the [pilot's camera](../research/pilot-camera-design-2026-12-15.md), [its motion and zoom](../research/flight-camera-dynamics-design-2026-12-16.md), [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), [free building](../research/ghast-deck-grid-design-2026-12-15.md) and the [first](../research/ghast-deck-design-2026-12-15.md) and [second](../research/ghast-deck-blocks-design-2026-12-15.md) deck designs it replaced, the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls and hover steering](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

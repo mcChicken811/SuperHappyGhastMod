@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-16 20:26:18 UTC
+**Last modified** 2026-12-17 00:28:23 UTC
 
 # Fabric startup and fireballs
 
@@ -153,6 +153,7 @@ The [free building report](../research/ghast-deck-grid-design-2026-12-15.md) des
 - `GhastDeck` has the rules for players: `refusal` says why a block can't be placed, and `clip` finds what the crosshair aims at. `DeckRules` has the block tags. `DeckView` turns a player's look into the ghast's frame during a click.
 - The `DECK` attachment holds each cell's block, saved and synced. `DATA` holds block entities and `TIMERS` scheduled ticks, both saved and not synced. `DeckKeys` names cells in saves and moves blocks from older ones.
 - `GhastSeats.isOpen` treats a seat that blocks close as taken, and `canAddPassenger` refuses riders when no seat is open.
+- `DeckLight` spreads the blocks' light from cell to cell ([design](../research/deck-block-light-design-2026-12-17.md)). Ask `DeckBlocks.light` for the light in a cell, or the level at its anchor. `client.DeckView` shows vanilla's block renderer the blocks with that light and their turned shading.
 - `GhastDeckClient` draws the blocks, raises the light on the ghast and its riders, and lets the crosshair hit blocks, and the top face with a block in hand.
 
 ## Hover and fly modes

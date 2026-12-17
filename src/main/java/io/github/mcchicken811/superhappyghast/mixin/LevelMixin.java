@@ -177,15 +177,15 @@ abstract class LevelMixin implements LevelAccessor, DeckLevel {
                 ? DeckCollision.clip((Level) (Object) this, projectile, clip, hit) : hit;
     }
 
-    // A block on a ghast is lit like the ghast, not like the sky far above the world.
+    // A block on a ghast is lit by the world around the ghast and by the other blocks there.
     @Override
     public int getBrightness(LightLayer layer, BlockPos pos) {
         DeckRegion region = DeckRegion.at((Level) (Object) this, pos);
         if (region == null) {
             return LevelAccessor.super.getBrightness(layer, pos);
         }
-        int light = LevelAccessor.super.getBrightness(layer, BlockPos.containing(region.centre(pos)));
-        return layer == LightLayer.BLOCK ? Math.max(light, DeckBlocks.of(region.ghast()).light() - 1) : light;
+        int world = LevelAccessor.super.getBrightness(layer, BlockPos.containing(region.centre(pos)));
+        return DeckBlocks.of(region.ghast()).light(layer, region.cell(pos), world);
     }
 
     @Override

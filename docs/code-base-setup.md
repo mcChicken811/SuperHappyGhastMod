@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-16 20:32:48 UTC
+**Last modified** 2026-12-17 00:28:23 UTC
 
 # Codebase setup
 
@@ -100,7 +100,7 @@ The full client suite takes about two minutes, because each test class builds it
 | `mob-target` | `GhastMobTargetGameTest` | None |
 | `inertia` | `GhastInertiaGameTest` | `GhastInertiaClientGameTest` |
 | `seats` | `GhastSeatsGameTest` | `GhastSeatsClientGameTest` |
-| `deck` | `GhastDeckGameTest`, `GhastDeckEdgeCasesGameTest`, `GhastDeckCollisionGameTest` | `GhastDeckClientGameTest`, `GhastDeckCollisionClientGameTest`, `GhastDeckServerClientGameTest` |
+| `deck` | `GhastDeckGameTest`, `GhastDeckEdgeCasesGameTest`, `GhastDeckCollisionGameTest` | `GhastDeckClientGameTest`, `GhastDeckLightClientGameTest`, `GhastDeckCollisionClientGameTest`, `GhastDeckServerClientGameTest` |
 | `rocket` | `GhastRocketsGameTest` | `GhastRocketsClientGameTest` |
 | `flight` | `GhastFlightGameTest` | `GhastFlightClientGameTest`, `GhastFlightAimClientGameTest`, `GhastFlightLockClientGameTest`, `GhastFlightCrosshairClientGameTest` |
 | `hover` | None. The server's part is in `GhastFlightGameTest` | `GhastHoverClientGameTest` |
@@ -289,12 +289,12 @@ The [seats client test](../src/gametest/java/io/github/mcchicken811/superhappygh
 6. Connect a lever, a lamp and a piston, and put a hopper above a chest. They work.
 7. Put a block on one of the two squares in the middle of the left edge and right-click the ghast's left side with an empty hand: you don't board. Take the block off and click again: you do. With any item in hand you never board.
 8. Hold attack on a block to mine it. It drops at the ghast.
-9. At night, place a lantern or glowstone. The whole ghast lights up.
+9. At night, place a lantern. The blocks beside it are bright and those further away darker, and the ghast glows softly. Wall the lantern in: nothing outside is lit.
 10. Place a sign and write on it. Put a disc in a jukebox and fly: the music comes along.
 11. Walk around on the build: up stairs, against walls, up a ladder, and along a beam past the ghast's edge. The ghast holds still and turns square. Shoot an arrow at a wall: it sticks.
 12. Build a tower and fly it up under a roof and into a wall, in hover and fly mode. The ghast stops. Turn the tower into the wall: you can still fly away.
 
-The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckClientGameTest.java) covers most of these with real key presses and screenshots. The [deck server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckGameTest.java) cover the rules and the rest, and place every block item in the game. The collision tests, [client](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckCollisionClientGameTest.java) and [server](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckCollisionGameTest.java), cover the last two steps.
+The [deck client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckClientGameTest.java) covers most of these with real key presses and screenshots. The [deck server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckGameTest.java) cover the rules and the rest, and place every block item in the game. The collision tests, [client](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckCollisionClientGameTest.java) and [server](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckCollisionGameTest.java), cover the last two steps. The [light client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastDeckLightClientGameTest.java), section `decklight`, compares the light with the same blocks in the world.
 
 ### Known deck problems
 

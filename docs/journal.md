@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-16 20:32:48 UTC
+**Last modified** 2026-12-17 00:35:15 UTC
 
 # Development journal
 
@@ -8,6 +8,20 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-17 00:35:15 UTC — Light spreads between the blocks on a ghast
+
+- **Note: the full in-game test suites were not run for this change,** at the owner's request, to save time. All unit tests and the relevant game tests were run. Run the full suites before a release.
+- **Request.** The owner noticed that a lantern lit the ghast's whole body. They first asked how Minecraft and shaders handle block light and whether a neat fix is worth it, and then to try the proposal, with the ghast dimmer as well. After seeing it they kept it. Updated [FR-9](requirement/functional-requirement.md#fr-9--building-on-the-ghast) and wrote the [design report](research/deck-block-light-design-2026-12-17.md).
+- **Change.** `DeckLight` spreads light from cell to cell by vanilla's rule. Deck blocks are drawn as vanilla draws moving blocks, with smooth light, so shader packs treat solid and cutout ones as terrain. The body gets the average light over its skin, and riders the light at their head.
+- **My choices.** How the average is taken, the riders' light, and that grass and leaves take the biome's colour.
+- **Checks.**
+  - All unit tests passed, and Javadoc built. The deck's 48 server game tests passed, also with Lithium.
+  - The new `GhastDeckLightClientGameTest` finds the same light in every cell as around the same blocks in the world. It passed alone, and with Sodium, Iris and each of Complementary, BSL and MakeUp. I compared the pictures.
+  - `GhastDeckClientGameTest` passed alone and with Sodium, Iris, ImmediatelyFast, EntityCulling, MoreCulling and Complementary, and `GhastSeatsClientGameTest` passed.
+- **For tests.** Leaves placed in the world without a log decay, so make them persistent.
+- **Known issue.** With LambDynamicLights the ghast stays fully lit and its blocks hardly get darker away from a light, so the new test fails with it. The owner asked for a note in the README. The [compatibility report](research/mod-compatibility-2026-12-15.md#known-issue-with-lambdynamiclights) has the details and an idea for a fix.
+- **Open.** Speed wasn't measured.
 
 ## 2026-12-16 20:32:48 UTC — Licences
 

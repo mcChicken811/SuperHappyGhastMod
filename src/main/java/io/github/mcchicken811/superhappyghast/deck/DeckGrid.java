@@ -30,6 +30,10 @@ public final class DeckGrid {
 
     private static final int BODY_HEIGHT = 4;
 
+    /** Every cell inside the ghast's body. */
+    static final List<BlockPos> BODY_CELLS = BlockPos.betweenClosedStream(MIN, -BODY_HEIGHT, MIN, MAX, -1, MAX)
+            .map(BlockPos::immutable).toList();
+
     private DeckGrid() {}
 
     /**

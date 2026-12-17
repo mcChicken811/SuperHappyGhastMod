@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-16 16:00:39 UTC
+**Last modified** 2026-12-17 00:35:15 UTC
 
 # SuperHappyGhastMod
 
@@ -66,7 +66,7 @@ Blocks are heavy, so the more your ghast carries, the longer it takes to speed u
 - Blocks work as they do in the world, even in flight. Chests store items and join, furnaces smelt, hoppers, redstone and pistons run, and a jukebox's music comes along. They don't affect blocks on the ground.
 - Blocks are solid. Walk on them, climb ladders and stand behind walls: the ghast holds still while you are on it. When you fly, your build stops at terrain, so mind your tower.
 - Mine a block to take it off.
-- Lanterns, glowstone and other lights brighten the whole ghast, with shaders too. With LambDynamicLights installed, they also light the world around it.
+- Light from lanterns, glowstone and others spreads between the blocks as in the world, with shaders too, and lights the ghast softly. With LambDynamicLights installed, they also light the world around it, but see the known issue below.
 - Obsidian, netherite blocks and anything harder are too heavy.
 - TNT, spawners and beds, among others, are only for show.
 - To ride, click with an empty hand. Each seat covers the two squares in the middle of its edge, and a block on either closes it.
@@ -82,6 +82,8 @@ Feed your Happy Ghast by right-clicking with food while riding, or by right-clic
 Feeding a different food restarts the count. Particles grow as the ghast gets close, and it turns a full circle in a cloud of smoke as it changes.
 
 The mod is tested with Sodium, Iris, Lithium and other [popular mods](docs/research/mod-compatibility-2026-12-15.md).
+
+**Known issue with LambDynamicLights:** the two can be used together, but light on the ghast looks wrong. A single lantern lights the whole ghast brightly, and its blocks hardly get darker further from the lantern. That mod treats the ghast itself as a light. See the [details](docs/research/mod-compatibility-2026-12-15.md#known-issue-with-lambdynamiclights).
 
 Install the mod and Fabric API on the client and server for Minecraft Java Edition 26.4. Use JDK 25 and run `./gradlew build` from the project root. See [codebase setup](docs/code-base-setup.md) for launch and debug instructions.
 

@@ -1,6 +1,6 @@
 **Created** 2026-12-15 08:32:36 UTC
 
-**Last modified** 2026-12-15 17:37:58 UTC
+**Last modified** 2026-12-17 00:28:23 UTC
 
 # Working blocks on a Happy Ghast's deck
 
@@ -76,7 +76,7 @@ The mixins, all acting only above height 2032:
 
 A torch or lantern stands back from the ghast's edge, so its own outline is hidden or barely visible from the ground. Decorations therefore show the whole space of their spot, which reaches the edge. The half-width box also makes a gap easy to tell from a full spot.
 
-**Light.** The brightest deck block, less one level, sets the least block light that the ghast and its riders are drawn with. Vanilla and shader packs both light entities from that value.
+**Light** (replaced by a [light map](deck-block-light-design-2026-12-17.md)). The brightest deck block, less one level, sets the least block light that the ghast and its riders are drawn with. Vanilla and shader packs both light entities from that value.
 
 **Taking back.** A block returns what a Silk Touch pickaxe would get, so shulker boxes stay full and stacked candles keep their count. Blocks that drop nothing even then return as their own item, except a cake someone has eaten from.
 

@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.level.BlockEventData;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
@@ -59,6 +60,7 @@ public final class DeckBlocks {
     // With the version of the block masses it is from.
     private @Nullable BodyMass mass;
     private int massVersion;
+    private @Nullable DeckLight light;
 
     /**
      * Creates the blocks of a ghast, to be filled from its attachments on first use.
@@ -174,6 +176,40 @@ public final class DeckBlocks {
     }
 
     /**
+     * Returns the light in a cell, from the blocks on the ghast and the world around it. As in the world, no light from
+     * outside reaches a solid block's own position. Vanilla's smooth lighting relies on that.
+     *
+     * @param layer which light
+     * @param cell the cell, also one without a block or in the ghast's body
+     * @param world the world's light where the cell is now
+     * @return a light level from 0 to 15
+     */
+    public int light(LightLayer layer, BlockPos cell, int world) {
+        int outside = DeckGrid.isBody(cell) || DeckLight.isOpaque(stateAt(cell)) ? 0 : world;
+        return layer == LightLayer.BLOCK ? Math.max(outside, spreadLight().at(cell)) : outside;
+    }
+
+    /**
+     * Returns the light from the blocks on the ghast's body, which is drawn with one level all over.
+     *
+     * @return the average level over its skin
+     */
+    public int bodyLight() {
+        return spreadLight().onBody();
+    }
+
+    private DeckLight spreadLight() {
+        DeckLight known = light;
+        if (known == null) {
+            Map<BlockPos, BlockState> states = new HashMap<>();
+            blocks.forEach((cell, block) -> states.put(cell, block.state()));
+            known = DeckLight.of(states);
+            light = known;
+        }
+        return known;
+    }
+
+    /**
      * Returns a box around every block, with room for shapes that rise half a block past their cell, such as fences.
      *
      * @return the box in the ghast's frame, or null if nothing stands on the ghast
@@ -240,6 +276,7 @@ public final class DeckBlocks {
         bounds = null;
         reach = -1.0;
         mass = null;
+        light = null;
         Set<HappyGhast> carriers = ((DeckLevel) ghast.level()).superhappyghast$ghastsWithBlocks();
         if (blocks.isEmpty()) {
             carriers.remove(ghast);

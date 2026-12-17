@@ -9,29 +9,30 @@ import io.github.mcchicken811.superhappyghast.deck.DeckBlocks;
 import io.github.mcchicken811.superhappyghast.deck.DeckGrid;
 import io.github.mcchicken811.superhappyghast.deck.DeckRegion;
 import io.github.mcchicken811.superhappyghast.deck.GhastDeck;
+import net.fabricmc.fabric.api.client.renderer.v1.Renderer;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableMesh;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
+import net.fabricmc.fabric.api.client.renderer.v1.render.AltModelBlockRenderer;
+import net.fabricmc.fabric.api.client.renderer.v1.render.ChunkSectionLayerHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.model.animal.ghast.HappyGhastModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.block.BlockModelRenderState;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.entity.HappyGhastRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.HappyGhastRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.BlockDestructionProgress;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.RandomSource;
@@ -39,8 +40,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -50,8 +50,6 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
 import org.joml.Quaterniond;
 import org.joml.Quaternionf;
 import org.jspecify.annotations.Nullable;
@@ -68,12 +66,10 @@ import java.util.SortedSet;
  * the ghast with the light they give off, and lets the crosshair aim at them.
  */
 public final class GhastDeckClient {
-    private static final RenderStateDataKey<List<DrawnBlock>> DECK =
+    private static final RenderStateDataKey<DrawnDeck> DECK =
             RenderStateDataKey.create(() -> SuperHappyGhast.MOD_ID + ":deck");
-    private static final Matrix4fc IDENTITY = new Matrix4f();
     // Any fixed number: it picks one look for blocks whose models vary at random.
     private static final long MODEL_SEED = 42L;
-    private static final int TRANSLUCENT = 1;
     // Room around the crosshair's ray for a ghast that moves between ticks, in blocks.
     private static final double NEAR = 1.0;
     private static final double SAME_POINT = 1.0E-3;
@@ -102,57 +98,49 @@ public final class GhastDeckClient {
         List<DrawnBlock> drawn = new ArrayList<>();
         DeckBlocks blocks = DeckBlocks.of(ghast);
         for (DeckBlock block : blocks.all()) {
-            Set<Direction> hidden = hiddenFaces(blocks, block);
             int crack = crack(block.anchor());
-            drawn.add(new DrawnBlock(block.cell(), extractModel(block.state(), hidden),
-                    extractEntity(ghast, block, partialTick), LightCoordsUtil.pack(block.state().getLightEmission(), 0),
-                    crack, crack < 0 ? List.of() : modelParts(block.state(), hidden)));
+            drawn.add(new DrawnBlock(block.cell(), extractEntity(ghast, block, partialTick), crack,
+                    crack < 0 ? List.of() : modelParts(block.state())));
         }
-        state.setData(DECK, drawn);
+        state.setData(DECK, new DrawnDeck(extractModels(ghast, blocks, partialTick), drawn));
         // Vanilla pushes an empty ghast's goggles up onto its head, through anything standing at the front.
         state.isRidden |= drawn.stream().anyMatch(block -> block.cell.getZ() >= DeckGrid.MAX && block.cell.getY() >= 0
                 && block.cell.getY() <= 1 && block.cell.getX() >= DeckGrid.MIN && block.cell.getX() <= DeckGrid.MAX);
     }
 
-    // Faces against another block or the ghast's body, as chunks leave them out. Panes of glass would show them.
-    private static Set<Direction> hiddenFaces(DeckBlocks blocks, DeckBlock block) {
-        Set<Direction> hidden = EnumSet.noneOf(Direction.class);
-        for (Direction direction : Direction.values()) {
-            BlockPos beside = block.cell().relative(direction);
-            BlockState neighbour = DeckGrid.isBody(beside) ? Blocks.DIRT.defaultBlockState() : blocks.stateAt(beside);
-            if (!neighbour.isAir() && !Block.shouldRenderFace(block.state(), neighbour, direction)) {
-                hidden.add(direction);
-            }
+    // Vanilla's way to draw blocks that move, such as falling sand, with the light of each cell blended over the faces,
+    // and without the faces against other blocks. Vanilla submits one block at a time and draws all its faces, which
+    // would show between panes of glass, so this asks Fabric's renderer, which vanilla's goes through too.
+    private static MutableMesh extractModels(HappyGhast ghast, DeckBlocks blocks, float partialTick) {
+        Minecraft minecraft = Minecraft.getInstance();
+        MutableMesh mesh = Renderer.get().mutableMesh();
+        if (blocks.all().isEmpty() || !(ghast.level() instanceof ClientLevel level)) {
+            return mesh;
         }
-        return hidden;
+        DeckView view = new DeckView(level, ghast, partialTick);
+        AltModelBlockRenderer renderer = Renderer.get().altModelBlockRenderer(
+                minecraft.options.ambientOcclusion().get(), true, minecraft.getBlockColors());
+        QuadEmitter output = mesh.emitter();
+        for (DeckBlock block : blocks.all()) {
+            BlockState state = block.state();
+            if (state.getRenderShape() != RenderShape.MODEL) {
+                continue;
+            }
+            BlockPos cell = block.cell();
+            // Plants stand in the middle of their cell, not shifted at random.
+            Vec3 shift = state.getOffset(block.anchor());
+            renderer.tesselateBlock(output, (float) (cell.getX() - shift.x), (float) (cell.getY() - shift.y),
+                    (float) (cell.getZ() - shift.z), view, block.anchor(), state,
+                    minecraft.getModelManager().getBlockStateModelSet().get(state), MODEL_SEED);
+        }
+        return mesh;
     }
 
-    // As chunks draw the block. Vanilla's own models for blocks on entities would draw a chest twice, because they
-    // stand in for its block entity.
-    private static BlockModelRenderState extractModel(BlockState state, Set<Direction> hidden) {
-        BlockModelRenderState model = new BlockModelRenderState();
-        if (state.getRenderShape() == RenderShape.MODEL) {
-            Minecraft minecraft = Minecraft.getInstance();
-            BlockStateModel shape = minecraft.getModelManager().getBlockStateModelSet().get(state);
-            // Vanilla's material flag for models with see-through parts.
-            model.setupModel(IDENTITY, shape.hasMaterialFlag(TRANSLUCENT)).addAll(modelParts(state, hidden));
-            for (BlockTintSource tint : minecraft.getBlockColors().getTintSources(state)) {
-                model.tintLayers().add(tint.color(state));
-            }
-            model.blockLightCoords = state.emissiveRendering() ? LightCoordsUtil.FULL_BRIGHT
-                    : LightCoordsUtil.pack(state.getLightEmission(), 0);
-        }
-        return model;
-    }
-
-    private static List<BlockStateModelPart> modelParts(BlockState state, Set<Direction> hidden) {
+    private static List<BlockStateModelPart> modelParts(BlockState state) {
         List<BlockStateModelPart> parts = new ArrayList<>();
         if (state.getRenderShape() == RenderShape.MODEL) {
             Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state)
                     .collectParts(RandomSource.create(MODEL_SEED), parts);
-            if (!hidden.isEmpty()) {
-                parts.replaceAll(part -> new PartlyHidden(part, hidden));
-            }
         }
         return parts;
     }
@@ -184,18 +172,25 @@ public final class GhastDeckClient {
     }
 
     /**
-     * Returns the block light on an entity, raised by the deck blocks of the ghast it is or rides. Every renderer and
-     * shader pack lights an entity from this, so they need nothing else to show it.
+     * Returns the block light on an entity, raised by the deck blocks of the ghast it is or rides. A rider gets the
+     * light at their head. A ghast gets the average over its skin, because its model has one light for all of it. Every
+     * renderer and shader pack lights an entity from this, so they need nothing else to show it.
      *
      * @param entity the entity
      * @param light the block light where it is
      * @return the light to draw it in, from 0 to 15
      */
     public static int blockLight(Entity entity, int light) {
-        HappyGhast ghast = entity instanceof HappyGhast self ? self
-                : entity.getVehicle() instanceof HappyGhast mount ? mount : null;
-        // One block away, as the light of a placed block falls.
-        return ghast == null ? light : Math.max(light, DeckBlocks.of(ghast).light() - 1);
+        if (entity instanceof HappyGhast ghast) {
+            return Math.max(light, DeckBlocks.of(ghast).bodyLight());
+        }
+        if (entity.getVehicle() instanceof HappyGhast ghast) {
+            Vec3 seat = GhastFrame.toLocal(ghast, entity.position());
+            // Riders tip with the ghast, so their head is above their seat in its frame.
+            double head = Math.max(0.0, seat.y + entity.getEyeHeight() - DeckGrid.TOP);
+            return DeckBlocks.of(ghast).light(LightLayer.BLOCK, BlockPos.containing(seat.x, head, seat.z), light);
+        }
+        return light;
     }
 
     /**
@@ -328,31 +323,10 @@ public final class GhastDeckClient {
         return true;
     }
 
-    // A model without some of its faces.
-    private record PartlyHidden(BlockStateModelPart part, Set<Direction> hidden) implements BlockStateModelPart {
-        @Override
-        public List<BakedQuad> getQuads(@Nullable Direction direction) {
-            return direction != null && hidden.contains(direction) ? List.of() : part.getQuads(direction);
-        }
+    private record DrawnDeck(MutableMesh models, List<DrawnBlock> blocks) {}
 
-        @Override
-        public boolean useAmbientOcclusion() {
-            return part.useAmbientOcclusion();
-        }
-
-        @Override
-        public Material.Baked particleMaterial() {
-            return part.particleMaterial();
-        }
-
-        @Override
-        public int materialFlags() {
-            return part.materialFlags();
-        }
-    }
-
-    private record DrawnBlock(BlockPos cell, BlockModelRenderState model, @Nullable BlockEntityRenderState entity,
-            int light, int crack, List<BlockStateModelPart> crackedParts) {}
+    private record DrawnBlock(BlockPos cell, @Nullable BlockEntityRenderState entity, int crack,
+            List<BlockStateModelPart> crackedParts) {}
 
     private static final class DeckLayer extends RenderLayer<HappyGhastRenderState, HappyGhastModel> {
         // The model's origin sits this far above the feet, with +y pointing down.
@@ -365,18 +339,22 @@ public final class GhastDeckClient {
         @Override
         public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords,
                 HappyGhastRenderState state, float yRot, float xRot) {
-            List<DrawnBlock> deck = state.getData(DECK);
+            DrawnDeck deck = state.getData(DECK);
             if (state.isBaby || deck == null) {
                 return;
             }
-            for (DrawnBlock block : deck) {
+            poseStack.pushPose();
+            // The model already turns with the drawn body, the frame the deck uses, so blocks move with it frame by
+            // frame. Model x is the ghast's left, y is down from the origin, and -z is its face.
+            poseStack.translate(0.0F, MODEL_ORIGIN, 0.0F);
+            poseStack.rotateDegrees(Axis.XP, 180.0F);
+            poseStack.translate(0.0F, (float) DeckGrid.TOP, 0.0F);
+            // Menus draw the ghast in full light, wherever it is.
+            boolean fullLight = lightCoords == LightCoordsUtil.FULL_BRIGHT;
+            submitModels(deck.models, poseStack, collector, fullLight, state.outlineColor);
+            for (DrawnBlock block : deck.blocks) {
                 poseStack.pushPose();
-                // The model already turns with the drawn body, the frame the deck uses, so blocks move with it frame
-                // by frame. Model x is the ghast's left, y is down from the origin, and -z is its face.
-                poseStack.translate(0.0F, MODEL_ORIGIN, 0.0F);
-                poseStack.rotateDegrees(Axis.XP, 180.0F);
-                poseStack.translate(block.cell.getX(), block.cell.getY() + DeckGrid.TOP, block.cell.getZ());
-                block.model.submit(poseStack, collector, lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+                poseStack.translate(block.cell.getX(), block.cell.getY(), block.cell.getZ());
                 if (!block.crackedParts.isEmpty()) {
                     // Strictly after the block, which Sodium would otherwise draw over them.
                     collector.order(1).submitBreakingBlockModel(poseStack, block.crackedParts, block.crack, false);
@@ -384,12 +362,42 @@ public final class GhastDeckClient {
                 if (block.entity != null) {
                     block.entity.breakProgress = block.crack < 0 ? null
                             : new ModelFeatureRenderer.CrumblingOverlay(block.crack, poseStack.last());
-                    block.entity.lightCoords = LightCoordsUtil.max(lightCoords, block.light);
+                    if (fullLight) {
+                        block.entity.lightCoords = lightCoords;
+                    }
                     Minecraft minecraft = Minecraft.getInstance();
                     minecraft.getBlockEntityRenderDispatcher().submit(block.entity, poseStack, collector,
                             minecraft.gameRenderer.gameRenderState().levelRenderState.cameraRenderState);
                 }
                 poseStack.popPose();
+            }
+            poseStack.popPose();
+        }
+
+        private static void submitModels(MutableMesh models, PoseStack poseStack, SubmitNodeCollector collector,
+                boolean fullLight, int outlineColor) {
+            Set<ChunkSectionLayer> layers = EnumSet.noneOf(ChunkSectionLayer.class);
+            models.forEach(quad -> layers.add(quad.chunkLayer()));
+            for (ChunkSectionLayer layer : layers) {
+                RenderType type = ChunkSectionLayerHelper.getMovingBlockRenderType(layer);
+                collector.submitCustomGeometry(poseStack, type, (pose, buffer) ->
+                        models.outputTo(Renderer.get().quadEmitter(quad -> {
+                            if (quad.chunkLayer() == layer) {
+                                if (fullLight) {
+                                    quad.minLightmap(LightCoordsUtil.FULL_BRIGHT);
+                                }
+                                quad.buffer(OverlayTexture.NO_OVERLAY, pose, buffer);
+                            }
+                        })));
+                if (outlineColor != 0 && type.outline().isPresent()) {
+                    collector.submitCustomGeometry(poseStack, type.outline().get(), (pose, buffer) ->
+                            models.outputTo(Renderer.get().quadEmitter(quad -> {
+                                if (quad.chunkLayer() == layer) {
+                                    quad.color(outlineColor, outlineColor, outlineColor, outlineColor);
+                                    quad.buffer(OverlayTexture.NO_OVERLAY, pose, buffer);
+                                }
+                            })));
+                }
             }
         }
     }

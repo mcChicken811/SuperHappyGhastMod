@@ -1,6 +1,6 @@
 **Created** 2026-12-15 08:56:56 UTC
 
-**Last modified** 2026-12-16 16:37:06 UTC
+**Last modified** 2026-12-17 00:35:15 UTC
 
 # Compatibility with popular Fabric mods
 
@@ -41,6 +41,8 @@
 
 **Moving camera, inverted crosshair and armour layer.** Added later. Merged, their client tests and those of building, collision and flight passed with Sodium, Iris, Lithium, ImmediatelyFast, EntityCulling, MoreCulling and Complementary at once.
 
+**Light between deck blocks.** Added later. Its client test passed with Sodium, Iris and each of the three packs, and the deck test with those, ImmediatelyFast, EntityCulling, MoreCulling and Complementary. With LambDynamicLights it fails, as described [below](#known-issue-with-lambdynamiclights).
+
 **Together.** With all fifteen mods and Complementary at once, the deck, flight, shield and armour client tests passed, and so did every server test.
 
 ## Support added
@@ -55,6 +57,15 @@
 | MoreCulling | No text on deck signs | It hides the text of signs that face away from the camera, judging by the sign's position. A deck sign's position is its virtual one, far above the world. | An optional mixin, `MoreCullingMixin`, keeps deck signs' text. |
 | Lithium | Players and mobs would walk through blocks on a ghast | It replaces vanilla's movement and free space checks with code that only knows whole entities. | `EntityOnDeckMixin` and `LevelNoCollisionMixin` add the blocks to both. |
 | Lithium | Hoppers on a ghast didn't pick up dropped items | It watches only the hopper's own position, which is a virtual one. | `HopperBlockEntityMixin` looks at the ghast. |
+
+## Known issue with LambDynamicLights
+
+With LambDynamicLights 4.14.1, light on a ghast doesn't fade as it should. Seen on 2026-12-17 in the `decklight` client test, with one lantern on the ghast at night:
+
+- **The ghast is fully lit.** That mod raises any light source to its own level, and `LambDynamicLightsSupport` registers the ghast as the source.
+- **Its blocks hardly get darker** away from the lantern. The mod's own light map is right, because the test's comparison with the world passed. The extra light is added when the blocks are drawn. Exactly how wasn't found out.
+
+The test stops at the ghast's brightness, so it fails with that mod. Registering each glowing block as a light of its own, instead of the whole ghast, might fix both. That wasn't tried.
 
 ## Limits
 

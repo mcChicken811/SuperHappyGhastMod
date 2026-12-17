@@ -1,6 +1,6 @@
 **Created** 2026-12-15 17:37:58 UTC
 
-**Last modified** 2026-12-16 15:47:00 UTC
+**Last modified** 2026-12-17 00:28:23 UTC
 
 # Building freely on a Happy Ghast
 
@@ -75,7 +75,7 @@ New mixins for anchors, beside those of the [working blocks](ghast-deck-blocks-d
 | `BlockStatePredictionHandlerMixin` | Leaves undoing predictions to the ghast |
 | `ParticleMixin`, `ParticleEngineMixin` | Shows chips from mining and breaking, which were missing before |
 
-**Light.** Block code and renderers that ask for the light at an anchor get the light at the ghast.
+**Light.** Block code and renderers that ask for the light at an anchor get the light there on the ghast. Since 2026-12-17 it [spreads between the blocks](deck-block-light-design-2026-12-17.md).
 
 **Contents and waiting blocks.** `DeckData` and `DeckTimers` save block entities and scheduled ticks. They read them from the live blocks when the ghast is saved. A ghast that changes dimension is a new entity, and Fabric gives it the old one's attachment objects after loading it. So both classes copy what they need from the old ghast's blocks when another ghast takes them over.
 
