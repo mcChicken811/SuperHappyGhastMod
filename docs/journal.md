@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-17 00:35:15 UTC
+**Last modified** 2026-12-17 01:08:51 UTC
 
 # Development journal
 
@@ -8,6 +8,23 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-17 01:08:51 UTC — Redstone with Lithium, TNT and sculk sensors on the ghast
+
+- **Note: the full client game test suite was not run for this change,** to save time. All unit tests, all server game tests and the relevant client tests were.
+- **Request.** The owner found that redstone and TNT don't work on a ghast and asked for general code. After a proposal they asked for the redstone fix, TNT, and both sculk sensors. Wrote the [design report](research/deck-vanilla-parity-design-2026-12-17.md) and updated [FR-9](requirement/functional-requirement.md#fr-9--building-on-the-ghast).
+- **Bug fixed.** With Lithium, redstone dust on a ghast never got power, because Lithium asks the chunk instead of the level. The owner's development client loads Lithium. The earlier tests passed with it, but none used dust.
+- **Change.**
+  - Chunks answer for a ghast's blocks.
+  - Explosions reach a ghast's blocks, and TNT there breaks the ground and hurts the ghast. This relaxes the owner's rule that blocks on a ghast never affect the ground.
+  - Sculk sensors on a ghast hear the world, and the world hears a ghast's blocks.
+- **My choices.** That sounds cross too, and that the ghast's body weakens a blast as dirt does.
+- **Checks.**
+  - The full offline build passed with 120 server game tests, 6 of them new. They also passed with Lithium, C2ME, Krypton and FerriteCore, and the new ones in four more runs.
+  - `GhastDeckParityGameTest` compares circuits and sensors on a ghast with the same on the ground, tick by tick.
+  - `GhastDeckRedstoneClientGameTest`, `GhastDeckClientGameTest` and `GhastDeckLightClientGameTest` passed with Lithium, Sodium and Iris. I looked at the pictures of the first.
+- **For tests.** Compare with the ground instead of testing single blocks. Tests that make noise or explode high above the arenas reach each other, so they have [environments](../src/gametest/resources/data/superhappyghast-test/test_environment/) of their own.
+- **Open.** Crops and copper still don't change, and bone meal doesn't work. How it plays with two players wasn't tested, and speed wasn't measured.
 
 ## 2026-12-17 00:35:15 UTC — Light spreads between the blocks on a ghast
 

@@ -15,6 +15,7 @@
     "HappyGhastMixin",
     "HopperBlockEntityMixin",
     "LeashableMixin",
+    "LevelChunkMixin",
     "LevelMixin",
     "LevelNoCollisionMixin",
     "LevelTicksMixin",
@@ -24,6 +25,8 @@
     "PlayerListMixin",
     "PlayerMixin",
     "ScaffoldingBlockItemMixin",
+    "SculkSensorVibrationUserMixin",
+    "ServerExplosionMixin",
     "ServerGamePacketListenerImplMixin",
     "ServerLevelMixin",
     "ServerPlayerGameModeMixin",
@@ -31,7 +34,7 @@
     "SignBlockEntityMixin",
     "StopAttackingIfTargetInvalidMixin",
     "TallBlockMixin",
-    "TntBlockMixin",
+    "VibrationListenerMixin",
     "WorldBorderMixin"
   ],
   "injectors": {

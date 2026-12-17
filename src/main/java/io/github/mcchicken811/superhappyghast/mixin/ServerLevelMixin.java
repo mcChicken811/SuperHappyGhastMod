@@ -6,7 +6,9 @@ import io.github.mcchicken811.superhappyghast.deck.DeckBlock;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlocks;
 import io.github.mcchicken811.superhappyghast.deck.DeckRegion;
 import io.github.mcchicken811.superhappyghast.deck.DeckTicks;
+import io.github.mcchicken811.superhappyghast.deck.DeckVibrations;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundBlockDestructionPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -16,6 +18,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockEventData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -61,6 +64,13 @@ abstract class ServerLevelMixin {
                 block.markDirty();
             }
         }
+    }
+
+    // Sculk sensors on ghasts listen too, and everyone in the world hears a ghast's blocks where the ghast is.
+    @WrapMethod(method = "gameEvent")
+    private void superhappyghast$tellGhasts(Holder<GameEvent> event, Vec3 position, GameEvent.Context context,
+            Operation<Void> original) {
+        original.call(event, DeckVibrations.post((ServerLevel) (Object) this, event, position, context), context);
     }
 
     // Others see how far a miner has got if they are near the ghast.

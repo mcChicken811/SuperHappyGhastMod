@@ -1,6 +1,6 @@
 **Created** 2026-12-15 17:37:58 UTC
 
-**Last modified** 2026-12-17 00:28:23 UTC
+**Last modified** 2026-12-17 01:08:51 UTC
 
 # Building freely on a Happy Ghast
 
@@ -31,13 +31,13 @@ This replaces the fifteen spots of the [first](ghast-deck-design-2026-12-15.md) 
 | Stuck builds | Turning is never stopped. A build that turned into terrain lets the ghast move out. | **My choice** |
 | Own shots | Pass through the build of the ghast their shooter rides | **My choice** |
 | Seats | A block on either of a seat's two squares closes it. A rider keeps blocks out. | Owner |
-| Blocks and each other | Blocks on one ghast affect each other, and never blocks on the ground | Owner |
+| Blocks and each other | Blocks on one ghast affect each other, and never blocks on the ground. Since 2026-12-17 [explosions and sounds](deck-vanilla-parity-design-2026-12-17.md) cross. | Owner |
 | Refused blocks | Still the heavy ones, with a hint when a block is refused or the ghast is full | Owner |
 | Hint | A message above the hotbar, where vanilla shows its own building limit | **My choice** |
 | Seats, above | A block right above a seat's squares, at the rider's head, closes it too | **My choice**, told to the owner |
 | Counting | A door or a bed is two blocks and is refused whole. A piston's head isn't counted. | **My choice**, the first part told to the owner |
 | Reach | No block more than 50 cells from the body. Only a build in separate pieces can meet this. | **My choice** |
-| Only for show | TNT, spawners, vaults, beehives, conduits, creaking hearts, lodestones, sculk blocks and now beds. Hoppers work. | **My choice**, the list but beds told to the owner |
+| Only for show | TNT and sculk sensors (both [work](deck-vanilla-parity-design-2026-12-17.md) since 2026-12-17), spawners, vaults, beehives, conduits, creaking hearts, lodestones, sculk blocks and now beds. Hoppers work. | **My choice**, the list but beds told to the owner |
 | Off hand | Boarding looks at the main hand only. A block in either hand finds the top face. | **My choice** |
 | Attacking | With a block in hand, attacking the top face hits the ghast | **My choice** |
 | Older saves | Each block moves to the nearest free square, with its contents | **My choice**, told to the owner |
@@ -66,7 +66,7 @@ New mixins for anchors, beside those of the [working blocks](ghast-deck-blocks-d
 | `LevelTicksMixin` | Keeps scheduled ticks with the ghast, and answers repeaters and observers that ask about them |
 | `TallBlockMixin`, `ScaffoldingBlockItemMixin`, `PistonBaseBlockMixin` | Lifts vanilla's height limit for doors, tall plants, scaffolding and pistons. Pistons can't move the body. |
 | `PistonMovingBlockEntityMixin` | Keeps moved blocks from pushing players and mobs, because vanilla would compare far-apart places |
-| `TntBlockMixin` | Keeps TNT from being lit |
+| `TntBlockMixin` | Kept TNT from being lit. Gone since TNT [works](deck-vanilla-parity-design-2026-12-17.md). |
 | `FallingBlockEntityMixin` | Lets sand from a build settle on it again |
 | `HopperBlockEntityMixin` | Lets hoppers pick up items with Lithium, which watches only the anchor for them |
 | `BlockItemMixin` | Applies the rules for placing |

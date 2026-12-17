@@ -1,6 +1,6 @@
 **Created** 2026-12-15 08:56:56 UTC
 
-**Last modified** 2026-12-17 00:35:15 UTC
+**Last modified** 2026-12-17 01:08:51 UTC
 
 # Compatibility with popular Fabric mods
 
@@ -45,6 +45,8 @@
 
 **Together.** With all fifteen mods and Complementary at once, the deck, flight, shield and armour client tests passed, and so did every server test.
 
+**Redstone, explosions and sculk sensors.** Added later. Their server tests passed with Lithium, C2ME, Krypton and FerriteCore, and their client test with Lithium, Sodium and Iris ([design](deck-vanilla-parity-design-2026-12-17.md#verification)).
+
 ## Support added
 
 **LambDynamicLights** lets moving things light the world. With it installed, deck blocks also light the ground and walls around the ghast, with or without shaders. `LambDynamicLightsSupport` tells it how bright the ghast is. Only that mod loads the class, and the mod is not needed otherwise.
@@ -57,6 +59,7 @@
 | MoreCulling | No text on deck signs | It hides the text of signs that face away from the camera, judging by the sign's position. A deck sign's position is its virtual one, far above the world. | An optional mixin, `MoreCullingMixin`, keeps deck signs' text. |
 | Lithium | Players and mobs would walk through blocks on a ghast | It replaces vanilla's movement and free space checks with code that only knows whole entities. | `EntityOnDeckMixin` and `LevelNoCollisionMixin` add the blocks to both. |
 | Lithium | Hoppers on a ghast didn't pick up dropped items | It watches only the hopper's own position, which is a virtual one. | `HopperBlockEntityMixin` looks at the ghast. |
+| Lithium | Redstone dust on a ghast never got power. Found by the owner. | It reads the blocks around dust from the chunk instead of the level. | `LevelChunkMixin` lets chunks answer for a ghast's blocks. |
 
 ## Known issue with LambDynamicLights
 

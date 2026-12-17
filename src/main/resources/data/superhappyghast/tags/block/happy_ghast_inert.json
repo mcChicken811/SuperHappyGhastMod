@@ -2,7 +2,6 @@
   "replace": false,
   "values": [
     "#minecraft:beds",
-    "minecraft:tnt",
     "minecraft:spawner",
     "minecraft:trial_spawner",
     "minecraft:vault",
@@ -12,8 +11,6 @@
     "minecraft:creaking_heart",
     "minecraft:lodestone",
     "minecraft:sculk_catalyst",
-    "minecraft:sculk_sensor",
-    "minecraft:calibrated_sculk_sensor",
     "minecraft:sculk_shrieker"
   ]
 }

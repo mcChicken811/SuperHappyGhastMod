@@ -27,7 +27,8 @@
     "ParticleEngineMixin",
     "ParticleMixin",
     "PilotUseMixin",
-    "RopesLayerMixin"
+    "RopesLayerMixin",
+    "VibrationSignalParticleMixin"
   ],
   "injectors": {
     "defaultRequire": 1

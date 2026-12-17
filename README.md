@@ -63,12 +63,13 @@ Hold a block and aim at the top of a harnessed Happy Ghast. The square you aim a
 
 Blocks are heavy, so the more your ghast carries, the longer it takes to speed up, stop and turn, though it gets as fast in the end. Stone weighs five times as much as planks. It turns about the balance point of the whole build, so with a tall or lopsided one you swing round that. Tall and long builds are the hardest to turn, so brake and level out early in fly mode.
 
-- Blocks work as they do in the world, even in flight. Chests store items and join, furnaces smelt, hoppers, redstone and pistons run, and a jukebox's music comes along. They don't affect blocks on the ground.
+- Blocks work as they do in the world, even in flight. Chests store items and join, furnaces smelt, hoppers, redstone and pistons run, sculk sensors listen, and a jukebox's music comes along. They don't affect blocks on the ground, except by exploding or making noise.
 - Blocks are solid. Walk on them, climb ladders and stand behind walls: the ghast holds still while you are on it. When you fly, your build stops at terrain, so mind your tower.
 - Mine a block to take it off.
 - Light from lanterns, glowstone and others spreads between the blocks as in the world, with shaders too, and lights the ghast softly. With LambDynamicLights installed, they also light the world around it, but see the known issue below.
 - Obsidian, netherite blocks and anything harder are too heavy.
-- TNT, spawners and beds, among others, are only for show.
+- TNT goes off as usual. It breaks your build and the ground around it, and hurts your ghast. Creepers and other explosions break your build too.
+- Spawners, beds and beehives, among others, are only for show.
 - To ride, click with an empty hand. Each seat covers the two squares in the middle of its edge, and a block on either closes it.
 
 Right-click the side of a harnessed Happy Ghast where you want to sit: front, back, left or right. Only the front seat steers and shoots, and riders keep their seats until they get off.

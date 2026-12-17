@@ -28,6 +28,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.CraftingMenu;
@@ -367,17 +368,14 @@ public final class GhastDeckGameTest {
         put(test, ghast, piston, Blocks.STICKY_PISTON.defaultBlockState()
                 .setValue(BlockStateProperties.FACING, Direction.UP));
         put(test, ghast, piston.above(), Blocks.CHISELED_STONE_BRICKS);
-        // Powered, but only for show.
-        put(test, ghast, new BlockPos(1, 0, 1), Blocks.TNT);
         withServerPlayer(test, ghast, player -> use(player, ghast, lever));
         test.assertTrue(block(test, ghast, lamp).state().getValue(BlockStateProperties.LIT), "The lamp should light");
-        test.assertTrue(block(test, ghast, new BlockPos(1, 0, 1)).state().is(Blocks.TNT), "TNT should not light");
         test.runAfterDelay(8, () -> {
             test.assertTrue(block(test, ghast, piston).state().getValue(BlockStateProperties.EXTENDED)
                     && block(test, ghast, piston.above()).state().is(Blocks.PISTON_HEAD)
                     && block(test, ghast, piston.above(2)).state().is(Blocks.CHISELED_STONE_BRICKS),
                     "The piston should lift the bricks: " + GhastDeck.deck(ghast));
-            test.assertTrue(DeckBlocks.of(ghast).count() == 5, "The piston's head isn't another block");
+            test.assertTrue(DeckBlocks.of(ghast).count() == 4, "The piston's head isn't another block");
             withServerPlayer(test, ghast, player -> use(player, ghast, lever));
         });
         test.runAfterDelay(20, () -> {
@@ -608,10 +606,12 @@ public final class GhastDeckGameTest {
             use(player, ghast, log);
             test.assertTrue(block(test, ghast, log).state().is(Blocks.STRIPPED_OAK_LOG),
                     "The axe should strip the log");
-            // TNT is only for show.
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.FLINT_AND_STEEL));
             use(player, ghast, BACK_RIGHT);
-            test.assertTrue(block(test, ghast, BACK_RIGHT).state().is(Blocks.TNT), "TNT should not light");
+            test.assertTrue(DeckBlocks.of(ghast).get(BACK_RIGHT) == null, "Flint and steel should light the TNT");
+            List<PrimedTnt> lit = test.getEntities(EntityTypes.TNT);
+            test.assertTrue(lit.size() == 1, "One TNT should be lit, not " + lit);
+            lit.forEach(Entity::discard);
         });
         test.succeed();
     }
