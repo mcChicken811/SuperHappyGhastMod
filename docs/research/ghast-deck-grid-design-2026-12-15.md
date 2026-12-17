@@ -1,12 +1,12 @@
 **Created** 2026-12-15 17:37:58 UTC
 
-**Last modified** 2026-12-17 01:26:48 UTC
+**Last modified** 2026-12-17 02:23:19 UTC
 
 # Building freely on a Happy Ghast
 
 ## Abstract
 
-**A harnessed Happy Ghast can be built on like a 4x4x4 piece of ground.** With a block in hand, a player aims at its top face or at any block already there, sees vanilla's outline, and clicks. Builds go up, out past the edge and down the sides, up to 50 blocks per ghast. Blocks on the same ghast affect each other: chests join, bookshelves help an enchanting table, hoppers fill chests, and redstone and pistons work. They never touch blocks on the ground.
+**A harnessed Happy Ghast can be built on like a 4x4x4 piece of ground.** With a block in hand, a player aims at its top face, at the harnessed upper two rows of its left, right and back sides, or at any block already there, sees vanilla's outline, and clicks. Builds go up, out past the edge and down the sides, up to 50 blocks per ghast. Blocks on the same ghast affect each other: chests join, bookshelves help an enchanting table, hoppers fill chests, and redstone and pistons work. They never touch blocks on the ground.
 
 Each ghast has a **region** of block positions, high above any normal world, where its blocks are neighbours as they are on the ghast. Vanilla's own code places, uses, mines and updates them there. Of vanilla's block items, 1,104 can be placed on a free square, including doors, beds and tall plants.
 
@@ -19,6 +19,9 @@ This replaces the fifteen spots of the [first](ghast-deck-design-2026-12-15.md) 
 | Topic | Decision | Decided by |
 | --- | --- | --- |
 | Where | The whole 4x4 top, then anywhere against other blocks, past the edges too | Owner |
+| Harnessed sides | Since 2026-12-17, also the left, right and back sides, two blocks down from the top, where the harness covers them | Owner |
+| Not the front | The front takes nothing, with the mouth and the shots coming out of it. The owner named only the left, right and back. | Owner |
+| Sides, details | The whole aimed cell of the body is outlined, as on the top. Corner cells take blocks on both faces. Blocks there don't close seats, which are on the top. A hovering pilot who can reach the back of their own ghast can build there. | **My choice** |
 | Limit | 50 blocks in total on one ghast | Owner |
 | Placing | A block in hand and a click, without sneaking. The crosshair aims at the top face as at ground. | Owner |
 | Outline | Vanilla's, on the aimed square of the top and on blocks | Owner |
@@ -38,9 +41,18 @@ This replaces the fifteen spots of the [first](ghast-deck-design-2026-12-15.md) 
 | Counting | A door or a bed is two blocks and is refused whole. A piston's head isn't counted. | **My choice**, the first part told to the owner |
 | Reach | No block more than 50 cells from the body. Only a build in separate pieces can meet this. | **My choice** |
 | Only for show | TNT and sculk sensors (both [work](deck-vanilla-parity-design-2026-12-17.md) since 2026-12-17), spawners, vaults, beehives, conduits, creaking hearts, lodestones, sculk blocks and now beds, which can be [slept in](deck-beds-design-2026-12-17.md) since 2026-12-17. Hoppers work. | **My choice**, the list but beds told to the owner |
-| Off hand | Boarding looks at the main hand only. A block in either hand finds the top face. | **My choice** |
-| Attacking | With a block in hand, attacking the top face hits the ghast | **My choice** |
+| Off hand | Boarding looks at the main hand only. A block in either hand finds the body's faces. | **My choice** |
+| Attacking | With a block in hand, attacking the top face or a harnessed side hits the ghast | **My choice** |
 | Older saves | Each block moves to the nearest free square, with its contents | **My choice**, told to the owner |
+
+## Harnessed sides
+
+Added on 2026-12-17. The owner asked that players can also place blocks against the left, right and back sides, two blocks down from the top, where the harness covers them.
+
+- **One rule.** `DeckGrid.canBuildAgainst(cell, face)` says which faces of the body take blocks: the top, and a horizontal face other than `DeckGrid.FRONT` on the outside of the body in the top `HARNESS_DEPTH` rows. With +x to the ghast's left and +z out of its face, the left is `EAST`, the right `WEST` and the back `NORTH`. Both the crosshair and the server ask it, so a client can't build anywhere else.
+- **Aiming.** `GhastDeck.clip` asks vanilla's `AABB.clip` for the face a ray goes in by, instead of only checking for the top. It returns a hit on the body's cell under that point, with that face, if the rule allows it. Elsewhere the body still hides what is behind it.
+- **Placing.** Vanilla places the block in the cell beside the face, as against any block. The body is dirt to block code, so torches, ladders and buttons hang on it.
+- **Checks.** `DeckGridTest` counts the 40 faces that take blocks and refuses the front, the rows below and the underside. `GhastDeckGameTest.theHarnessedSidesAndBackTakeBlocks` aims rays at each side and clicks them through the server's own code, with a torch on the side. The deck client test outlines both rows on the left and nothing below, and places planks on the left, right and back and a torch with real clicks.
 
 ## Options considered
 
@@ -55,7 +67,7 @@ This replaces the fifteen spots of the [first](ghast-deck-design-2026-12-15.md) 
 - **`DeckBlocks`** holds one side's blocks. Its `set` repeats what `LevelChunk.setBlockState` and `Level.setBlock` do, in the same order, so neighbours hear about changes. It also runs scheduled ticks, block events and block entities, and counts blocks.
 - **Syncing.** The server sends what changed once a tick, through the `DECK` attachment. A client trusts what its player did for a second at most, or until the server's answer matches. Vanilla would undo such changes, because it waits for block updates that never come, so it doesn't track them here.
 - **Lost races.** When a placement fails, vanilla only sends the two squares again, so a player who was too late would see a block missing from their hand until that slot changes. `ServerPlayerGameModeMixin` then also calls `sendAllDataToRemote`, as vanilla's `useItem` does.
-- **Placing.** `GhastDeck.clip` finds the aimed block or square of the top face. Vanilla's `useItemOn` does the rest. `DeckView` turns the player's look into the ghast's frame during the click, so every block faces the right way whatever the ghast's direction. `BlockItemMixin` asks `GhastDeck.refusal` just before vanilla changes the level. It sees the final block and place, and knows both halves of a door.
+- **Placing.** `GhastDeck.clip` finds the aimed block, or the aimed square of a face of the body that takes blocks ([below](#harnessed-sides)). Vanilla's `useItemOn` does the rest. `DeckView` turns the player's look into the ghast's frame during the click, so every block faces the right way whatever the ghast's direction. `BlockItemMixin` asks `GhastDeck.refusal` just before vanilla changes the level. It sees the final block and place, and knows both halves of a door.
 - **`DeckRules`** has the tags for data packs: `happy_ghast_too_heavy`, `happy_ghast_can_carry`, `happy_ghast_cannot_place` and `happy_ghast_inert`. They limit what players place, not what blocks do, or a piston couldn't move anything. The two tags for small decorations are gone.
 - **Drawing.** Faces against another block or the body are left out, as in chunks. The box that decides whether to draw the ghast includes the whole build.
 
@@ -71,7 +83,7 @@ New mixins for anchors, beside those of the [working blocks](ghast-deck-blocks-d
 | `HopperBlockEntityMixin` | Lets hoppers pick up items with Lithium, which watches only the anchor for them |
 | `BlockItemMixin` | Applies the rules for placing |
 | `MultiPlayerGameModeMixin`, `ServerPlayerGameModeMixin` | Turns the player's look during a click, and lets blocks go against those that are only for show |
-| `MinecraftMixin` | Aims attacks and block picking through the top face |
+| `MinecraftMixin` | Aims attacks and block picking through the body's faces |
 | `BlockStatePredictionHandlerMixin` | Leaves undoing predictions to the ghast |
 | `ParticleMixin`, `ParticleEngineMixin` | Shows chips from mining and breaking, which were missing before |
 

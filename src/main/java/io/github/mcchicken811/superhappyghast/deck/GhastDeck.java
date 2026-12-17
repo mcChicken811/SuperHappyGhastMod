@@ -47,9 +47,9 @@ import java.util.List;
 /**
  * Building on a harnessed Happy Ghast, as on a 4x4x4 block of ground that moves.
  *
- * <p>A player with a block in hand aims at the ghast's top face, or at any block already there, and clicks. Vanilla's
- * own code places, uses and breaks the blocks, in the ghast's {@link DeckRegion}. This class adds the rules: what is
- * too heavy, how many blocks fit, and that blocks and riders keep each other off the seats.
+ * <p>A player with a block in hand aims at the ghast's top or harnessed sides, or at any block already there, and
+ * clicks. Vanilla's own code places, uses and breaks the blocks, in the ghast's {@link DeckRegion}. This class adds the
+ * rules: what is too heavy, how many blocks fit, and that blocks and riders keep each other off the seats.
  */
 public final class GhastDeck {
     /** What stands on the ghast, saved and synced to every client that sees it. */
@@ -114,7 +114,7 @@ public final class GhastDeck {
     }
 
     /**
-     * Returns whether a player's clicks would build, so the crosshair should find the ghast's top face.
+     * Returns whether a player's clicks would build, so the crosshair should find the faces of the ghast's body.
      *
      * @param player the player
      * @return true with a block in either hand
@@ -148,14 +148,16 @@ public final class GhastDeck {
         }
     }
 
-    // Vanilla handles most clicks. The ghast's body is only there to build on, and blocks for show can't be used.
+    // Vanilla handles most clicks. The ghast's body is only there to build on, on the faces DeckGrid allows, and blocks
+    // for show can't be used.
     private static InteractionResult use(Player player, Level level, ItemStack held, BlockHitResult hit) {
         DeckRegion region = DeckRegion.at(level, hit.getBlockPos());
         if (region == null || player.isSpectator()) {
             return InteractionResult.PASS;
         }
-        boolean body = DeckGrid.isBody(region.cell(hit.getBlockPos()));
-        if (body && (hit.getDirection() != Direction.UP || !canBuildOn(region.ghast()))) {
+        BlockPos cell = region.cell(hit.getBlockPos());
+        boolean body = DeckGrid.isBody(cell);
+        if (body && (!DeckGrid.canBuildAgainst(cell, hit.getDirection()) || !canBuildOn(region.ghast()))) {
             return InteractionResult.FAIL;
         }
         if (!(held.getItem() instanceof BlockItem) && (body || isOnlyForShow(level, hit.getBlockPos()))) {
@@ -319,7 +321,8 @@ public final class GhastDeck {
 
     /**
      * Returns the nearest thing to click on a ghast along a ray, as block code sees it: a block, or the square of the
-     * top face that the ray meets. The body hides what is behind it.
+     * body that the ray meets on a face that takes blocks, which is the top or a harnessed side other than the front.
+     * The body hides what is behind it.
      *
      * @param ghast the ghast
      * @param from the ray's start in the world
@@ -327,7 +330,7 @@ public final class GhastDeck {
      * @param position the ghast's position, as drawn
      * @param rotation the ghast's rotation, as drawn
      * @param context who aims
-     * @param building whether to find the top face too, if the ghast can be built on
+     * @param building whether to find the body's faces too, if the ghast can be built on
      * @return a hit in the ghast's region, or null if the ray misses everything
      */
     public static @Nullable BlockHitResult clip(HappyGhast ghast, Vec3 from, Vec3 to, Vec3 position,
@@ -339,12 +342,14 @@ public final class GhastDeck {
         Vec3 regionEnd = region.fromLocal(end);
         BlockHitResult best = null;
         double nearest = Double.MAX_VALUE;
-        Vec3 body = BODY.clip(start, end).orElse(null);
+        // Vanilla's clip says which face the ray goes in by. A ray that starts inside the body meets none.
+        BlockHitResult body = AABB.clip(List.of(BODY), start, end, BlockPos.ZERO);
         if (body != null) {
-            nearest = body.distanceToSqr(start);
-            if (building && start.y > DeckGrid.TOP && body.y > DeckGrid.TOP - EPSILON && canBuildOn(ghast)) {
-                BlockPos square = new BlockPos(square(body.x), -1, square(body.z));
-                best = new BlockHitResult(region.fromLocal(body), Direction.UP, region.anchor(square), false);
+            nearest = body.getLocation().distanceToSqr(start);
+            BlockPos square = bodyCell(body.getLocation(), body.getDirection());
+            if (building && DeckGrid.canBuildAgainst(square, body.getDirection()) && canBuildOn(ghast)) {
+                best = new BlockHitResult(region.fromLocal(body.getLocation()), body.getDirection(),
+                        region.anchor(square), false);
             }
         }
         for (DeckBlock block : DeckBlocks.of(ghast).all()) {
@@ -358,6 +363,13 @@ public final class GhastDeck {
             }
         }
         return best;
+    }
+
+    // The cell of the body under a point on one of its faces.
+    private static BlockPos bodyCell(Vec3 point, Direction face) {
+        Vec3 inside = point.subtract(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5));
+        return new BlockPos(square(inside.x),
+                Math.clamp((int) Math.floor(inside.y - DeckGrid.TOP), DeckGrid.BODY_BOTTOM, -1), square(inside.z));
     }
 
     private static int square(double coordinate) {

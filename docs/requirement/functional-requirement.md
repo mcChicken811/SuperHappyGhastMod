@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-17 01:55:51 UTC
+**Last modified** 2026-12-17 02:23:19 UTC
 
 # Functional requirements
 
@@ -93,9 +93,9 @@ and the observable result that confirms it works. Link any associated
 
 ### FR-9 — Building on the ghast
 
-- A harnessed adult Happy Ghast can be built on like a 4x4x4 piece of ground. With a block in either hand, a player aims at its top face or at any block on it and clicks. Sneaking is only needed against a block that opens, as in vanilla. The ghast's sides and underside take nothing.
+- A harnessed adult Happy Ghast can be built on like a 4x4x4 piece of ground. With a block in either hand, a player aims at its top face, at the upper two rows of its left, right and back sides, where the harness covers them, or at any block on it, and clicks. Sneaking is only needed against a block that opens, as in vanilla. The front, with the mouth, the sides below the harness and the underside take nothing ([design](../research/ghast-deck-grid-design-2026-12-15.md#harnessed-sides)).
 - Blocks stand in a grid that turns with the ghast. They can go on top of and against each other, past the edges and down the sides. They face the player as they would in the world.
-- Vanilla's outline shows the aimed square of the top while a player holds a block, and the aimed block at any time.
+- Vanilla's outline shows the aimed square of the top or a harnessed side while a player holds a block, and the aimed block at any time.
 - One ghast carries at most 50 blocks. A door or a bed counts as two and is never placed by half.
 - Any block can be placed unless it is too heavy. Blocks as hard as obsidian or harder, unbreakable ones and heavy cores are too heavy. Dragon eggs can't be placed. Liquids can't be poured out.
 - A message above the hotbar says why a block was refused: too heavy, not allowed, the ghast is full or has no harness, it is too far from the ghast, or someone is sitting there.

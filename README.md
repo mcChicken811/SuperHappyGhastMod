@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-17 01:55:51 UTC
+**Last modified** 2026-12-17 02:23:19 UTC
 
 # SuperHappyGhastMod
 
@@ -59,7 +59,7 @@ The mod keeps your own options in `config/superhappyghast.json` in your game fol
 
 Fireballs can cause explosion and fire damage, including to nearby riders.
 
-Hold a block and aim at the top of a harnessed Happy Ghast. The square you aim at is outlined, as on the ground. Click to place the block, then build on and against it: up, past the edges and down the sides, up to 50 blocks.
+Hold a block and aim at the top of a harnessed Happy Ghast, or at its left, right or back side where the harness covers it, two blocks down from the top. The square you aim at is outlined, as on the ground. The front, with the mouth, takes nothing. Click to place the block, then build on and against it: up, past the edges and down the sides, up to 50 blocks.
 
 Blocks are heavy, so the more your ghast carries, the longer it takes to speed up, stop and turn, though it gets as fast in the end. Stone weighs five times as much as planks. It turns about the balance point of the whole build, so with a tall or lopsided one you swing round that. Tall and long builds are the hardest to turn, so brake and level out early in fly mode.
 

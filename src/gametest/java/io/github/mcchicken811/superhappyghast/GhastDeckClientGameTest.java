@@ -63,6 +63,7 @@ public class GhastDeckClientGameTest implements FabricClientGameTest {
                     + "{NoAI:1b,Rotation:[0f,0f],equipment:{body:{id:\"minecraft:white_harness\",count:1}}}");
             context.waitTicks(10);
             topFace(context, server, connection);
+            harnessedSides(context, server, connection);
             house(context, server, connection);
             workingBlocks(context, server, connection);
             machines(context, server, connection);
@@ -126,6 +127,45 @@ public class GhastDeckClientGameTest implements FabricClientGameTest {
                 + blockCount(server));
         context.takeScreenshot(TestScreenshotOptions.of("deck_hint_full"));
         clear(server);
+    }
+
+    // Where the harness covers the left, right and back, the sides are outlined and clicked like the top.
+    private static void harnessedSides(ClientGameTestContext context, TestServerContext server,
+            TestServerConnection connection) {
+        give(context, server, "oak_planks", "torch");
+        // Clear of the cells beside the body, since standAt rounds to the world's blocks.
+        List<Vec3> places = List.of(new Vec3(4.2, 2.0, 0.0), new Vec3(0.0, 2.0, -4.2), new Vec3(-4.2, 2.0, 0.0));
+        standAt(context, server, places.get(0), 90.0F);
+        select(context, 0);
+        aim(context, server, connection, new Vec3(2.0, 3.5, 0.5));
+        check(Objects.equals(outlined(context), new BlockPos(1, -1, 0)), "The aimed square of the harness should be "
+                + "outlined, not " + outlined(context));
+        context.waitTicks(20);
+        context.takeScreenshot(TestScreenshotOptions.of("deck_side_outline"));
+        aim(context, server, connection, new Vec3(2.0, 2.5, -0.5));
+        check(Objects.equals(outlined(context), new BlockPos(1, -2, -1)), "The harness's lower row should be "
+                + "outlined, not " + outlined(context));
+        aim(context, server, connection, new Vec3(2.0, 1.5, -1.5));
+        check(outlined(context) == null, "Below the harness, nothing should be outlined");
+
+        place(context, server, connection, 0, new Vec3(2.0, 3.5, 0.5));
+        check(has(server, new BlockPos(2, -1, 0), Blocks.OAK_PLANKS), "Planks should go against the left side");
+        place(context, server, connection, 1, new Vec3(2.0, 2.5, -0.5));
+        check(has(server, new BlockPos(2, -2, -1), Blocks.WALL_TORCH), "A torch should hang on the left side");
+        place(context, server, connection, 0, new Vec3(2.0, 1.5, -1.5));
+        check(blockCount(server) == 2, "Nothing should go below the harness, but there are " + blockCount(server));
+
+        standAt(context, server, places.get(1), 0.0F);
+        place(context, server, connection, 0, new Vec3(0.5, 3.5, -2.0));
+        check(has(server, new BlockPos(0, -1, -3), Blocks.OAK_PLANKS), "Planks should go against the back");
+        standAt(context, server, places.get(2), -90.0F);
+        place(context, server, connection, 0, new Vec3(-2.0, 2.5, 0.5));
+        check(has(server, new BlockPos(-3, -2, 0), Blocks.OAK_PLANKS), "Planks should go against the right side");
+        context.takeScreenshot(TestScreenshotOptions.of("deck_sides_built"));
+
+        clear(server);
+        server.runOnServer(mc -> places.forEach(local -> mc.overworld().setBlockAndUpdate(
+                BlockPos.containing(GhastFrame.toWorld(ghast(mc), local)).below(), Blocks.AIR.defaultBlockState())));
     }
 
     // A small house with a double chest, a door and stairs placed by clicks.

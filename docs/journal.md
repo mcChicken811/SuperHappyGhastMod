@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-17 01:58:41 UTC
+**Last modified** 2026-12-17 02:23:19 UTC
 
 # Development journal
 
@@ -8,6 +8,20 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-17 02:23:19 UTC — Building against the harnessed sides
+
+- **Note: the full client game test suite was not run for this change,** to save time. All unit tests, all server game tests and the client tests for the deck, camera, seats and hover were.
+- **Request.** The owner asked that players can also place blocks against the left, right and back sides of a ghast, two blocks down from the top, where the harness covers them. Before, only the top face took blocks. Extended the [free building report](research/ghast-deck-grid-design-2026-12-15.md#harnessed-sides) and [FR-9](requirement/functional-requirement.md#fr-9--building-on-the-ghast).
+- **Change.** `DeckGrid.canBuildAgainst` is the one rule for which faces of the body take blocks. `GhastDeck.clip` asks vanilla's `AABB.clip` which face the crosshair's ray goes in by, and the server's `use` check asks the same rule, so nothing else can be clicked. The client's "top face" names are now "body face", since the code covers the sides too.
+- **Owner's choices.** The left, right and back, two rows down. The front takes nothing.
+- **My choices.** The whole body cell is outlined, as on the top. Corner cells take blocks on both faces. Blocks on the sides don't close seats. A hovering pilot who can reach the back of their own ghast from the seat can build there too.
+- **Checks.**
+  - The full offline build passed with 132 server game tests, 1 of them new, and Javadoc built. All 147 unit tests passed, 1 of them new.
+  - The deck client test has a new step with real clicks: it outlines both harness rows on the left and nothing below, and places planks on the left, right and back and a torch on the left. I looked at its pictures. The deck, camera, seats and hover client tests passed. The deck's server test ran in single player.
+  - Not run with other mods.
+- **For tests.** `standAt` in the deck client test rounds the player to the world's blocks, and the ghast isn't on that grid. So 3.4 blocks out can really be 2.9, inside the cell beside the body, and vanilla then refuses the block without a message. Stand 4.2 blocks out.
+- **Open.** Raised shields press flat against the sides, so blocks there may look odd beside them. Two players weren't tested with this.
 
 ## 2026-12-17 01:58:41 UTC — Enchanting Happy Ghast armour in survival
 

@@ -2,6 +2,7 @@ package io.github.mcchicken811.superhappyghast.deck;
 
 import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 
 import java.util.List;
 
@@ -10,7 +11,8 @@ import java.util.List;
  *
  * <p>A cell is a {@link BlockPos} in the ghast's frame: +x is its left, +y is up and +z is out of its face. The first
  * layer, y = 0, stands on the 4x4 top, where x and z run from {@link #MIN} to {@link #MAX}. The ghast's own body fills
- * the 4x4x4 cells below that. Every other cell within {@link #REACH} of the body can hold a block.
+ * the 4x4x4 cells below that. Every other cell within {@link #REACH} of the body can hold a block. Players build
+ * against the body's top, and against its left, right and back sides as far down as the harness covers them.
  */
 public final class DeckGrid {
     /** Height of the harnessed top above the ghast's feet, where riders sit and the first layer stands. */
@@ -28,7 +30,16 @@ public final class DeckGrid {
     /** How far from the body a block can be, in cells. As many as fit in a row, so only a build in pieces meets it. */
     public static final int REACH = LIMIT;
 
-    private static final int BODY_HEIGHT = 4;
+    /** How many cells down the body's sides the harness covers. Those faces take blocks, like the top. */
+    public static final int HARNESS_DEPTH = 2;
+
+    /** The face of the body that the ghast looks out of. Its mouth is there, so it takes no blocks. */
+    public static final Direction FRONT = Direction.SOUTH;
+
+    /** The lowest cell of the body. */
+    public static final int BODY_BOTTOM = -4;
+
+    private static final int BODY_HEIGHT = -BODY_BOTTOM;
 
     /** Every cell inside the ghast's body. */
     static final List<BlockPos> BODY_CELLS = BlockPos.betweenClosedStream(MIN, -BODY_HEIGHT, MIN, MAX, -1, MAX)
@@ -45,6 +56,21 @@ public final class DeckGrid {
     public static boolean isBody(BlockPos cell) {
         return cell.getX() >= MIN && cell.getX() <= MAX && cell.getZ() >= MIN && cell.getZ() <= MAX
                 && cell.getY() < 0 && cell.getY() >= -BODY_HEIGHT;
+    }
+
+    /**
+     * Returns whether a face of the body takes blocks: the top, and where the harness covers the left, right and back.
+     *
+     * @param cell a cell of the body
+     * @param face the face that is clicked
+     * @return true if the face is on the outside of the body, and is the top or a harnessed side other than the front
+     */
+    public static boolean canBuildAgainst(BlockPos cell, Direction face) {
+        if (!isBody(cell) || isBody(cell.relative(face))) {
+            return false;
+        }
+        return face == Direction.UP
+                || face.getAxis().isHorizontal() && face != FRONT && cell.getY() >= -HARNESS_DEPTH;
     }
 
     /**

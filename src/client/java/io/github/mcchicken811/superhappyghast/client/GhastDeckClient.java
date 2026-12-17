@@ -76,8 +76,8 @@ public final class GhastDeckClient {
     private static final double NEAR = 1.0;
     private static final double SAME_POINT = 1.0E-3;
 
-    // Client thread only. What vanilla's crosshair hit, while it aims at a ghast's top face.
-    private static @Nullable HitResult behindTopFace;
+    // Client thread only. What vanilla's crosshair hit, while it aims at a face of a ghast's body.
+    private static @Nullable HitResult behindBodyFace;
 
     private GhastDeckClient() {}
 
@@ -201,10 +201,10 @@ public final class GhastDeckClient {
     }
 
     /**
-     * Returns a hit on the nearest block on a ghast along the crosshair, or with a block in hand on a ghast's top face,
-     * if it is nearer than what the crosshair hit. In the pilot's third-person view, their own ghast is searched along
-     * the camera's line of sight instead of from their eyes, as far as their hands reach. In fly mode that view has the
-     * ghast behind the cross, so clicks go past it to the world, as shots do.
+     * Returns a hit on the nearest block on a ghast along the crosshair, or with a block in hand on a face of a ghast's
+     * body that takes blocks, if it is nearer than what the crosshair hit. In the pilot's third-person view, their own
+     * ghast is searched along the camera's line of sight instead of from their eyes, as far as their hands reach. In fly
+     * mode that view has the ghast behind the cross, so clicks go past it to the world, as shots do.
      *
      * @param player this client's player
      * @param camera the camera entity
@@ -213,7 +213,7 @@ public final class GhastDeckClient {
      * @return the hit in the ghast's region, or null to keep {@code current}
      */
     public static @Nullable HitResult pick(LocalPlayer player, Entity camera, float partialTick, HitResult current) {
-        behindTopFace = null;
+        behindBodyFace = null;
         double range = player.blockInteractionRange();
         Vec3 from = camera.getEyePosition(partialTick);
         PilotPick.Sight sight = PilotPick.sight();
@@ -221,7 +221,7 @@ public final class GhastDeckClient {
         if (sight != null && own != null && !FlightControls.inFlyMode()) {
             BlockHitResult hit = clipOwn(player, own, sight, from, range, partialTick);
             if (hit != null) {
-                behindTopFace = isTopFace(player.level(), hit) ? current : null;
+                behindBodyFace = isBodyFace(player.level(), hit) ? current : null;
                 return hit;
             }
         }
@@ -253,8 +253,8 @@ public final class GhastDeckClient {
                 best = hit;
             }
         }
-        if (best != null && isTopFace(player.level(), best)) {
-            behindTopFace = current;
+        if (best != null && isBodyFace(player.level(), best)) {
+            behindBodyFace = current;
         }
         return best;
     }
@@ -286,21 +286,21 @@ public final class GhastDeckClient {
         return distance;
     }
 
-    private static boolean isTopFace(Level level, BlockHitResult hit) {
+    private static boolean isBodyFace(Level level, BlockHitResult hit) {
         DeckRegion region = DeckRegion.at(level, hit.getBlockPos());
         return region != null && DeckGrid.isBody(region.cell(hit.getBlockPos()));
     }
 
     /**
-     * Returns what the crosshair would hit without the top face of a ghast, which is only there for building.
+     * Returns what the crosshair would hit without the faces of a ghast's body, which are only there for building.
      *
      * @param aimed what the crosshair hit
-     * @return the same, unless it is a top face
+     * @return the same, unless it is a face of the body
      */
-    public static @Nullable HitResult behindTopFace(@Nullable HitResult aimed) {
+    public static @Nullable HitResult behindBodyFace(@Nullable HitResult aimed) {
         Level level = Minecraft.getInstance().level;
-        return behindTopFace != null && level != null && aimed instanceof BlockHitResult hit && isTopFace(level, hit)
-                ? behindTopFace : aimed;
+        return behindBodyFace != null && level != null && aimed instanceof BlockHitResult hit && isBodyFace(level, hit)
+                ? behindBodyFace : aimed;
     }
 
     /**

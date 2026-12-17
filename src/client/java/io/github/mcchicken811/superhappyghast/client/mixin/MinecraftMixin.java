@@ -16,8 +16,8 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Aims a Happy Ghast's top face only for building. Attacking or picking there with a block in hand reaches what vanilla
- * would find, such as the ghast. A hovering pilot in third person clicks what the crosshair covers.
+ * Aims at the faces of a Happy Ghast's body only for building. Attacking or picking there with a block in hand reaches
+ * what vanilla would find, such as the ghast. A hovering pilot in third person clicks what the crosshair covers.
  */
 @Mixin(Minecraft.class)
 abstract class MinecraftMixin {
@@ -35,7 +35,7 @@ abstract class MinecraftMixin {
     @WrapMethod(method = "startAttack")
     private boolean superhappyghast$attackGhast(Operation<Boolean> original) {
         HitResult aimed = hitResult;
-        HitResult behind = GhastDeckClient.behindTopFace(aimed);
+        HitResult behind = GhastDeckClient.behindBodyFace(aimed);
         hitResult = behind;
         try {
             return original.call();
@@ -47,7 +47,7 @@ abstract class MinecraftMixin {
     @WrapMethod(method = "continueAttack")
     private void superhappyghast$keepAttackingGhast(boolean down, Operation<Void> original) {
         HitResult aimed = hitResult;
-        HitResult behind = GhastDeckClient.behindTopFace(aimed);
+        HitResult behind = GhastDeckClient.behindBodyFace(aimed);
         hitResult = behind;
         try {
             original.call(down);
@@ -59,7 +59,7 @@ abstract class MinecraftMixin {
     @WrapMethod(method = "pickBlockOrEntity")
     private void superhappyghast$pickGhast(Operation<Void> original) {
         HitResult aimed = hitResult;
-        HitResult behind = GhastDeckClient.behindTopFace(aimed);
+        HitResult behind = GhastDeckClient.behindBodyFace(aimed);
         hitResult = behind;
         try {
             original.call();

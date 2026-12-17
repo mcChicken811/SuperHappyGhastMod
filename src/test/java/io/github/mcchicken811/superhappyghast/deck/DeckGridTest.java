@@ -4,6 +4,7 @@ import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.JsonOps;
 import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -35,6 +36,28 @@ class DeckGridTest {
         assertTrue(DeckGrid.canHold(new BlockPos(2, -1, 0)), "Blocks can hang beside the body");
         assertTrue(DeckGrid.canHold(new BlockPos(0, DeckGrid.LIMIT - 1, 0)), "A tower can use every block");
         assertFalse(DeckGrid.canHold(new BlockPos(0, DeckGrid.LIMIT, 0)));
+    }
+
+    @Test
+    void theTopAndTheHarnessedSidesButNotTheFrontTakeBlocks() {
+        int faces = 0;
+        for (BlockPos cell : DeckGrid.BODY_CELLS) {
+            for (Direction face : Direction.values()) {
+                if (DeckGrid.canBuildAgainst(cell, face)) {
+                    faces++;
+                    assertTrue(DeckGrid.canHold(cell.relative(face)), cell + " " + face);
+                }
+            }
+        }
+        assertEquals(16 + 3 * 4 * DeckGrid.HARNESS_DEPTH, faces, "The top, and two rows on the left, right and back");
+        assertTrue(DeckGrid.canBuildAgainst(new BlockPos(1, -1, 0), Direction.EAST), "Left");
+        assertTrue(DeckGrid.canBuildAgainst(new BlockPos(-2, -2, 0), Direction.WEST), "Right, lower row");
+        assertTrue(DeckGrid.canBuildAgainst(new BlockPos(0, -2, -2), Direction.NORTH), "Back");
+        assertFalse(DeckGrid.canBuildAgainst(new BlockPos(0, -1, 1), DeckGrid.FRONT), "Front");
+        assertFalse(DeckGrid.canBuildAgainst(new BlockPos(1, -3, 0), Direction.EAST), "Below the harness");
+        assertFalse(DeckGrid.canBuildAgainst(new BlockPos(0, -4, 0), Direction.DOWN), "Underside");
+        assertFalse(DeckGrid.canBuildAgainst(new BlockPos(0, -1, 0), Direction.EAST), "Inside the body");
+        assertFalse(DeckGrid.canBuildAgainst(new BlockPos(2, -1, 0), Direction.EAST), "Outside the body");
     }
 
     @Test

@@ -52,6 +52,8 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -162,15 +164,80 @@ public final class GhastDeckGameTest {
                     "Blocks should hang beside the ghast");
             test.assertTrue(player.getMainHandItem().getCount() == 1, "Three stones should be used");
 
-            // The body's sides take nothing.
-            test.assertFalse(click(player, ghast, new BlockPos(1, -2, 0), Direction.EAST).consumesAction(),
-                    "Only the top can be built on");
+            // Below the harness, the body's sides take nothing.
+            test.assertFalse(click(player, ghast, new BlockPos(1, -3, 0), Direction.EAST).consumesAction(),
+                    "The sides take blocks only where the harness covers them");
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SHOVEL));
             test.assertFalse(click(player, ghast, BACK_RIGHT.below(), Direction.UP).consumesAction(),
                     "The body isn't ground to dig");
             player.gameMode.destroyBlock(anchor(ghast, BACK_RIGHT.below()));
             test.assertTrue(dropped(test, Items.DIRT) == 0, "The body can't be mined");
             test.assertTrue(DeckBlocks.of(ghast).count() == 6, "Expected six blocks");
+        });
+        test.succeed();
+    }
+
+    /** Where a ray from a point beside the ghast, in its frame, meets something to build against. */
+    private static @Nullable BlockHitResult aim(HappyGhast ghast, Vec3 from, Vec3 to, boolean building) {
+        return GhastDeck.clip(ghast, GhastFrame.toWorld(ghast, from), GhastFrame.toWorld(ghast, to), ghast.position(),
+                GhastFrame.rotation(ghast), CollisionContext.empty(), building);
+    }
+
+    private static void assertAims(GameTestHelper test, HappyGhast ghast, Vec3 from, Vec3 to, BlockPos cell,
+            Direction face, String what) {
+        BlockHitResult hit = aim(ghast, from, to, true);
+        test.assertTrue(hit != null && hit.getBlockPos().equals(anchor(ghast, cell)) && hit.getDirection() == face,
+                what + " should aim at " + face + " of " + cell + ", not "
+                        + (hit == null ? "nothing" : hit.getDirection() + " of " + hit.getBlockPos()));
+    }
+
+    @GameTest
+    public void theHarnessedSidesAndBackTakeBlocks(GameTestHelper test) {
+        HappyGhast ghast = ghast(test, true);
+
+        // The crosshair finds the top, and the left, right and back as far down as the harness covers them.
+        assertAims(test, ghast, new Vec3(0.5, 8.0, 0.5), new Vec3(0.5, -2.0, 0.5), new BlockPos(0, -1, 0),
+                Direction.UP, "From above, the top");
+        assertAims(test, ghast, new Vec3(6.0, 3.5, -0.5), new Vec3(-6.0, 3.5, -0.5), new BlockPos(1, -1, -1),
+                Direction.EAST, "From the left, the harness");
+        assertAims(test, ghast, new Vec3(-6.0, 2.5, 0.5), new Vec3(6.0, 2.5, 0.5), new BlockPos(-2, -2, 0),
+                Direction.WEST, "From the right, the harness's lower row");
+        assertAims(test, ghast, new Vec3(0.5, 2.5, -6.0), new Vec3(0.5, 2.5, 6.0), new BlockPos(0, -2, -2),
+                Direction.NORTH, "From behind, the harness");
+        test.assertTrue(aim(ghast, new Vec3(6.0, 1.5, -0.5), new Vec3(-6.0, 1.5, -0.5), true) == null,
+                "Below the harness, the side takes nothing");
+        test.assertTrue(aim(ghast, new Vec3(0.5, 3.5, 6.0), new Vec3(0.5, 3.5, -6.0), true) == null,
+                "The front, with the mouth, takes nothing");
+        test.assertTrue(aim(ghast, new Vec3(6.0, 3.5, -0.5), new Vec3(-6.0, 3.5, -0.5), false) == null,
+                "Without a block in hand, the side is only the ghast");
+
+        withServerPlayer(test, ghast, player -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE, 8));
+            test.assertTrue(click(player, ghast, new BlockPos(1, -1, 0), Direction.EAST).consumesAction()
+                    && block(test, ghast, new BlockPos(2, -1, 0)).state().is(Blocks.STONE),
+                    "Stone should go against the left side");
+            test.assertTrue(click(player, ghast, new BlockPos(-2, -2, 1), Direction.WEST).consumesAction()
+                    && block(test, ghast, new BlockPos(-3, -2, 1)).state().is(Blocks.STONE),
+                    "Stone should go against the right side's lower row");
+            test.assertTrue(click(player, ghast, new BlockPos(0, -1, -2), Direction.NORTH).consumesAction()
+                    && block(test, ghast, new BlockPos(0, -1, -3)).state().is(Blocks.STONE),
+                    "Stone should go against the back");
+            test.assertFalse(click(player, ghast, new BlockPos(0, -1, 1), Direction.SOUTH).consumesAction(),
+                    "The front takes nothing");
+            test.assertFalse(click(player, ghast, new BlockPos(1, -3, 0), Direction.EAST).consumesAction(),
+                    "Below the harness takes nothing");
+            test.assertFalse(click(player, ghast, new BlockPos(0, -4, 0), Direction.DOWN).consumesAction(),
+                    "The underside takes nothing");
+            test.assertTrue(DeckBlocks.of(ghast).count() == 3 && player.getMainHandItem().getCount() == 5,
+                    "Three stones should be used");
+
+            // The body holds what hangs on it, as ground does.
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.TORCH));
+            click(player, ghast, new BlockPos(1, -2, -1), Direction.EAST);
+            BlockState torch = block(test, ghast, new BlockPos(2, -2, -1)).state();
+            test.assertTrue(torch.is(Blocks.WALL_TORCH)
+                    && torch.getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.EAST,
+                    "A torch should hang on the side, but is " + torch);
         });
         test.succeed();
     }

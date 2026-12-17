@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-17 01:55:51 UTC
+**Last modified** 2026-12-17 02:23:19 UTC
 
 # Codebase setup
 
@@ -282,7 +282,7 @@ The [seats client test](../src/gametest/java/io/github/mcchicken811/superhappygh
 
 ## Verify the deck
 
-1. Harness a Happy Ghast and get level with its top, on a pillar or on the ghast itself. Hold planks and aim at the top: the square under the crosshair is outlined. Click, without sneaking, and the block stands there. Aim at the ghast's side: no outline, and nothing is placed.
+1. Harness a Happy Ghast and get level with its top, on a pillar or on the ghast itself. Hold planks and aim at the top: the square under the crosshair is outlined. Click, without sneaking, and the block stands there. From the ground, aim at the ghast's left, right or back side in the upper two rows, where the harness covers it: that square is outlined, and a click places a block against it. Aim lower down or at the front: no outline, and nothing is placed.
 2. Click the top and the sides of that block to stack and to build past the ghast's edge.
 3. Build a small house with a door, stairs, a bed and two chests side by side. The chests join. Click the bed at night: you sleep, wake in the morning beside it, and your spawn point stays the same.
 4. Try obsidian, then place 50 blocks and try one more: a message says why each is refused.
