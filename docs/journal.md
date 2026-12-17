@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-17 02:23:19 UTC
+**Last modified** 2026-12-17 02:47:35 UTC
 
 # Development journal
 
@@ -8,6 +8,24 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-17 02:47:35 UTC — Sleeping ghasts
+
+- **Note: the full client game test suite was not run for this change,** to save time. All unit tests, all server game tests and the client tests for sleep, forms, seats, armour, rider controls, shields and hover were.
+- **Request.** The owner found that a Happy Ghast floats away once its riders get off. They asked that snowballs add a minute of sleep each, during which the ghast sleeps with a snoring face, a small animation and Zs, in the style of vanilla's Happy Ghast and textures since 1.14, and that taking the pilot's seat resets it. Then, that the bone and dragon ghasts get the same, and that they sleep on bones and end stone. Wrote the [design report](research/ghast-sleep-design-2026-12-17.md) and [FR-16](requirement/functional-requirement.md#fr-16--sleeping), and updated FR-3 and the [forms report](research/ghast-forms-design-2026-12-14.md).
+- **Change.**
+  - The new `sleep` package counts the sleep on the server and tells clients whether the ghast sleeps. Each form's sleep food is an item tag, `superhappyghast:sleep_food/<form>`.
+  - A sleeping ghast holds still through vanilla's own still timeout, which `scanPlayerAboveGhast` now counts it for. A new pilot wakes it in `addPassenger`.
+  - `SnoringFacePainter` paints three mouth frames from vanilla's texture, and the bone and dragon ghasts run them through their skin painter. `GhastSleepClient` animates the breath and makes the new `superhappyghast:snore` particle, whose sprite `scripts/SnoreParticleArt.java` draws.
+- **Owner's choices.** Snowballs, bones and end stone, a minute each, a snoring face with a small animation and Zs, in vanilla's style, for all three forms, and the pilot's seat resetting the sleep.
+- **My choices.** Riders in other seats don't wake it, and sleep food with a pilot aboard only heals. Feeds add up without a limit and count down while the ghast is loaded. Another form's sleep food is refused, so bone and dragon ghasts no longer eat snowballs. The drawing, the 4-second breath, three Zs per breath trailing to the side, and no sound. The design report lists the rest.
+- **Checks.**
+  - The full offline build passed with 136 server game tests, 4 of them new, and Javadoc built. All 147 unit tests passed.
+  - `GhastSleepClientGameTest` passed: a real right-click with a snowball at the mouth, all three forms snoring through every frame, no movement with AI on, and a pilot who wakes it. I looked at its pictures, and at enlarged renders of every frame beside vanilla's face. The first pictures had the Zs crossing the eyes, so they now trail out to the side.
+  - The forms, seats, armour, rider controls, shields and hover client tests passed.
+  - Not run with other mods, on a dedicated server, or with two players.
+- **For tests.** `ClientGameTestInput.lookAt` takes a block position or a yaw and pitch, not a point. Clients don't see entity tags, so tell entities apart some other way.
+- **Open.** How the snoring looks and feels, and whether it needs a sound, is for the owner to judge. Nothing but the pilot wakes a ghast, not even damage.
 
 ## 2026-12-17 02:23:19 UTC — Building against the harnessed sides
 

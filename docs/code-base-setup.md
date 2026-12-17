@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-17 02:23:19 UTC
+**Last modified** 2026-12-17 02:47:35 UTC
 
 # Codebase setup
 
@@ -94,6 +94,7 @@ The full client suite takes about two minutes, because each test class builds it
 | --- | --- | --- |
 | `fireball` | `GhastFireballsGameTest` | `FireballKeyGameTest` |
 | `forms` | `GhastFormsGameTest` | `GhastFormsClientGameTest` |
+| `sleep` | `GhastSleepGameTest` | `GhastSleepClientGameTest` |
 | `armor` | `GhastArmorGameTest`, `GhastArmorEnchantingGameTest` | `GhastArmorClientGameTest`, `GhastArmorEnchantingClientGameTest`, `GhastArmorLayersClientGameTest` |
 | `rider-controls` | `GhastRiderControlsGameTest` | `GhastRiderControlsClientGameTest` |
 | `shields` | `GhastShieldsGameTest` | `GhastShieldsClientGameTest` |
@@ -221,6 +222,15 @@ To change the key, find **Shoot Happy Ghast Fireball** under **Controls → Key 
 5. Dismount, hold food and stand facing the ghast's mouth to right-click it. To check following, ride the ghast for a while, dismount, and have a second player hold food closer to it. The ghast should float toward you.
 
 The [forms client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFormsClientGameTest.java) covers steps 1 to 3 and saves screenshots of feeding, the turn, the smoke and each form shooting. The [forms server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFormsGameTest.java) cover the rules, the projectiles and the choice of whom to follow.
+
+## Verify sleeping
+
+1. Ride a harnessed Happy Ghast, get off, and right-click its mouth with a snowball. It holds still, its mouth opens and closes, and Zs drift out of it. It no longer floats away.
+2. Feed it two more and wait: it sleeps three minutes in all, then floats off again.
+3. Feed it again, sit in a back seat: it sleeps on. Take the front seat: it wakes at once, and its face is its own again.
+4. Make a bone ghast and a dragon ghast. Bones put the first to sleep and end stone the second, each with a snoring face in its colours. Each refuses the others' sleep food.
+
+`GhastSleepClientGameTest`, section `sleep`, does this with a real click and screenshots of every form. `GhastSleepGameTest` covers the rules.
 
 ## Verify armour
 
@@ -386,7 +396,7 @@ If a boost seems to be missing, look for `Can't keep up!` in `run/logs/latest.lo
 - [Client resources](../src/client/resources/) hold assets such as the English translation file.
 - [Tests](../src/test/java/) check that Fabric discovers the mod, Minecraft and Fabric API, and cover the charge meter, fireball strengths, form rules and ride history. [Game tests](../src/gametest/java/) exercise front-seat changes, the mouth position, view-ray targeting, duplicate requests, the key binding, the shooting face, feeding, transformations and the form projectiles. Their separate test mod stays out of the release JAR.
 - [LICENSE](../LICENSE) is the mod's own licence, MIT. [LICENSES/](../LICENSES/) has those of files under another one. Both go into every JAR. Before adding someone else's work, check its licence, say where it comes from beside it, and add its licence there and to `fabric.mod.json`.
-- [scripts/](../scripts/) holds developer tooling: the hotswap JBR installer, the [compatibility mods](#test-with-other-mods) installer and the armour art. After changing the art, run `java scripts/GhastArmorArt.java` and check the screenshots of both armour client tests.
+- [scripts/](../scripts/) holds developer tooling: the hotswap JBR installer, the [compatibility mods](#test-with-other-mods) installer, the armour art and the snore particle's art (`java scripts/SnoreParticleArt.java`). After changing the art, run `java scripts/GhastArmorArt.java` and check the screenshots of both armour client tests.
 - `build/`, `.gradle/`, `.vscode/` and `run/` are local outputs. `.gradle/jbr/` holds the hotswap runtime. Keep the wrapper scripts and JAR in version control.
 - Keep Markdown and Mermaid source in Git. Generated sites and archives stay under `build/`. For manual exports, `javadoc/` at the repository root, `docs/javadoc/`, `docs/generated/` and `*-javadoc.jar` files are also ignored. `./gradlew clean` removes the Gradle outputs, including the optional UML preview. `genSources` generates local game sources only.
 

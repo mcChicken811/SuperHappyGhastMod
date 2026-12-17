@@ -9,6 +9,7 @@ import io.github.mcchicken811.superhappyghast.inertia.GhastInertia;
 import io.github.mcchicken811.superhappyghast.rocket.GhastRockets;
 import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
+import io.github.mcchicken811.superhappyghast.sleep.GhastSleep;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,6 +44,7 @@ public final class SuperHappyGhast implements ModInitializer {
         GhastSeats.register();
         // Feeding comes first, so a sneaking player can still feed blocks at the mouth.
         GhastFeeding.register();
+        GhastSleep.register();
         GhastDeck.register();
         RiddenGhastTargetGoal.register();
         LOGGER.info("Super Happy Ghast initialized");

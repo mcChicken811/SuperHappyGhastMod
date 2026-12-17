@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-17 02:23:19 UTC
+**Last modified** 2026-12-17 02:47:35 UTC
 
 # Functional requirements
 
@@ -32,10 +32,10 @@ and the observable result that confirms it works. Link any associated
 
 ### FR-3 — Feeding and forms
 
-- Happy Ghast food is the `superhappyghast:happy_ghast_food` item tag: bone blocks, dragon's breath, snow blocks and snowballs. Only adults eat.
+- Happy Ghast food is the `superhappyghast:happy_ghast_food` item tag: bone blocks, dragon's breath, snow blocks, and the three forms' [sleep food](#fr-16--sleeping), snowballs, bones and end stone. Only adults eat.
 - A rider in any seat feeds the mount by right-clicking with food. This replaces placing the block or throwing the snowball. A player outside feeds a ghast by right-clicking within 1 block of its mouth.
-- Eating 64 of one form's food in a row transforms the ghast: bone blocks into a bone ghast, dragon's breath into a dragon ghast, and snow blocks back to normal. Any other food restarts the count. Snowballs heal 1 health and break the streak.
-- The ghast refuses food for its current form, and any food while transforming. Refused food is not used up. Dragon's breath leaves a glass bottle.
+- Eating 64 of one form's food in a row transforms the ghast: bone blocks into a bone ghast, dragon's breath into a dragon ghast, and snow blocks back to normal. Any other food restarts the count. Sleep food heals 1 health and breaks the streak.
+- The ghast refuses food for its current form, another form's sleep food, and any food while transforming. Refused food is not used up. Dragon's breath leaves a glass bottle.
 - Each feed shows particles at the mouth, growing with the streak: blue toward bone, purple toward dragon and fire toward normal.
 - The transformation lasts 3 seconds. The ghast turns a full circle while particles shoot out. Smoke hides it when the texture changes halfway through.
 - A bone ghast looks skeletal with blue eyes and mouth and fires soul fireballs. A soul fireball burns with blue soul fire flames instead of orange ones, trails smoke like a regular fireball and deals 1.5× its impact damage. Where its explosion would set fire, it sets soul fire, turning the block underneath into soul sand. Unbreakable blocks and blocks that hold contents are skipped. A dragon ghast is black with purple eyes and mouth and fires dragon fireballs that leave a dragon's breath cloud. Both use the charge from FR-2.
@@ -253,4 +253,14 @@ and the observable result that confirms it works. Link any associated
 - Blocks weigh what they do in Valkyrien Skies 2: wool and planks 500 kg, stone 2,500 and gold 19,300. A ghast weighs 32,000 kg. Data packs can change that with files in its format, `data/<namespace>/vs_mass/*.json`. A block that no file mentions weighs 1,000 kg.
 - Riders, armour, shields and the contents of chests don't count. Without a pilot the ghast floats as in vanilla.
 
-See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover [inertia](../research/ghast-inertia-design-2026-12-16.md), [mobs that attack ridden ghasts](../research/ghast-mob-target-design-2026-12-16.md), [light on the deck](../research/deck-block-light-design-2026-12-17.md), the [pilot's camera](../research/pilot-camera-design-2026-12-15.md), [its motion and zoom](../research/flight-camera-dynamics-design-2026-12-16.md), [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), [free building](../research/ghast-deck-grid-design-2026-12-15.md) and the [first](../research/ghast-deck-design-2026-12-15.md) and [second](../research/ghast-deck-blocks-design-2026-12-15.md) deck designs it replaced, the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls and hover steering](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).
+### FR-16 — Sleeping
+
+- Each form has its sleep food: snowballs for a normal ghast, bones for a bone ghast and end stone for a dragon ghast. Data packs can change them through the item tags `superhappyghast:sleep_food/normal`, `/bone` and `/dragon`. A ghast refuses the other forms' sleep food without using it up.
+- Fed as any [food](#fr-3--feeding-and-forms), each one adds a minute of sleep to a ghast that nobody pilots. Feeds add up, and the sleep counts down while the ghast is loaded. It is saved with the ghast. With a pilot aboard, sleep food only heals.
+- A sleeping ghast holds still where it is, as vanilla holds a ghast still for a player standing on it. When its time is up it wakes and floats as usual.
+- Whoever takes the front seat wakes it and resets its sleep to nothing. Riders in the other seats don't.
+- While it sleeps it shows a snoring face: closed lids, and a mouth that opens from barely open to a wide "O" and closes again with each 4-second breath. Bone and dragon ghasts glow in their colours, as their idle faces do. The faces are painted from vanilla's Happy Ghast texture, in its palette.
+- Each breath out trails three growing "Z" particles from the corner of the mouth, drifting up and out to the side.
+- See the [design report](../research/ghast-sleep-design-2026-12-17.md).
+
+See the [test commands](../code-base-setup.md#commands) for automated coverage. The design reports cover [sleeping](../research/ghast-sleep-design-2026-12-17.md), [inertia](../research/ghast-inertia-design-2026-12-16.md), [mobs that attack ridden ghasts](../research/ghast-mob-target-design-2026-12-16.md), [light on the deck](../research/deck-block-light-design-2026-12-17.md), the [pilot's camera](../research/pilot-camera-design-2026-12-15.md), [its motion and zoom](../research/flight-camera-dynamics-design-2026-12-16.md), [rocket boosts](../research/ghast-rocket-boost-design-2026-12-15.md), [hover and fly modes](../research/ghast-flight-modes-design-2026-12-15.md), [free building](../research/ghast-deck-grid-design-2026-12-15.md) and the [first](../research/ghast-deck-design-2026-12-15.md) and [second](../research/ghast-deck-blocks-design-2026-12-15.md) deck designs it replaced, the [seats](../research/ghast-seats-design-2026-12-15.md), the [shields](../research/ghast-shields-design-2026-12-15.md), the [rider controls and hover steering](../research/rider-controls-design-2026-12-15.md), the [armour](../research/ghast-armor-design-2026-12-15.md), the [charged shot](../research/charged-shot-design-2026-12-14.md) and the [forms](../research/ghast-forms-design-2026-12-14.md).

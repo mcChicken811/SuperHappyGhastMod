@@ -91,6 +91,7 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
         });
         HappyGhastShootingFace.register();
         GhastFormTextures.register();
+        GhastSleepClient.register();
         GhastArmorClient.register();
         GhastShieldsClient.register();
         GhastDeckClient.register();

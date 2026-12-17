@@ -20,12 +20,14 @@
       "io.github.mcchicken811.superhappyghast.GhastFlightGameTest",
       "io.github.mcchicken811.superhappyghast.GhastRocketsGameTest",
       "io.github.mcchicken811.superhappyghast.GhastMobTargetGameTest",
-      "io.github.mcchicken811.superhappyghast.GhastInertiaGameTest"
+      "io.github.mcchicken811.superhappyghast.GhastInertiaGameTest",
+      "io.github.mcchicken811.superhappyghast.GhastSleepGameTest"
     ],
     "fabric-client-gametest": [
       "io.github.mcchicken811.superhappyghast.GhastTwoPlayersClientGameTest",
       "io.github.mcchicken811.superhappyghast.FireballKeyGameTest",
       "io.github.mcchicken811.superhappyghast.GhastFormsClientGameTest",
+      "io.github.mcchicken811.superhappyghast.GhastSleepClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastArmorClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastArmorEnchantingClientGameTest",
       "io.github.mcchicken811.superhappyghast.GhastArmorLayersClientGameTest",

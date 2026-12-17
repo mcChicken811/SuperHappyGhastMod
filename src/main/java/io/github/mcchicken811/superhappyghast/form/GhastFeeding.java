@@ -2,6 +2,7 @@ package io.github.mcchicken811.superhappyghast.form;
 
 import io.github.mcchicken811.superhappyghast.HappyGhastMouth;
 import io.github.mcchicken811.superhappyghast.SuperHappyGhast;
+import io.github.mcchicken811.superhappyghast.sleep.GhastSleep;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -31,7 +32,9 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>A player feeds a ghast by using a food item while riding it, or by using the item on its mouth from outside.
  * Eating {@value GhastFormState#FEEDS_TO_TRANSFORM} of one form's food in a row turns the ghast into that form.
- * Foods in {@link #FOOD} that lead to no form, such as snowballs, heal a little and break the streak.
+ * Foods in {@link #FOOD} that lead to no form, such as snowballs, heal a little and break the streak. Each form's sleep
+ * food also makes a ghast without a pilot sleep for a while ({@link GhastSleep}), and other forms' sleep food is
+ * refused.
  */
 public final class GhastFeeding {
     /** Items a Happy Ghast eats and follows its favourite rider for. */
@@ -86,7 +89,8 @@ public final class GhastFeeding {
      *
      * @param ghast the ghast
      * @param stack the offered item
-     * @return true for food that an adult, living, non-transforming ghast does not already match
+     * @return true for food that an adult, living, non-transforming ghast does not already match, and that isn't
+     *     another form's sleep food
      */
     public static boolean canFeed(HappyGhast ghast, ItemStack stack) {
         if (!isFood(stack) || ghast.isBaby() || !ghast.isAlive()) {
@@ -94,7 +98,11 @@ public final class GhastFeeding {
         }
         GhastForm target = GhastForm.transformedBy(stack);
         GhastFormState state = GhastAttachments.form(ghast);
-        return target == null ? !state.transforming() : state.accepts(target);
+        if (target != null) {
+            return state.accepts(target);
+        }
+        GhastForm sleeper = GhastForm.sleptBy(stack);
+        return !state.transforming() && (sleeper == null || sleeper == state.form());
     }
 
     private static InteractionResult feedMount(Player player, InteractionHand hand) {
@@ -131,6 +139,9 @@ public final class GhastFeeding {
         ParticleOptions particle;
         if (target == null) {
             ghast.heal(TREAT_HEALING);
+            if (GhastSleep.makesSleep(ghast, stack)) {
+                GhastSleep.fed(ghast);
+            }
             after = before.streakBroken();
             particle = ParticleTypes.HAPPY_VILLAGER;
         } else {

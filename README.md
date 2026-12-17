@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-17 02:23:19 UTC
+**Last modified** 2026-12-17 02:47:35 UTC
 
 # SuperHappyGhastMod
 
@@ -82,6 +82,8 @@ Feed your Happy Ghast by right-clicking with food while riding, or by right-clic
 - **64 snow blocks in a row:** back to a normal Happy Ghast.
 
 Feeding a different food restarts the count. Particles grow as the ghast gets close, and it turns a full circle in a cloud of smoke as it changes.
+
+Want your ghast to stay put after you hop off? Feed it its sleep food: **snowballs** for a normal ghast, **bones** for a bone ghast and **end stone** for a dragon ghast. Each one is a minute of sleep, and they add up. A sleeping ghast holds still where it is, snores with its mouth opening and closing, and puffs out little Zs. Take the front seat and it wakes up at once, with its sleep reset. Riders in the other seats let it sleep on. A ghast refuses another form's sleep food.
 
 The mod is tested with Sodium, Iris, Lithium and other [popular mods](docs/research/mod-compatibility-2026-12-15.md).
 

@@ -19,8 +19,9 @@ import java.util.Map;
  * Textures for each ghast form and the soul fireball, built at run time from vanilla textures.
  *
  * <p>The bone ghast takes the bone block's material and the dragon ghast the Ender Dragon's scales. Both keep the
- * Happy Ghast's layout and stripes, with glowing eyes and mouth in soul blue or dragon purple. Building them from the
- * client's resources follows resource packs and ships no Mojang art.
+ * Happy Ghast's layout and stripes, with glowing eyes and mouth in soul blue or dragon purple. Every form also has a
+ * snoring face in {@link SnoringFacePainter#FRAMES} frames, for while it sleeps. Building them from the client's
+ * resources follows resource packs and ships no Mojang art.
  */
 public final class GhastFormTextures {
     /** The soul fireball: the fire charge recoloured to soul fire. */
@@ -32,6 +33,9 @@ public final class GhastFormTextures {
     private static final Identifier FIRE_CHARGE = Identifier.withDefaultNamespace("textures/item/fire_charge.png");
 
     private static final Map<GhastForm, Skin> SKINS = new EnumMap<>(GhastForm.class);
+
+    // The normal form's snoring frames. The other forms keep theirs in their skin.
+    private static final Identifier[] SNORING = snoring("happy_ghast");
 
     static {
         // Colours: soul fire's teal and cyan, and the Ender Dragon's eye magenta.
@@ -50,9 +54,15 @@ public final class GhastFormTextures {
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
             TextureManager textures = client.getTextureManager();
             SKINS.values().forEach(skin -> {
-                textures.registerProvider(skin.idle, new SkinProvider(skin, false));
-                textures.registerProvider(skin.shooting, new SkinProvider(skin, true));
+                textures.registerProvider(skin.idle, new SkinProvider(skin, false, -1));
+                textures.registerProvider(skin.shooting, new SkinProvider(skin, true, -1));
+                for (int frame = 0; frame < SnoringFacePainter.FRAMES; frame++) {
+                    textures.registerProvider(skin.snoring[frame], new SkinProvider(skin, false, frame));
+                }
             });
+            for (int frame = 0; frame < SnoringFacePainter.FRAMES; frame++) {
+                textures.registerProvider(SNORING[frame], new SnoringProvider(frame));
+            }
             textures.registerProvider(SOUL_FIREBALL, new SoulFlameProvider());
         });
     }
@@ -62,14 +72,33 @@ public final class GhastFormTextures {
      *
      * @param form the ghast's form
      * @param shooting whether it shows its shooting face
+     * @param snoreFrame the frame of its snoring face while it sleeps, or -1 while it is awake
      * @return the texture, or null for the vanilla idle texture
      */
-    public static @Nullable Identifier texture(GhastForm form, boolean shooting) {
+    public static @Nullable Identifier texture(GhastForm form, boolean shooting, int snoreFrame) {
         Skin skin = SKINS.get(form);
+        boolean snoring = snoreFrame >= 0 && snoreFrame < SnoringFacePainter.FRAMES && !shooting;
         if (skin == null) {
-            return shooting ? HappyGhastShootingFace.TEXTURE : null;
+            return snoring ? SNORING[snoreFrame] : shooting ? HappyGhastShootingFace.TEXTURE : null;
         }
-        return shooting ? skin.shooting : skin.idle;
+        return snoring ? skin.snoring[snoreFrame] : shooting ? skin.shooting : skin.idle;
+    }
+
+    private static Identifier[] snoring(String name) {
+        Identifier[] frames = new Identifier[SnoringFacePainter.FRAMES];
+        for (int frame = 0; frame < frames.length; frame++) {
+            frames[frame] = id(name + "_snoring_" + frame);
+        }
+        return frames;
+    }
+
+    // Vanilla's sheet with the snoring face.
+    private static TextureContents snoringSheet(ResourceManager resources, int frame) throws IOException {
+        try (TextureContents base = TextureContents.load(resources, HAPPY_GHAST)) {
+            NativeImage image = base.image();
+            return withPixels(base,
+                    SnoringFacePainter.paint(pixels(image), image.getWidth(), image.getHeight(), frame));
+        }
     }
 
     private static Identifier id(String name) {
@@ -119,30 +148,48 @@ public final class GhastFormTextures {
         GhastSkinPainter.Style load(ResourceManager resources) throws IOException;
     }
 
-    private record Skin(Identifier idle, Identifier shooting, StyleSource style) {
+    private record Skin(Identifier idle, Identifier shooting, Identifier[] snoring, StyleSource style) {
         Skin(String name, StyleSource style) {
-            this(id("happy_ghast_" + name), id("happy_ghast_" + name + "_shooting"), style);
+            this(id("happy_ghast_" + name), id("happy_ghast_" + name + "_shooting"), GhastFormTextures.snoring("happy_ghast_" + name),
+                    style);
         }
     }
 
     private static final class SkinProvider extends TextureProvider2d {
         private final Skin skin;
         private final boolean shooting;
+        private final int snoreFrame;
 
-        SkinProvider(Skin skin, boolean shooting) {
+        SkinProvider(Skin skin, boolean shooting, int snoreFrame) {
             this.skin = skin;
             this.shooting = shooting;
+            this.snoreFrame = snoreFrame;
         }
 
         @Override
         public TextureContents prepareState(ResourceManager resources, Identifier identifier) throws IOException {
             GhastSkinPainter.Style style = skin.style.load(resources);
+            // The snoring face is drawn in vanilla's greys first, so its eyes and mouth glow as the idle face's do.
             try (TextureContents base = shooting ? HappyGhastShootingFace.shootingSheet(resources)
+                    : snoreFrame >= 0 ? snoringSheet(resources, snoreFrame)
                     : TextureContents.load(resources, HAPPY_GHAST)) {
                 NativeImage image = base.image();
                 return withPixels(base, GhastSkinPainter.paint(pixels(image), image.getWidth(), image.getHeight(),
                         style, shooting));
             }
+        }
+    }
+
+    private static final class SnoringProvider extends TextureProvider2d {
+        private final int frame;
+
+        SnoringProvider(int frame) {
+            this.frame = frame;
+        }
+
+        @Override
+        public TextureContents prepareState(ResourceManager resources, Identifier identifier) throws IOException {
+            return snoringSheet(resources, frame);
         }
     }
 

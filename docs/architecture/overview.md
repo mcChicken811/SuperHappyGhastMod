@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-17 02:23:19 UTC
+**Last modified** 2026-12-17 02:47:35 UTC
 
 # Fabric startup and fireballs
 
@@ -16,10 +16,11 @@ sequenceDiagram
     Loader->>Shared: onInitialize()
     Shared->>Shared: Register the fireball entity types and ghast attachments, including shields
     Shared->>Shared: Register item, block and entity use callbacks for feeding
+    Shared->>Shared: Register the snore particle type and the sleep attachments
     Shared->>Net: Register shoot_fireball, leave_ghast, raise_shields, fly and aim_rockets (to server) and ghast_shot (to clients) payloads
     opt Game client only
         Loader->>Client: onInitializeClient()
-        Client->>Client: Register projectile renderers
+        Client->>Client: Register projectile renderers and the snore particle's provider
         Client->>Keys: Register Shoot, Descend, Leave, Raise Shields, Switch Mode, Boost, fly mode Descend and Scroll as Usual keys and tick listeners
         Client->>Client: Replace the HUD info bar with the charge or stamina bar, and the crosshair in fly mode
         Client->>Net: Register the ghast_shot receiver
@@ -29,7 +30,7 @@ sequenceDiagram
 
 Both environments apply the [shared mixin config](../../src/main/resources/superhappyghast.mixins.json):
 
-- `HappyGhastMixin` adds the favourite-rider goal, the per-tick form and shield updates, armour wear and drops, shield drops, deflection and blocking, pushing others out of the body, chosen seats with front-seat steering, refusing riders when no seat is open, deck blocks, each ghast's flight attitude, and the equipment screen.
+- `HappyGhastMixin` adds the favourite-rider goal, the per-tick form, sleep and shield updates, holding a sleeping ghast still and waking it for a pilot, armour wear and drops, shield drops, deflection and blocking, pushing others out of the body, chosen seats with front-seat steering, refusing riders when no seat is open, deck blocks, each ghast's flight attitude, and the equipment screen.
 - `EntityMixin` puts the eyes of a tilted ghast's pilot above their seat along the ghast's up direction.
 - `EntityOnDeckMixin`, `LivingEntityMixin` and `LevelNoCollisionMixin` make entities walk on [deck blocks](#deck), and ghasts stop when their blocks meet terrain. The last one only matters with Lithium. `ClipContextAccessor` tells which rays belong to projectiles.
 - `LeashableMixin` pulls whatever hangs from a tilted ghast toward its turned body. Vanilla turns the rope points only by yaw.
@@ -40,7 +41,7 @@ Both environments apply the [shared mixin config](../../src/main/resources/super
 
 Only the game client applies the [client mixin config](../../src/client/resources/superhappyghast.client.mixins.json):
 
-- `HappyGhastRendererMixin` sets the texture, the worn armour, the shields and the transformation turn.
+- `HappyGhastRendererMixin` sets the texture, with the shooting or snoring face, the worn armour, the shields and the transformation turn.
 - `HappyGhastModelMixin` shrinks the body inside worn [armour](#armour), and `RopesLayerMixin` draws ropes around it.
 - `ClientPacketListenerMixin` opens the equipment screen from vanilla's mount screen packet and names the leave key in the boarding prompt.
 - `KeyboardInputMixin` withholds sneak from the server while riding a Happy Ghast.
@@ -91,11 +92,19 @@ When changing entry points, update this sequence alongside the metadata. Check b
 
 The `form` package holds the feature, and the [design report](../research/ghast-forms-design-2026-12-14.md) covers it in detail.
 
-- `GhastForm` lists normal, bone and dragon. Each has its food, particle and `ShotFactory`. `GhastFireballs` asks the current form for its projectile, so bone ghasts fire `SoulFireball` and dragon ghasts fire `ChargedDragonFireball`.
+- `GhastForm` lists normal, bone and dragon. Each has its food, its sleep food tag, particle and `ShotFactory`. `GhastFireballs` asks the current form for its projectile, so bone ghasts fire `SoulFireball` and dragon ghasts fire `ChargedDragonFireball`.
 - `GhastFormState`, an immutable record, holds the form, the feeding streak and the transformation start. The `FORM` attachment saves it and syncs it to clients. `RideHistory` stays on the server in the `RIDE_HISTORY` attachment.
 - `GhastFeeding` handles right-clicks through Fabric's use callbacks. `HappyGhastMixin` calls its `tick` each server tick, which records riders and runs the transformation.
 - The transformation turn feeds both the renderer's body yaw and `HappyGhastMouth.bodyToWorld`, so shots follow the turning mouth.
-- On the client, `GhastFormTextures` builds the bone and dragon textures, idle and shooting, with `GhastSkinPainter`, plus the soul fireball texture. `BillboardProjectileRenderer` draws the soul and dragon fireballs at their size. For the soul fireball it replaces vanilla's orange burning overlay with the same flame quads drawn from soul fire sprites.
+- On the client, `GhastFormTextures` builds the bone and dragon textures, idle, shooting and snoring, with `GhastSkinPainter`, the normal form's snoring frames, plus the soul fireball texture. `BillboardProjectileRenderer` draws the soul and dragon fireballs at their size. For the soul fireball it replaces vanilla's orange burning overlay with the same flame quads drawn from soul fire sprites.
+
+## Sleeping
+
+The `sleep` package and its [design report](../research/ghast-sleep-design-2026-12-17.md) cover the feature.
+
+- `GhastSleep` counts a ghast's sleep in the saved, server-only `sleep_ticks` attachment, and tells clients only whether it sleeps, through the synced `asleep` attachment. `GhastFeeding` adds a minute for each of the form's sleep food.
+- `HappyGhastMixin` counts a sleeping ghast in vanilla's `scanPlayerAboveGhast`, so vanilla's still timeout holds it still. Don't stop a ghast's movement any other way. When someone takes the front seat, `addPassenger` wakes it and asks vanilla's question again, so the pilot can steer at once.
+- `client.GhastSleepClient` works out each ghast's breath from its own tick count, picks the snoring frame, and makes the `SNORE` particles in time with it. `client.SnoringFacePainter`, plain Java, draws the frames from vanilla's texture. `scripts/SnoreParticleArt.java` draws the particle's sprite.
 
 ## Armour
 

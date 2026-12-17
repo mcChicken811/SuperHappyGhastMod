@@ -3,6 +3,9 @@
     "#minecraft:happy_ghast_food",
     "minecraft:bone_block",
     "minecraft:dragon_breath",
-    "minecraft:snow_block"
+    "minecraft:snow_block",
+    "#superhappyghast:sleep_food/normal",
+    "#superhappyghast:sleep_food/bone",
+    "#superhappyghast:sleep_food/dragon"
   ]
 }

@@ -1,6 +1,6 @@
 **Created** 2026-12-14 23:43:12 UTC
 
-**Last modified** 2026-12-14 23:57:27 UTC
+**Last modified** 2026-12-17 02:47:35 UTC
 
 # Feeding, forms and favourite riders
 
@@ -14,11 +14,11 @@ The form is saved with the ghast and synced to clients through Fabric data attac
 
 | Topic | Behaviour | Decided by |
 | --- | --- | --- |
-| Food | The `superhappyghast:happy_ghast_food` item tag: bone blocks, dragon's breath, snow blocks and vanilla's Happy Ghast food (snowballs). | Owner (the three transformation foods); **my choice** (snowballs) |
+| Food | The `superhappyghast:happy_ghast_food` item tag: bone blocks, dragon's breath, snow blocks and vanilla's Happy Ghast food (snowballs). Since 2026-12-17 also bones and end stone, the [sleep food](ghast-sleep-design-2026-12-17.md) of the bone and dragon ghasts. | Owner (the three transformation foods, the sleep foods); **my choice** (snowballs) |
 | Feeding while riding | Right-click with food from any seat. It feeds the mount instead of placing a bone or snow block or throwing a snowball. | Owner |
 | Feeding from outside | Right-click within 1 block of the mouth centre. Clicks elsewhere keep vanilla's behaviour, such as mounting. | Owner (mouth); **my choice** (1-block reach) |
-| Streak | 64 consecutive feeds of one form's food transform the ghast. Any other food restarts the streak. Snowballs heal 1 health and break it. | Owner (64, consecutive); **my choice** (snowballs) |
-| Refusals | Adults only. Food for the ghast's current form, and any food during a transformation, is refused and not used up. | **My choice**, so players do not waste 64 items |
+| Streak | 64 consecutive feeds of one form's food transform the ghast. Any other food restarts the streak. Snowballs heal 1 health and break it, and since 2026-12-17 so do bones and end stone, each also making its form [sleep](ghast-sleep-design-2026-12-17.md). | Owner (64, consecutive); **my choice** (snowballs) |
+| Refusals | Adults only. Food for the ghast's current form, another form's sleep food (since 2026-12-17), and any food during a transformation, is refused and not used up. | **My choice**, so players do not waste 64 items |
 | Bottles | Dragon's breath leaves its glass bottle, as the item's crafting remainder. | **My choice** |
 | Feeding effects | Each feed shows particles at the mouth (blue soul flames, purple dragon's breath, orange flame) and an eating sound. Particle count, spread and speed, and the sound's pitch, grow with the streak. | Owner |
 | Transformation | 60 ticks. The ghast turns 360° with ease-in-out. Particles in the new colour shoot outward, and smoke thickens toward the middle. At 30 ticks a burst of explosion puffs covers the texture change. A beacon sound marks the start and an extinguish sound the swap. | Owner (turn, particles, smoke); **my choice** (timing, sounds) |

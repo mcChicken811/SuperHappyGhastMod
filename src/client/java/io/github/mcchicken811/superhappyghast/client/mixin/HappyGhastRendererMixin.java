@@ -7,6 +7,7 @@ import io.github.mcchicken811.superhappyghast.client.GhastDeckClient;
 import io.github.mcchicken811.superhappyghast.client.GhastFormTextures;
 import io.github.mcchicken811.superhappyghast.client.GhastRocketsClient;
 import io.github.mcchicken811.superhappyghast.client.GhastShieldsClient;
+import io.github.mcchicken811.superhappyghast.client.GhastSleepClient;
 import io.github.mcchicken811.superhappyghast.client.HappyGhastShootingFace;
 import io.github.mcchicken811.superhappyghast.deck.DeckBlocks;
 import io.github.mcchicken811.superhappyghast.flight.GhastFlight;
@@ -27,14 +28,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Draws an adult Happy Ghast in its form's texture, with the shooting face, the transformation turn, its armour,
- * its shields, deck blocks and rockets.
+ * Draws an adult Happy Ghast in its form's texture, with the shooting and snoring faces, the transformation turn, its
+ * armour, its shields, deck blocks and rockets.
  */
 @Mixin(HappyGhastRenderer.class)
 abstract class HappyGhastRendererMixin {
     @Unique
     private static final RenderStateDataKey<GhastForm> FORM =
             RenderStateDataKey.create(() -> SuperHappyGhast.MOD_ID + ":form");
+
+    @Unique
+    private static final RenderStateDataKey<Integer> SNORE_FRAME =
+            RenderStateDataKey.create(() -> SuperHappyGhast.MOD_ID + ":snore_frame");
 
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/animal/happyghast/HappyGhast;"
             + "Lnet/minecraft/client/renderer/entity/state/HappyGhastRenderState;F)V", at = @At("TAIL"))
@@ -43,6 +48,7 @@ abstract class HappyGhastRendererMixin {
         // Render states can be reused, so write every value every frame.
         state.setData(HappyGhastShootingFace.SHOOTING, HappyGhastShootingFace.isShooting(ghast));
         state.setData(FORM, GhastAttachments.form(ghast).form());
+        state.setData(SNORE_FRAME, GhastSleepClient.snoreFrame(ghast));
         state.setData(GhastArmorClient.ARMOR, ghast.getItemBySlot(GhastArmor.SLOT).copy());
         GhastShieldsClient.extract(ghast, state, partialTicks);
         GhastDeckClient.extract(ghast, state, partialTicks);
@@ -71,7 +77,8 @@ abstract class HappyGhastRendererMixin {
             return;
         }
         Identifier texture = GhastFormTextures.texture(state.getDataOrDefault(FORM, GhastForm.NORMAL),
-                state.getDataOrDefault(HappyGhastShootingFace.SHOOTING, false));
+                state.getDataOrDefault(HappyGhastShootingFace.SHOOTING, false),
+                state.getDataOrDefault(SNORE_FRAME, -1));
         if (texture != null) {
             cir.setReturnValue(texture);
         }

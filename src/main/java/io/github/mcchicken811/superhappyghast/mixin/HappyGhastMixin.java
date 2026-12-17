@@ -25,6 +25,7 @@ import io.github.mcchicken811.superhappyghast.seat.GhastSeats;
 import io.github.mcchicken811.superhappyghast.seat.SeatChoice;
 import io.github.mcchicken811.superhappyghast.shield.GhastShields;
 import io.github.mcchicken811.superhappyghast.shield.ShieldBlock;
+import io.github.mcchicken811.superhappyghast.sleep.GhastSleep;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -84,6 +85,16 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
     @Shadow
     public abstract boolean isOnStillTimeout();
 
+    @Shadow
+    private void setServerStillTimeout(int serverStillTimeout) {
+        throw new AssertionError();
+    }
+
+    @Shadow
+    private boolean scanPlayerAboveGhast() {
+        throw new AssertionError();
+    }
+
     private HappyGhastMixin(EntityType<? extends Animal> type, Level level) {
         super(type, level);
     }
@@ -138,6 +149,12 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
         return onBack || !GhastFlight.inFlyMode(self) && DeckCollision.isStoodOn(self);
     }
 
+    // A sleeping ghast holds still as vanilla holds one still for a player above it, with the same timeout and sync.
+    @ModifyReturnValue(method = "scanPlayerAboveGhast", at = @At("RETURN"))
+    private boolean superhappyghast$stillWhileAsleep(boolean playerAbove) {
+        return playerAbove || GhastSleep.isAsleep((HappyGhast) (Object) this);
+    }
+
     // Riders get off onto the blocks, not into them.
     @ModifyReturnValue(method = "getDismountLocationForPassenger", at = @At("RETURN"))
     private Vec3 superhappyghast$getOffOntoBlocks(Vec3 back, LivingEntity passenger) {
@@ -154,6 +171,7 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
     @Inject(method = "tick", at = @At("RETURN"))
     private void superhappyghast$tickForm(CallbackInfo ci) {
         GhastFeeding.tick((HappyGhast) (Object) this);
+        GhastSleep.tick((HappyGhast) (Object) this);
         GhastShields.tick((HappyGhast) (Object) this);
         GhastFlight.tick((HappyGhast) (Object) this);
         GhastRockets.tick((HappyGhast) (Object) this);
@@ -313,6 +331,11 @@ abstract class HappyGhastMixin extends Animal implements HasCustomInventoryScree
     @Inject(method = "addPassenger", at = @At("TAIL"))
     private void superhappyghast$takeSeat(Entity passenger, CallbackInfo ci) {
         GhastSeats.onBoarded((HappyGhast) (Object) this, passenger);
+        // A new pilot wakes the ghast. Vanilla held it still above because it slept, so ask again, as vanilla does,
+        // and the pilot can steer at once.
+        if (GhastSleep.wakeIfPiloted((HappyGhast) (Object) this) && !scanPlayerAboveGhast()) {
+            setServerStillTimeout(0);
+        }
     }
 
     @Inject(method = "removePassenger", at = @At("TAIL"))
