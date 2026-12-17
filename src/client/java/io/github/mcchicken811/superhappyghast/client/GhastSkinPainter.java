@@ -1,11 +1,13 @@
 package io.github.mcchicken811.superhappyghast.client;
 
 /**
- * Repaints a Happy Ghast texture sheet in a new material while keeping vanilla's layout and shading.
+ * Repaints a Happy Ghast texture sheet in a form's colours while keeping every pixel of vanilla's drawing.
  *
- * <p>The body takes the colours of a 16 by 16 material tile, one tile pixel per model unit, so each face shows the
- * tile once. The ghast's own stripes survive as darker or lighter lines. The eyes and mouth on the front face become
- * dark rims around a glow: on the idle face the grey lines glow, and on the shooting face the red centres do.
+ * <p>Each of vanilla's tones is swapped for one of the form's, so the shapes, shading and resolution stay exactly as
+ * Mojang drew them, in the style of Minecraft's textures since 1.14: a short ramp of flat tones lit from the top
+ * left, whose hue shifts toward the shadows, and no noise. Vanilla's warm stripes become grooves with a lit lower
+ * edge. On the front face, the idle face's grey lines stay faint, a few shades off the skin as vanilla's are, and the
+ * shooting face's red eyes and mouth glow in the form's colour inside sockets of its darkest tones.
  *
  * <p>Pixels are ARGB. The class has no game dependencies so it can be checked outside the game.
  */
@@ -13,38 +15,41 @@ final class GhastSkinPainter {
     // The body cube's front face, in model units of the 64-unit-wide sheet.
     private static final int FACE_MIN = 16;
     private static final int FACE_MAX = 32;
-    // Vanilla's lightest body colour, which maps to the plain tile colour.
-    private static final float BODY_LUMINANCE = 0.94F;
+    // Vanilla's body tones, by luminance out of 255: its highlight, its skin and its lighter shade. Anything lighter
+    // than the highlight is the shooting face's white lips, and anything darker than the shade is the deeper shade.
+    private static final int LIPS = 0xFD;
+    private static final int HIGHLIGHT = 0xF5;
+    private static final int SKIN = 0xEE;
+    private static final int LIGHT_SHADE = 0xE1;
+    // The shooting face's sockets, darkest first: vanilla's 0x31, 0x56, 0x73 and 0x9D greys.
+    private static final int SOCKET_DEEP = 0x40;
+    private static final int SOCKET_DARK = 0x60;
+    private static final int SOCKET_MID = 0x80;
 
     private GhastSkinPainter() {}
 
     /**
-     * How stripes show on the new material.
-     */
-    enum Stripes {
-        /** Stripes darken the tile, for light materials such as bone. */
-        DARKER,
-        /** Stripes lighten the tile, for dark materials such as dragon scales. */
-        LIGHTER
-    }
-
-    /**
-     * A material and its face colours.
+     * A form's tones, each standing for one of vanilla's.
      *
-     * @param tile 256 ARGB pixels of the 16 by 16 body material, row by row
-     * @param stripes how vanilla's stripes show on the material
-     * @param stripeColour the colour stripes blend toward when they lighten the tile
-     * @param rim the colour of eye and mouth outlines
-     * @param glowDark the dimmest glow inside the eyes and mouth
-     * @param glowBright the brightest glow inside the eyes and mouth
+     * @param highlight for vanilla's lightest tone, on the edges facing the light
+     * @param skin for vanilla's skin
+     * @param lightShade for vanilla's lighter shade
+     * @param shade for vanilla's deeper shade
+     * @param stripe for vanilla's warm stripes, brows and belly
+     * @param stripeEdge the lit edge under each stripe, which makes it a groove
+     * @param lips for the white lips around the shooting face's mouth
+     * @param glowCore the brightest glow, at the middle of the shooting face's eyes and mouth
+     * @param glowLight the rest of that glow
+     * @param faintDark the idle face's darker lines
+     * @param faintLight the idle face's lighter lines
+     * @param socketDeep the deepest of the shooting face's sockets
+     * @param socketDark the next socket tone
+     * @param socketMid the next socket tone
+     * @param socketLight the lightest socket tone, at the edges
      */
-    record Style(int[] tile, Stripes stripes, int stripeColour, int rim, int glowDark, int glowBright) {
-        Style {
-            if (tile.length != 256) {
-                throw new IllegalArgumentException("The material tile must be 16 by 16 pixels");
-            }
-        }
-    }
+    record Style(int highlight, int skin, int lightShade, int shade, int stripe, int stripeEdge, int lips,
+            int glowCore, int glowLight, int faintDark, int faintLight,
+            int socketDeep, int socketDark, int socketMid, int socketLight) {}
 
     /**
      * Repaints a sheet.
@@ -52,43 +57,94 @@ final class GhastSkinPainter {
      * @param source ARGB pixels of a Happy Ghast sheet, 64 model units wide
      * @param width sheet width in pixels
      * @param height sheet height in pixels
-     * @param style the material and face colours
-     * @param shootingFace whether the sheet has the Ghast's shooting face, whose red centres glow
+     * @param style the form's tones
+     * @param shootingFace whether the sheet has the Ghast's shooting face, whose red eyes and mouth glow
      * @return the repainted pixels
      */
     static int[] paint(int[] source, int width, int height, Style style, boolean shootingFace) {
         int scale = Math.max(1, width / 64);
-        boolean[] features = new boolean[source.length];
-        for (int y = FACE_MIN * scale; y < Math.min(height, FACE_MAX * scale); y++) {
-            for (int x = FACE_MIN * scale; x < Math.min(width, FACE_MAX * scale); x++) {
-                features[y * width + x] = alpha(source[y * width + x]) != 0 && isFeature(source[y * width + x]);
-            }
-        }
         int[] out = new int[source.length];
+        boolean[] feature = new boolean[source.length];
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                int argb = source[y * width + x];
+                int index = y * width + x;
+                int argb = source[index];
                 if (alpha(argb) == 0) {
                     continue;
                 }
+                boolean onFace = x >= FACE_MIN * scale && x < FACE_MAX * scale && y >= FACE_MIN * scale
+                        && y < FACE_MAX * scale;
                 int painted;
-                if (features[y * width + x]) {
-                    painted = feature(argb, style, shootingFace);
-                } else if (!shootingFace && touchesFeature(features, width, height, x, y)) {
-                    // The idle face has no outlines of its own, so give its glowing lines a dark rim.
-                    painted = style.rim;
+                if (onFace && isRed(argb)) {
+                    painted = red(argb) >= 0xF0 ? style.glowCore : style.glowLight;
+                    feature[index] = true;
+                } else if (onFace && isDark(argb)) {
+                    painted = shootingFace ? socket(argb, style)
+                            : luminance(argb) < SOCKET_MID ? style.faintDark : style.faintLight;
+                    feature[index] = true;
                 } else {
-                    painted = body(argb, x / scale, y / scale, style);
+                    painted = body(argb, style);
                 }
-                out[y * width + x] = (alpha(argb) << 24) | (painted & 0xFFFFFF);
+                out[index] = (alpha(argb) << 24) | (painted & 0xFFFFFF);
+            }
+        }
+        // Stripes are grooves lit from above: the skin right under one catches the light.
+        for (int y = 1; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int index = y * width + x;
+                int above = source[index - width];
+                if (alpha(source[index]) != 0 && !feature[index] && !isStripe(source[index])
+                        && alpha(above) != 0 && isStripe(above) && !feature[index - width]) {
+                    out[index] = (alpha(source[index]) << 24) | (style.stripeEdge & 0xFFFFFF);
+                }
             }
         }
         return out;
     }
 
-    private static boolean touchesFeature(boolean[] features, int width, int height, int x, int y) {
-        return (x > 0 && features[y * width + x - 1]) || (x + 1 < width && features[y * width + x + 1])
-                || (y > 0 && features[(y - 1) * width + x]) || (y + 1 < height && features[(y + 1) * width + x]);
+    private static int body(int argb, Style style) {
+        if (isStripe(argb)) {
+            return style.stripe;
+        }
+        int luminance = luminance(argb);
+        if (luminance >= LIPS) {
+            return style.lips;
+        }
+        if (luminance >= HIGHLIGHT) {
+            return style.highlight;
+        }
+        if (luminance >= SKIN) {
+            return style.skin;
+        }
+        return luminance >= LIGHT_SHADE ? style.lightShade : style.shade;
+    }
+
+    private static int socket(int argb, Style style) {
+        int luminance = luminance(argb);
+        if (luminance < SOCKET_DEEP) {
+            return style.socketDeep;
+        }
+        if (luminance < SOCKET_DARK) {
+            return style.socketDark;
+        }
+        return luminance < SOCKET_MID ? style.socketMid : style.socketLight;
+    }
+
+    // Vanilla's stripes, brows and belly are its only warm tones, a little pinker than its greys.
+    private static boolean isStripe(int argb) {
+        return red(argb) - blue(argb) >= 8 && red(argb) < 0xF0 && !isDark(argb) && !isRed(argb);
+    }
+
+    private static boolean isRed(int argb) {
+        return red(argb) > green(argb) + 60 && red(argb) > blue(argb) + 60;
+    }
+
+    private static boolean isDark(int argb) {
+        return red(argb) + green(argb) + blue(argb) < 600;
+    }
+
+    private static int luminance(int argb) {
+        return Math.round(0.299F * red(argb) + 0.587F * green(argb) + 0.114F * blue(argb));
     }
 
     /**
@@ -120,44 +176,10 @@ final class GhastSkinPainter {
         return out;
     }
 
-    private static boolean isFeature(int argb) {
-        return red(argb) + green(argb) + blue(argb) < 600;
-    }
-
-    private static int feature(int argb, Style style, boolean shootingFace) {
-        int r = red(argb);
-        float grey = (r + green(argb) + blue(argb)) / 3.0F;
-        if (shootingFace) {
-            if (r > green(argb) + 60 && r > blue(argb) + 60) {
-                return lerp(style.glowDark, style.glowBright, clamp((r - 150) / 105.0F));
-            }
-            return scale(style.rim, grey / 86.0F);
-        }
-        // The idle face draws its closed eyes and smile as grey lines with lighter edges.
-        return grey < 130.0F ? style.glowBright : style.glowDark;
-    }
-
-    private static int body(int argb, int u, int v, Style style) {
-        int tile = style.tile[Math.floorMod(v, 16) * 16 + Math.floorMod(u, 16)];
-        float shade = clamp(luminance(argb) / BODY_LUMINANCE);
-        if (style.stripes == Stripes.DARKER) {
-            return scale(tile, (float) Math.pow(shade, 3.5));
-        }
-        return lerp(tile, style.stripeColour, clamp((1.0F - shade) * 3.0F));
-    }
-
-    private static float luminance(int argb) {
-        return (0.299F * red(argb) + 0.587F * green(argb) + 0.114F * blue(argb)) / 255.0F;
-    }
-
     private static int lerp(int from, int to, float t) {
         return rgb(red(from) + Math.round((red(to) - red(from)) * t),
                 green(from) + Math.round((green(to) - green(from)) * t),
                 blue(from) + Math.round((blue(to) - blue(from)) * t));
-    }
-
-    private static int scale(int rgb, float factor) {
-        return rgb(Math.round(red(rgb) * factor), Math.round(green(rgb) * factor), Math.round(blue(rgb) * factor));
     }
 
     private static int rgb(int r, int g, int b) {
@@ -166,10 +188,6 @@ final class GhastSkinPainter {
 
     private static int clampByte(int value) {
         return Math.clamp(value, 0, 255);
-    }
-
-    private static float clamp(float value) {
-        return Math.clamp(value, 0.0F, 1.0F);
     }
 
     private static int alpha(int argb) {

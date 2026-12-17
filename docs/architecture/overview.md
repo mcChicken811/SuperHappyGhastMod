@@ -1,6 +1,6 @@
 **Created** 2026-12-14 21:02:13 UTC
 
-**Last modified** 2026-12-17 02:47:35 UTC
+**Last modified** 2026-12-17 03:26:30 UTC
 
 # Fabric startup and fireballs
 
@@ -96,7 +96,7 @@ The `form` package holds the feature, and the [design report](../research/ghast-
 - `GhastFormState`, an immutable record, holds the form, the feeding streak and the transformation start. The `FORM` attachment saves it and syncs it to clients. `RideHistory` stays on the server in the `RIDE_HISTORY` attachment.
 - `GhastFeeding` handles right-clicks through Fabric's use callbacks. `HappyGhastMixin` calls its `tick` each server tick, which records riders and runs the transformation.
 - The transformation turn feeds both the renderer's body yaw and `HappyGhastMouth.bodyToWorld`, so shots follow the turning mouth.
-- On the client, `GhastFormTextures` builds the bone and dragon textures, idle, shooting and snoring, with `GhastSkinPainter`, the normal form's snoring frames, plus the soul fireball texture. `BillboardProjectileRenderer` draws the soul and dragon fireballs at their size. For the soul fireball it replaces vanilla's orange burning overlay with the same flame quads drawn from soul fire sprites.
+- On the client, `GhastFormTextures` builds the bone and dragon textures, idle, shooting and snoring, with `GhastSkinPainter`, which swaps each of vanilla's tones for one of the form's, the normal form's snoring frames, plus the soul fireball texture. `BillboardProjectileRenderer` draws the soul and dragon fireballs at their size. For the soul fireball it replaces vanilla's orange burning overlay with the same flame quads drawn from soul fire sprites.
 
 ## Sleeping
 

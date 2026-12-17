@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-17 02:47:35 UTC
+**Last modified** 2026-12-17 03:26:30 UTC
 
 # Development journal
 
@@ -8,6 +8,18 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-17 03:26:30 UTC — Bone and dragon ghasts redrawn
+
+- **Note: only the relevant client game tests were run,** at the owner's request: forms, sleep and armour layers. All unit tests and server game tests were run.
+- **Request.** The owner found that the bone and dragon ghasts didn't match the style of Minecraft's textures since 1.14 and asked for them to be redrawn, shooting and snoring faces included, with mockups first. After the first mockups they asked for the idle eyes and mouth to be as faint as vanilla's. Extended the [forms report](research/ghast-forms-design-2026-12-14.md#revamped-skins) and FR-3, and updated FR-16 and the [sleep report](research/ghast-sleep-design-2026-12-17.md).
+- **Change.** `GhastSkinPainter` swaps each of vanilla's tones for one of the form's instead of tiling the bone block or the Ender Dragon's scales over the body. Shapes, shading and resolution stay vanilla's. The stripes become grooves, the idle and snoring faces stay faint, and the shooting face glows in vanilla's soul lantern and Ender Dragon eye colours inside dark sockets. `GhastFormTextures` no longer reads the bone block or the dragon's texture.
+- **Why the old ones didn't fit.** They mixed 2 by 2 grain with vanilla's 1-pixel detail, had flat colours with no ramp, and outlined glowing features in near black.
+- **Owner's choices.** The redraw of both forms and all three faces, and faint idle features. **My choices.** The tone swap, the ramps, the grooves, the glow colours, and faint snoring faces, all shown in the mockups.
+- **Checks.**
+  - The mod's painter matched the approved mockups exactly, with no pixel different on any of the six faces.
+  - The forms, sleep and armour layer client tests passed, and I looked at their pictures. The full offline build passed.
+- **Open.** A resource pack with other tones for the Happy Ghast gets them sorted into the form's ramps by brightness.
 
 ## 2026-12-17 02:47:35 UTC — Sleeping ghasts
 

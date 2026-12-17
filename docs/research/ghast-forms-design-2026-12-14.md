@@ -1,6 +1,6 @@
 **Created** 2026-12-14 23:43:12 UTC
 
-**Last modified** 2026-12-17 02:47:35 UTC
+**Last modified** 2026-12-17 03:26:30 UTC
 
 # Feeding, forms and favourite riders
 
@@ -22,10 +22,10 @@ The form is saved with the ghast and synced to clients through Fabric data attac
 | Bottles | Dragon's breath leaves its glass bottle, as the item's crafting remainder. | **My choice** |
 | Feeding effects | Each feed shows particles at the mouth (blue soul flames, purple dragon's breath, orange flame) and an eating sound. Particle count, spread and speed, and the sound's pitch, grow with the streak. | Owner |
 | Transformation | 60 ticks. The ghast turns 360° with ease-in-out. Particles in the new colour shoot outward, and smoke thickens toward the middle. At 30 ticks a burst of explosion puffs covers the texture change. A beacon sound marks the start and an extinguish sound the swap. | Owner (turn, particles, smoke); **my choice** (timing, sounds) |
-| Bone ghast | Bone block material with the ghast's stripes. Glowing soul-blue eyes and mouth in dark rims. Fires soul fireballs: a blue fire charge burning with soul fire flames, with a smoke trail like a regular fireball. | Owner |
+| Bone ghast | Ivory that warms toward ochre in the shadows, with the stripes carved as grooves ([revamped](#revamped-skins) on 2026-12-17). Faint grey-teal idle eyes and mouth, and glowing soul-blue ones in brown sockets while shooting. Fires soul fireballs: a blue fire charge burning with soul fire flames, with a smoke trail like a regular fireball. | Owner |
 | Soul fire on impact | Where vanilla's explosion would set fire, the soul fireball sets soul fire: about one in three open spots with solid ground within the blast radius, and only with mob griefing on. Vanilla soul fire needs soul sand or soul soil, so the block underneath becomes soul sand. Unbreakable blocks and blocks that hold contents are skipped. | Owner (soul sand); **my choice** (which blocks are skipped) |
 | Soul fireball damage | 1.5× the impact damage of a charged fireball. The explosion size is unchanged. | Owner (more damage); **my choice** (1.5×, impact only) |
-| Dragon ghast | Ender Dragon scale material. Glowing dragon-purple eyes and mouth. Fires dragon fireballs. The cloud's radius is 3 × size. A tap leaves a harmless cloud, a medium charge Instant Damage I, and 2 or more explosion power Instant Damage II, like the Ender Dragon's. | Owner (look, breath); **my choice** (scaling) |
+| Dragon ghast | The Ender Dragon's charcoal with a little violet, the stripes catching the light like scales ([revamped](#revamped-skins) on 2026-12-17). Faint violet idle eyes and mouth, and glowing dragon-purple ones in near-black sockets while shooting. Fires dragon fireballs. The cloud's radius is 3 × size. A tap leaves a harmless cloud, a medium charge Instant Damage I, and 2 or more explosion power Instant Damage II, like the Ender Dragon's. | Owner (look, breath); **my choice** (scaling) |
 | Favourite rider | An unridden, unleashed adult floats toward a food holder within its tempt range (16 blocks), stopping 7 blocks away as vanilla does. It prefers the player with the most riding time in the last 20 minutes of game time. Ties and non-riders fall back to the nearest. It works with a harness, unlike vanilla's tempt. | Owner (rule); **my choice** (range, ties) |
 
 ## Design
@@ -46,11 +46,43 @@ The form is saved with the ghast and synced to clients through Fabric data attac
 
 `GhastSkinPainter` is plain Java. A scratch program ran it on the vanilla images to tune the look before the game used it.
 
-- **Body.** Painted with a 16-by-16 material tile, one tile pixel per model unit, so each face shows the tile once. The tiles come from `bone_block_side.png` and a patch of the Ender Dragon's body scales.
-- **Stripes.** The ghast's stripes darken bone or lighten dragon scales.
-- **Face.** Pixels on the front face darker than vanilla's body are eyes and mouth. Red pupils and mouths on the shooting face become the glow colour. On the idle face, the grey lines glow and gain a one-pixel dark rim.
-- **Colours.** Soul fire teal and cyan for the bone ghast. The Ender Dragon's eye colours `#CC00FA` and `#E079FA` for the dragon ghast.
 - **Soul fireball.** The fire charge item with warm flame colours shifted to soul blue.
+
+### Revamped skins
+
+On 2026-12-17 the owner found that the bone and dragon ghasts didn't match the style of Minecraft's textures since 1.14, and asked for them to be redrawn, with their shooting and snoring faces. After seeing mockups, they asked for the idle eyes and mouth to be as faint as vanilla's, and then for the result.
+
+**What was wrong.** The first skins tiled a 16-by-16 block texture over the body at one texture pixel per model unit. Vanilla's sheet has two pixels per unit, so 2 by 2 grain sat next to 1-pixel detail, which textures since 1.14 never mix. The bone was one flat beige with grey stripes and the dragon an almost flat black that lost its stripes. Glowing eyes sat in near-black rims, like a visor.
+
+**What replaced it.** Each of vanilla's tones is swapped for one of the form's, so every shape and shade stays where Mojang drew it, at vanilla's resolution.
+
+| Vanilla's tone | Bone | Dragon |
+| --- | --- | --- |
+| Highlight `#F9F9F9` | `#F7F4E6` | `#433C4C` |
+| Skin `#F0F0F0` | `#EAE4CE` | `#2A2630` |
+| Lighter shade `#E4E2E2` and near | `#DFD8BE` | `#25212B` |
+| Deeper shade `#DDDADA` | `#D1C8A8` | `#1F1C25` |
+| Warm stripes, brows and belly `#D8CCCC` | `#BBAE88` | `#3A3344` |
+| Under each stripe, a lit or shaded edge | `#F7F4E6` | `#151218` |
+| Idle face lines `#737373` and `#9D9999` | `#5F9C96` and `#93BDB2` | `#8E5AA3` and `#64466F` |
+| Shooting face's red eyes and mouth | `#C4FDFF` and `#6DEDF1`, the soul lantern's flame | `#F3C4FF` and `#E079FA`, the Ender Dragon's eyes |
+| Shooting face's sockets, darkest to lightest | four browns from `#2E2A22` | four near blacks from `#0C0A0F` |
+
+- The ramps shift hue toward the shadows, as vanilla's own warm stripes do: the bone toward ochre and the dragon toward violet.
+- The stripes become grooves lit from the top left, with a lit edge under each on the bone and a shaded one on the dragon.
+- The idle and snoring faces are faint, a few shades off the skin, without an outline, as vanilla's idle face is. Only the shooting face glows.
+- The shooting face's white lips are the bone's highlight, and the dragon's stripe tone, so they don't ring the mouth in light.
+
+| Decision | Decided by |
+| --- | --- |
+| Redraw both skins and all three faces in the post-1.14 style | Owner |
+| Faint idle eyes and mouth, as vanilla's | Owner |
+| Swapping vanilla's tones instead of tiling a material, the ramps, the grooves and the glow colours | **My choice**, shown to the owner as mockups first |
+| The snoring faces faint as the idle ones | **My choice**, shown in the mockups |
+
+**Verification.** The mod's painter matched the approved mockups exactly, with no pixel different on any of the six faces. The forms, sleep and armour layer client tests passed, and I looked at their pictures of both forms idle, shooting, snoring and under armour.
+
+**Limits.** A resource pack whose Happy Ghast uses other tones gets them sorted by brightness into the same ramps, which keeps its shapes but not its colours. The old textures were read from the bone block and the Ender Dragon, and aren't any more.
 
 Providers rebuild every texture on each resource reload, so resource packs carry through. Higher-resolution packs are sampled by their scale.
 

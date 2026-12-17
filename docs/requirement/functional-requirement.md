@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-17 02:47:35 UTC
+**Last modified** 2026-12-17 03:26:30 UTC
 
 # Functional requirements
 
@@ -38,7 +38,7 @@ and the observable result that confirms it works. Link any associated
 - The ghast refuses food for its current form, another form's sleep food, and any food while transforming. Refused food is not used up. Dragon's breath leaves a glass bottle.
 - Each feed shows particles at the mouth, growing with the streak: blue toward bone, purple toward dragon and fire toward normal.
 - The transformation lasts 3 seconds. The ghast turns a full circle while particles shoot out. Smoke hides it when the texture changes halfway through.
-- A bone ghast looks skeletal with blue eyes and mouth and fires soul fireballs. A soul fireball burns with blue soul fire flames instead of orange ones, trails smoke like a regular fireball and deals 1.5× its impact damage. Where its explosion would set fire, it sets soul fire, turning the block underneath into soul sand. Unbreakable blocks and blocks that hold contents are skipped. A dragon ghast is black with purple eyes and mouth and fires dragon fireballs that leave a dragon's breath cloud. Both use the charge from FR-2.
+- A bone ghast is ivory with carved stripes, with faint grey-teal eyes and mouth that glow soul blue while it shoots, and fires soul fireballs. A soul fireball burns with blue soul fire flames instead of orange ones, trails smoke like a regular fireball and deals 1.5× its impact damage. Where its explosion would set fire, it sets soul fire, turning the block underneath into soul sand. Unbreakable blocks and blocks that hold contents are skipped. A dragon ghast is the Ender Dragon's charcoal, with faint violet eyes and mouth that glow purple while it shoots, and fires dragon fireballs that leave a dragon's breath cloud. Both use the charge from FR-2. Their skins swap each of vanilla's tones for one of theirs, in the style of Minecraft's textures since 1.14 ([design](../research/ghast-forms-design-2026-12-14.md#revamped-skins)).
 
 ### FR-4 — Following the favourite rider
 
@@ -259,7 +259,7 @@ and the observable result that confirms it works. Link any associated
 - Fed as any [food](#fr-3--feeding-and-forms), each one adds a minute of sleep to a ghast that nobody pilots. Feeds add up, and the sleep counts down while the ghast is loaded. It is saved with the ghast. With a pilot aboard, sleep food only heals.
 - A sleeping ghast holds still where it is, as vanilla holds a ghast still for a player standing on it. When its time is up it wakes and floats as usual.
 - Whoever takes the front seat wakes it and resets its sleep to nothing. Riders in the other seats don't.
-- While it sleeps it shows a snoring face: closed lids, and a mouth that opens from barely open to a wide "O" and closes again with each 4-second breath. Bone and dragon ghasts glow in their colours, as their idle faces do. The faces are painted from vanilla's Happy Ghast texture, in its palette.
+- While it sleeps it shows a snoring face: closed lids, and a mouth that opens from barely open to a wide "O" and closes again with each 4-second breath. Bone and dragon ghasts show it in their faint idle colours. The faces are painted from vanilla's Happy Ghast texture, in its palette.
 - Each breath out trails three growing "Z" particles from the corner of the mouth, drifting up and out to the side.
 - See the [design report](../research/ghast-sleep-design-2026-12-17.md).
 

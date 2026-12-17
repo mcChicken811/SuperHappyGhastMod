@@ -18,18 +18,17 @@ import java.util.Map;
 /**
  * Textures for each ghast form and the soul fireball, built at run time from vanilla textures.
  *
- * <p>The bone ghast takes the bone block's material and the dragon ghast the Ender Dragon's scales. Both keep the
- * Happy Ghast's layout and stripes, with glowing eyes and mouth in soul blue or dragon purple. Every form also has a
- * snoring face in {@link SnoringFacePainter#FRAMES} frames, for while it sleeps. Building them from the client's
- * resources follows resource packs and ships no Mojang art.
+ * <p>The bone and dragon ghasts are vanilla's Happy Ghast with each of its tones swapped for one of theirs, by
+ * {@link GhastSkinPainter}: ivory warming to ochre in the shadows, and the Ender Dragon's charcoal. Their idle faces
+ * stay faint as vanilla's, and their shooting faces glow in soul blue or dragon purple. Every form also has a snoring
+ * face in {@link SnoringFacePainter#FRAMES} frames, for while it sleeps. Building them from the client's resources
+ * follows resource packs and ships no Mojang art.
  */
 public final class GhastFormTextures {
     /** The soul fireball: the fire charge recoloured to soul fire. */
     public static final Identifier SOUL_FIREBALL = id("soul_fireball");
 
     private static final Identifier HAPPY_GHAST = Identifier.withDefaultNamespace("textures/entity/ghast/happy_ghast.png");
-    private static final Identifier BONE_BLOCK = Identifier.withDefaultNamespace("textures/block/bone_block_side.png");
-    private static final Identifier DRAGON = Identifier.withDefaultNamespace("textures/entity/enderdragon/dragon.png");
     private static final Identifier FIRE_CHARGE = Identifier.withDefaultNamespace("textures/item/fire_charge.png");
 
     private static final Map<GhastForm, Skin> SKINS = new EnumMap<>(GhastForm.class);
@@ -38,14 +37,18 @@ public final class GhastFormTextures {
     private static final Identifier[] SNORING = snoring("happy_ghast");
 
     static {
-        // Colours: soul fire's teal and cyan, and the Ender Dragon's eye magenta.
-        SKINS.put(GhastForm.BONE, new Skin("bone", resources -> new GhastSkinPainter.Style(
-                tile(resources, BONE_BLOCK, 0, 0, 16), GhastSkinPainter.Stripes.DARKER, 0,
-                0x1A1D24, 0x1287B5, 0x7AF4FF)));
-        // A 16 by 16 patch of the dragon's body scales, in its 256-pixel texture.
-        SKINS.put(GhastForm.DRAGON, new Skin("dragon", resources -> new GhastSkinPainter.Style(
-                tile(resources, DRAGON, 16, 66, 256), GhastSkinPainter.Stripes.LIGHTER, 0x4A3D55,
-                0x08060B, 0x8A00C0, 0xE079FA)));
+        // Ivory that warms toward ochre in the shadows, with carved stripes. The glow is the soul lantern's flame,
+        // the idle lines a faint grey teal, and the sockets the bone's own browns.
+        SKINS.put(GhastForm.BONE, new Skin("bone", new GhastSkinPainter.Style(
+                0xF7F4E6, 0xEAE4CE, 0xDFD8BE, 0xD1C8A8, 0xBBAE88, 0xF7F4E6, 0xF7F4E6,
+                0xC4FDFF, 0x6DEDF1, 0x5F9C96, 0x93BDB2,
+                0x2E2A22, 0x4C4535, 0x6E6450, 0x968B6F)));
+        // The Ender Dragon's charcoal with a little violet, its stripes catching the light like scales. The glow is the
+        // dragon's eye purple, the idle lines a muted violet, and the sockets near black.
+        SKINS.put(GhastForm.DRAGON, new Skin("dragon", new GhastSkinPainter.Style(
+                0x433C4C, 0x2A2630, 0x25212B, 0x1F1C25, 0x3A3344, 0x151218, 0x3A3344,
+                0xF3C4FF, 0xE079FA, 0x8E5AA3, 0x64466F,
+                0x0C0A0F, 0x151119, 0x1D1823, 0x29222F)));
     }
 
     private GhastFormTextures() {}
@@ -105,22 +108,6 @@ public final class GhastFormTextures {
         return Identifier.fromNamespaceAndPath(SuperHappyGhast.MOD_ID, "textures/entity/" + name + ".png");
     }
 
-    // Reads a 16 by 16 tile, scaled for resource packs that use a higher resolution than vanilla.
-    private static int[] tile(ResourceManager resources, Identifier texture, int x, int y, int vanillaWidth)
-            throws IOException {
-        try (TextureContents contents = TextureContents.load(resources, texture)) {
-            NativeImage image = contents.image();
-            int step = Math.max(1, image.getWidth() / vanillaWidth);
-            int[] tile = new int[256];
-            for (int j = 0; j < 16; j++) {
-                for (int i = 0; i < 16; i++) {
-                    tile[j * 16 + i] = image.getPixel((x + i) * step, (y + j) * step);
-                }
-            }
-            return tile;
-        }
-    }
-
     private static int[] pixels(NativeImage image) {
         int width = image.getWidth();
         int[] pixels = new int[width * image.getHeight()];
@@ -143,15 +130,10 @@ public final class GhastFormTextures {
         return new TextureContents(painted, source.metadata());
     }
 
-    @FunctionalInterface
-    private interface StyleSource {
-        GhastSkinPainter.Style load(ResourceManager resources) throws IOException;
-    }
-
-    private record Skin(Identifier idle, Identifier shooting, Identifier[] snoring, StyleSource style) {
-        Skin(String name, StyleSource style) {
-            this(id("happy_ghast_" + name), id("happy_ghast_" + name + "_shooting"), GhastFormTextures.snoring("happy_ghast_" + name),
-                    style);
+    private record Skin(Identifier idle, Identifier shooting, Identifier[] snoring, GhastSkinPainter.Style style) {
+        Skin(String name, GhastSkinPainter.Style style) {
+            this(id("happy_ghast_" + name), id("happy_ghast_" + name + "_shooting"),
+                    GhastFormTextures.snoring("happy_ghast_" + name), style);
         }
     }
 
@@ -168,8 +150,8 @@ public final class GhastFormTextures {
 
         @Override
         public TextureContents prepareState(ResourceManager resources, Identifier identifier) throws IOException {
-            GhastSkinPainter.Style style = skin.style.load(resources);
-            // The snoring face is drawn in vanilla's greys first, so its eyes and mouth glow as the idle face's do.
+            GhastSkinPainter.Style style = skin.style;
+            // The snoring face is drawn in vanilla's greys first, so its eyes and mouth stay faint as the idle face's.
             try (TextureContents base = shooting ? HappyGhastShootingFace.shootingSheet(resources)
                     : snoreFrame >= 0 ? snoringSheet(resources, snoreFrame)
                     : TextureContents.load(resources, HAPPY_GHAST)) {

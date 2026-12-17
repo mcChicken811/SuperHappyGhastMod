@@ -1,6 +1,6 @@
 **Created** 2026-12-17 02:47:35 UTC
 
-**Last modified** 2026-12-17 02:47:35 UTC
+**Last modified** 2026-12-17 03:26:30 UTC
 
 # Sleeping Happy Ghasts
 
@@ -23,7 +23,7 @@ Holding still is vanilla's own: the Happy Ghast already holds still while a play
 | Passengers | Riders in the other seats don't wake it | **My choice**, since only the pilot seat was named |
 | Holding still | As vanilla holds a ghast still for a player above it: it doesn't move or float, faces square, and others can stand on it. With its AI on, it moved less than 0.05 blocks in the test. | **My choice**, by Rule 10 |
 | Waking | When its time is up it wakes, and floats off again after vanilla's own half-second timeout. A pilot can steer at once. | **My choice** |
-| Face | Closed lids that dip in the middle, and a mouth that goes from barely open to a small "o" and a wide "O" and back. The bone and dragon ghasts glow in soul blue and dragon purple, as their idle faces do. | Owner (snoring face, small animation, vanilla style); **my choice** (the drawing) |
+| Face | Closed lids that dip in the middle, and a mouth that goes from barely open to a small "o" and a wide "O" and back. The bone and dragon ghasts show it faint, in their idle colours (since their [revamp](ghast-forms-design-2026-12-14.md#revamped-skins) the same day; it first glowed). | Owner (snoring face, small animation, vanilla style); **my choice** (the drawing) |
 | Breath | 4 seconds: closed for 1.5, opening, open for 1.2, closing, closed again. Each ghast starts at its own point, so a row of them doesn't snore in step. | **My choice** |
 | Zs | Three per breath out, each larger, from the corner of the mouth. They drift up and out to the ghast's left, sway, grow, and fade after 2.5 seconds, so they don't hide the face. | Owner (Zs); **my choice** (the rest) |
 | Sound | None | **My choice**: not asked for. Vanilla's fox sleeping sound could be added. |
@@ -34,7 +34,7 @@ Holding still is vanilla's own: the Happy Ghast already holds still while a play
 - **`GhastForm.sleepFood`** gives each form its tag, beside its transformation food. `GhastFeeding.canFeed` refuses another form's sleep food, and `feed` adds the sleep after healing.
 - **Holding still.** `HappyGhastMixin` adds a sleeping ghast to vanilla's `scanPlayerAboveGhast`. Vanilla then keeps its still timeout topped up, syncs its stay-still flag and position, stops its move, float and look controls, and lets players stand on it. No movement code of our own runs.
 - **Waking.** In `addPassenger`, after the seat is recorded, a new pilot wakes the ghast. Vanilla had just topped up the still timeout because the ghast slept, so the mixin asks `scanPlayerAboveGhast` again, as vanilla does when someone boards, and clears it if nobody stands on the ghast. Without that the pilot couldn't steer for half a second.
-- **The face.** `client.SnoringFacePainter`, plain Java, clears vanilla's eyes and mouth and draws the snoring ones from pixel templates on vanilla's 32 by 32 face grid, scaled to the sheet's resolution. Every colour is the face's own: its skin, its darkest feature colour, and the face colours nearest to vanilla's edge and shade between them. `GhastFormTextures` registers three frames for each form. The bone and dragon frames run the snoring sheet through `GhastSkinPainter`, as their idle faces run vanilla's, so the new features glow with the same rims.
+- **The face.** `client.SnoringFacePainter`, plain Java, clears vanilla's eyes and mouth and draws the snoring ones from pixel templates on vanilla's 32 by 32 face grid, scaled to the sheet's resolution. Every colour is the face's own: its skin, its darkest feature colour, and the face colours nearest to vanilla's edge and shade between them. `GhastFormTextures` registers three frames for each form. The bone and dragon frames run the snoring sheet through `GhastSkinPainter`, as their idle faces run vanilla's, so the new features take the same faint colours.
 - **The animation.** `client.GhastSleepClient` works out the breath from the ghast's tick count and id, and `HappyGhastRendererMixin` picks the frame's texture. Entity textures can't be animated by `.mcmeta`, so each frame is a texture of its own.
 - **The Zs.** `GhastSleep.SNORE` is a simple particle type from Fabric's `FabricParticleTypes`, and `client.SnoreParticle` a vanilla `SingleQuadParticle`, registered with Fabric's `ParticleProviderRegistry`. Each client makes them itself in time with the face, so nothing is sent for them. `scripts/SnoreParticleArt.java` draws `textures/particle/snore.png`.
 
