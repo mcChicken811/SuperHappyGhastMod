@@ -1,6 +1,6 @@
 **Created** 2026-12-15 00:48:54 UTC
 
-**Last modified** 2026-12-16 05:25:17 UTC
+**Last modified** 2026-12-18 00:12:38 UTC
 
 # Descend and leave keys for Happy Ghast riders
 
@@ -20,7 +20,7 @@ In hover mode the ghast now keeps its heading while its pilot doesn't move it, a
 | Prompt | Boarding shows "Press %s to leave Happy Ghast" with the leave key's current name | Owner |
 | Descent | Mirrors Space: the same vertical input, downward | Owner |
 | Defaults | Left Shift descends, as in creative flight. Z leaves, since vanilla doesn't bind Z. | Owner, from a recommended option |
-| Category | Every key of the mod in its own group, **Super Happy Ghast**, so they are easy to find. At first they were spread over Movement and Gameplay. | Owner |
+| Category | Every key of the mod in its own group, **Better Happy Ghast Mod**, so they are easy to find. At first they were spread over Movement and Gameplay. | Owner |
 | Seats | The leave key works from any seat. Only the pilot can descend, since only the pilot steers. | **My choice** |
 | Turning while hovering | The ghast holds its heading while no movement key is pressed, and turns toward the pilot's look while one is | Owner |
 | Up and down | Ascending and descending alone don't turn it, because they don't depend on the heading | **My choice** |

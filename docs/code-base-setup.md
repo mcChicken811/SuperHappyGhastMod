@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:06:43 UTC
 
-**Last modified** 2026-12-17 02:47:35 UTC
+**Last modified** 2026-12-18 00:12:38 UTC
 
 # Codebase setup
 
@@ -72,9 +72,9 @@ Git ignores `.vscode/` and `run/`. Each checkout has its own editor settings, la
 | `./gradlew runClientHotswap` | Launch the development client on JetBrains Runtime with the debugger port open. See [Hotswap code changes](#hotswap-code-changes). |
 | `./gradlew tasks --all` | List available Gradle and Loom tasks. |
 
-The current installable artifact is `build/libs/superhappyghast-0.1.0-SNAPSHOT.jar`. Install it alongside Fabric API for 26.4 on a Fabric Loader installation. The `-sources.jar` and `-javadoc.jar` are for development. Each build also generates or reuses `build/docs/javadoc/index.html`. The development client and server use `run/` for local game data.
+The current installable artifact is `build/libs/better-happy-ghast-mod-0.1.0-SNAPSHOT.jar`. Install it alongside Fabric API for 26.4 on a Fabric Loader installation. The `-sources.jar` and `-javadoc.jar` are for development. Each build also generates or reuses `build/docs/javadoc/index.html`. The development client and server use `run/` for local game data.
 
-A local development client can log HTTP 401 responses for profile, Realms and signaling services. Check for `Super Happy Ghast initialized` and `Super Happy Ghast client initialized` to verify local startup. These messages do not verify online play.
+A local development client can log HTTP 401 responses for profile, Realms and signaling services. Check for `Better Happy Ghast Mod initialized` and `Better Happy Ghast Mod client initialized` to verify local startup. These messages do not verify online play.
 
 Run one development client at a time. Every client task uses `run/`, so a second client rotates the first one's `latest.log`, writes to the same `debug.log` and rewrites `options.txt` when it exits.
 
@@ -211,7 +211,7 @@ Use a disposable world because vanilla large fireballs can damage nearby entitie
 3. Look horizontally at a block about 10 blocks away at rider eye level. It can be beyond the selection outline's reach. Press **V** again. The shot should leave the ghast's mouth and rise toward that point. The ghast should show red eyes and an open mouth for half a second, as seen from another player or in front third-person view (F5).
 4. With a second player, check that only the front rider can fire. Have the front rider dismount: the other rider keeps their seat and can't fire until they get off and click the ghast's face to sit in front.
 
-To change the key, find **Shoot Happy Ghast Fireball** under **Controls → Key Binds → Super Happy Ghast**. The [client game test](../src/gametest/java/io/github/mcchicken811/superhappyghast/FireballKeyGameTest.java) exercises the first two steps with the default binding. It checks the charge bar, the cooldown and the shooting face. It saves screenshots under `build/run/clientGameTest/screenshots/`: idle, charging and shooting views, plus a size comparison of charged and vanilla fireballs. The [server game tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFireballsGameTest.java) use simulated riders for the seat change, the mouth position and the view ray. Barriers enclose each server test about 10 blocks across, so those tests use a short aim range or aim at a block inside the arena.
+To change the key, find **Shoot Happy Ghast Fireball** under **Controls → Key Binds → Better Happy Ghast Mod**. The [client game test](../src/gametest/java/io/github/mcchicken811/superhappyghast/FireballKeyGameTest.java) exercises the first two steps with the default binding. It checks the charge bar, the cooldown and the shooting face. It saves screenshots under `build/run/clientGameTest/screenshots/`: idle, charging and shooting views, plus a size comparison of charged and vanilla fireballs. The [server game tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastFireballsGameTest.java) use simulated riders for the seat change, the mouth position and the view ray. Barriers enclose each server test about 10 blocks across, so those tests use a short aim range or aim at a block inside the arena.
 
 ## Verify feeding and forms
 
@@ -246,7 +246,7 @@ The [layers client test](../src/gametest/java/io/github/mcchicken811/superhappyg
 
 1. Ride a harnessed Happy Ghast. The prompt above the hotbar should read "Press Z to leave Happy Ghast".
 2. Hold **Space** and then **Left Shift**. The ghast should rise and then sink at the same speed, and Shift should not dismount you.
-3. Press **Z** to leave. Rebind **Leave Happy Ghast** or **Descend Happy Ghast** under **Controls → Key Binds → Super Happy Ghast**, board again and check that the prompt names the new key. The controls screen should not mark Left Shift as a conflict.
+3. Press **Z** to leave. Rebind **Leave Happy Ghast** or **Descend Happy Ghast** under **Controls → Key Binds → Better Happy Ghast Mod**, board again and check that the prompt names the new key. The controls screen should not mark Left Shift as a conflict.
 4. With a second player in another seat, check that their leave key works too. On a server without the mod, Shift should dismount as in vanilla.
 
 The [rider controls client test](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastRiderControlsClientGameTest.java) covers steps 1 and 2 and the Z press with real keys, and saves a screenshot of the prompt. The [rider controls server tests](../src/gametest/java/io/github/mcchicken811/superhappyghast/GhastRiderControlsGameTest.java) cover leaving from either seat and ignoring other vehicles.

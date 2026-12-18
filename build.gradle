@@ -4,6 +4,10 @@ plugins {
     id 'net.ltgt.nullaway' version "${nullaway_plugin_version}"
 }
 
+base {
+    archivesName = 'better-happy-ghast-mod'
+}
+
 loom {
     splitEnvironmentSourceSets()
 

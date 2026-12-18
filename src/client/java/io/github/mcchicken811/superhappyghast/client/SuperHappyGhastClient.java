@@ -96,7 +96,7 @@ public final class SuperHappyGhastClient implements ClientModInitializer {
         GhastShieldsClient.register();
         GhastDeckClient.register();
         GhastRocketsClient.register();
-        SuperHappyGhast.LOGGER.info("Super Happy Ghast client initialized");
+        SuperHappyGhast.LOGGER.info("Better Happy Ghast Mod client initialized");
     }
 
     private static boolean canFire(Minecraft client) {

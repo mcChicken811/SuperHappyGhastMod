@@ -47,6 +47,6 @@ public final class SuperHappyGhast implements ModInitializer {
         GhastSleep.register();
         GhastDeck.register();
         RiddenGhastTargetGoal.register();
-        LOGGER.info("Super Happy Ghast initialized");
+        LOGGER.info("Better Happy Ghast Mod initialized");
     }
 }

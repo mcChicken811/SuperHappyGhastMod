@@ -1,4 +1,4 @@
-vanilla.json is NOT under the MIT licence of the rest of Super Happy Ghast.
+vanilla.json is NOT under the MIT licence of the rest of Better Happy Ghast Mod.
 It is under the GNU Lesser General Public License, version 3 (LGPL-3.0-only).
 Copies of that licence and of the GNU GPL it builds on are in the LICENSES folder of this mod.
 
@@ -8,7 +8,7 @@ It gives the masses of Minecraft's blocks in kilograms, in the format of Valkyri
   https://github.com/ValkyrienSkies/Valkyrien-Skies-2
   common/src/main/resources/data/valkyrienskies/vs_mass, read on 2026-12-16
 
-Changed for Super Happy Ghast on 2026-12-16:
+Changed for Better Happy Ghast Mod on 2026-12-16:
 
 - its files for Minecraft's own blocks are joined into one, with tags where a whole tag weighs the same
 - only the masses are kept, without friction and elasticity

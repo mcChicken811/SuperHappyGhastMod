@@ -82,7 +82,7 @@ public class GhastRiderControlsClientGameTest implements FabricClientGameTest {
                     .filter(key -> key.getName().startsWith("key.superhappyghast.")).toList();
             check(keys.size() == 8, "Expected eight keys, found " + keys.size());
             for (KeyMapping key : keys) {
-                check(key.getCategory().label().getString().equals("Super Happy Ghast"),
+                check(key.getCategory().label().getString().equals("Better Happy Ghast Mod"),
                         key.getName() + " is under " + key.getCategory().label().getString());
             }
             client.gui.setScreen(new KeyBindsScreen(new TitleScreen(), client.options));

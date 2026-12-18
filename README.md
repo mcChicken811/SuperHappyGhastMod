@@ -1,10 +1,10 @@
 **Created** 2026-12-14 20:22:36 UTC
 
-**Last modified** 2026-12-17 02:47:35 UTC
+**Last modified** 2026-12-18 00:12:38 UTC
 
-# SuperHappyGhastMod
+# Better Happy Ghast Mod
 
-Ride in the front seat of a Happy Ghast, hold **V** to charge and release to fire. Rebind **Shoot Happy Ghast Fireball** under **Controls → Key Binds → Super Happy Ghast**, where all the mod's keys are.
+Ride in the front seat of a Happy Ghast, hold **V** to charge and release to fire. Rebind **Shoot Happy Ghast Fireball** under **Controls → Key Binds → Better Happy Ghast Mod**, where all the mod's keys are.
 
 Hold **Space** to rise and **Left Shift** to sink. Press **Z** to leave the ghast from any seat, since Shift no longer dismounts. Rebind **Descend Happy Ghast** and **Leave Happy Ghast**. Without the mod on the server, vanilla controls apply.
 
@@ -105,6 +105,6 @@ You will need them: two out of three mobs that come after you while you ride go 
 
 ## Licence
 
-Super Happy Ghast is under the [MIT License](LICENSE).
+Better Happy Ghast Mod is under the [MIT License](LICENSE).
 
 One file isn't: the [block masses](src/main/resources/data/superhappyghast/vs_mass/vanilla.json) are based on data from [Valkyrien Skies 2](https://github.com/ValkyrienSkies/Valkyrien-Skies-2) and are under the [LGPL-3.0](LICENSES/LGPL-3.0-only.txt), as [its note](src/main/resources/data/superhappyghast/vs_mass/SOURCE.txt) says.

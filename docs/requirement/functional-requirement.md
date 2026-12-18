@@ -1,10 +1,10 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-17 03:26:30 UTC
+**Last modified** 2026-12-18 00:12:38 UTC
 
 # Functional requirements
 
-This document defines what SuperHappyGhastMod must do. For each behavior,
+This document defines what Better Happy Ghast Mod must do. For each behavior,
 describe the starting conditions, the action or event that triggers it,
 and the observable result that confirms it works. Link any associated
 [performance requirements](performance-requirement.md).
@@ -59,7 +59,7 @@ and the observable result that confirms it works. Link any associated
 - While riding a Happy Ghast on a server with the mod, sneaking no longer dismounts. Any rider leaves by pressing **Leave Happy Ghast** (default **Z**). A pilot in fly mode gets off once the ghast has levelled out and stopped ([FR-10](#fr-10--hover-and-fly-modes)). Riders of other vehicles are unaffected.
 - On boarding, the prompt above the hotbar reads "Press <key> to leave Happy Ghast" and names the current leave key.
 - In hover mode ([FR-10](#fr-10--hover-and-fly-modes)), the pilot holds **Descend Happy Ghast** (default **Left Shift**) to descend. It mirrors holding Jump to ascend: the same vertical input, downward. Holding both cancels out.
-- All the mod's keys are in their own group, **Controls → Key Binds → Super Happy Ghast**. Shift is not flagged as a conflict with Sneak.
+- All the mod's keys are in their own group, **Controls → Key Binds → Better Happy Ghast Mod**. Shift is not flagged as a conflict with Sneak.
 - Players without the mod, and players on servers without it, keep vanilla controls: Shift dismounts and there is no descend key.
 
 ### FR-7 — Mounted shields

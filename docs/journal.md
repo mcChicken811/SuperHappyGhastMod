@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-17 03:26:30 UTC
+**Last modified** 2026-12-18 00:13:56 UTC
 
 # Development journal
 
@@ -8,6 +8,24 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-18 00:13:56 UTC — Better Happy Ghast Mod
+
+- Renamed the mod in Fabric, Key Binds, startup messages and current documentation. Gradle produces `better-happy-ghast-mod-0.1.0-SNAPSHOT.jar`. Kept the `superhappyghast` ID, namespace and configuration path so existing data and settings continue to work.
+- The offline build passed all 147 unit tests and 136 server game tests. The rider controls client test verified the new label on all eight bindings. Checked the packaged name, ID, key category and winking icon.
+
+## 2026-12-18 00:10:07 UTC — Shading around the wink
+
+- Refined the [icon](../src/main/resources/assets/superhappyghast/icon.png) at the owner's request. The lid now has grey edges and a raised cheek that meets the streak below it. Checked it at 256 and 48 pixels, rebuilt the JAR offline and verified the packaged PNG byte for byte.
+- Used the built-in image generator with the vanilla face and this final prompt.
+
+> Change just the eye on the viewer’s right of this Minecraft Happy Ghast texture to a playful wink. Draw a chunky dark grey pixelated closed eyelid like an upside-down U with broad stepped corners, shaded with the same middle grey edge pixels as the open eye. Make it feel sculpted into the cheek: fill the entire area IMMEDIATELY under that arch with a solid band of the face's light warm grey shading several pixels deep, merging into the existing rosy-grey hanging cheek streak just like under the open eye. Tuck a couple tiny pale wrinkle pixels at the outside corner. Match the contrast, chunky square pixels, soft palette and precise style of the existing face. Keep the other eye, forehead, smile and rest of the skin exactly as shown. Full bleed flat square texture. No visible grid lines, gradients, text or accessories.
+
+## 2026-12-18 00:08:02 UTC — Winking Happy Ghast mod icon
+
+- Added a [256 × 256 PNG](../src/main/resources/assets/superhappyghast/icon.png) to the shared resources and registered it in `fabric.mod.json`. The in-game textures are unchanged.
+- Used the built-in image generator with the front face of Minecraft 26.4's Happy Ghast as the reference. The first draft had visible grid lines. The final prompt was “Make the Happy Ghast wink with a raised, stepped arch for the viewer’s right eye. Keep its sleepy left eye, smile, soft grey markings and square framing. Use crisp, seamless blocks of flat colour, with no visible grid lines, outlines between pixels, gradients, borders or text.”
+- Checked the PNG at 256 and 48 pixels. The offline `jar` task passed and the icon at the path in the packaged metadata matched the source PNG byte for byte.
 
 ## 2026-12-17 03:26:30 UTC — Bone and dragon ghasts redrawn
 
