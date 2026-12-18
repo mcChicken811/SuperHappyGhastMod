@@ -4,7 +4,7 @@
   "version": "${version}",
   "name": "Better Happy Ghast Mod",
   "icon": "assets/superhappyghast/icon.png",
-  "description": "A Fabric mod for Minecraft's Happy Ghast.",
+  "description": "The mod that makes the happy ghast you had always wanted",
   "license": ["MIT", "LGPL-3.0-only"],
   "environment": "*",
   "entrypoints": {

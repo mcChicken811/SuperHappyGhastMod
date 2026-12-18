@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-18 00:23:04 UTC
+**Last modified** 2026-12-18 00:27:49 UTC
 
 # Development journal
 
@@ -8,6 +8,10 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-18 00:27:49 UTC — Mod description
+
+- Replaced the generic description in [Fabric metadata](../src/main/resources/fabric.mod.json) with the owner's wording, “The mod that makes the happy ghast you had always wanted”. Rebuilt the JAR offline and verified that the packaged description matches exactly.
 
 ## 2026-12-18 00:23:04 UTC — Extra turning torque for a single Happy Ghast
 
