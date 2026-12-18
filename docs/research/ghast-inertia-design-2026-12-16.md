@@ -1,6 +1,6 @@
 **Created** 2026-12-16 19:36:25 UTC
 
-**Last modified** 2026-12-16 20:28:39 UTC
+**Last modified** 2026-12-18 00:20:11 UTC
 
 # Inertia
 
@@ -43,6 +43,8 @@ Blocks weigh what they do in Valkyrien Skies 2, and data packs made for it work 
 Only the server has the data packs. `GhastInertia` puts the result in an attachment, `BODY_MASS`, which is synced to every client, because each client moves the ghast its player pilots. There are at most 50 blocks, so it adds them all up again rather than adjusting the last result.
 
 ### Dynamics
+
+**Update of 2026-12-18.** The equations and timing examples below describe the original controller. The [current torque calculation](single-ghast-torque-design-2026-12-17.md) replaces the bare moment in the turn controller with a matrix. When a load moves the centre of mass, the ghast turns more readily than the original figures below suggest.
 
 `Handling` has two halves.
 

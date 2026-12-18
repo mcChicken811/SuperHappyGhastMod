@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:54 UTC
 
-**Last modified** 2026-12-18 00:12:38 UTC
+**Last modified** 2026-12-18 00:20:11 UTC
 
 # Functional requirements
 
@@ -245,7 +245,8 @@ and the observable result that confirms it works. Link any associated
 
 - A piloted ghast has a mass and an inertia tensor, from its own body and every block on it. Both change as soon as a block is placed or broken, also in flight.
 - The controls mean the same with any load, and the top speeds and turn rates stay. A load makes the ghast take longer to speed up, slow down and turn. It never swings past where the controls ask it to go.
-  - The ghast is no stronger with a load. Twice as heavy, it takes twice as long to change its speed, and the same goes for its moment of inertia and turning.
+  - The ghast pushes just as hard with any load. Twice as heavy, it takes twice as long to change its speed.
+  - When blocks shift the centre of mass away from the middle of the ghast, the ghast gains [extra turning torque](../research/single-ghast-torque-design-2026-12-17.md). For the same turn request from rest, doubling that offset in the same direction quadruples the extra torque. A load directly above the middle helps pitch and roll but gives no extra yaw torque. A balanced load adds inertia without extra torque.
   - Blocks count more for turning the further out they are. A plank to the side slows yawing and rolling, but hardly pitching.
   - The ghast turns about the centre of mass of its body and blocks together. With a lopsided or tall build, its body and riders swing round that point when it turns, hovers round or levels out, while the centre of mass keeps its course.
   - Without blocks, the ghast flies in fly mode as it would without inertia.

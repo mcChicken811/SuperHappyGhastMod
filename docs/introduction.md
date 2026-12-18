@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:19:26 UTC
 
-**Last modified** 2026-12-18 00:12:38 UTC
+**Last modified** 2026-12-18 00:20:11 UTC
 
 # Better Happy Ghast Mod · Agent guide
 
@@ -45,6 +45,7 @@ Start with the rules and the latest journal entry before making changes.
 | [Shields design](research/ghast-shields-design-2026-12-15.md) | Mounted shields, raising, coverage, deflecting projectiles, blocking other attacks in vanilla's code, shield health and its bar, pushing others out of the body, wear, drawing, and which choices were the owner's. |
 | [Ghast sleep design](research/ghast-sleep-design-2026-12-17.md) | Feeding a ghast to sleep, holding still by vanilla's own timeout, waking, the snoring faces of every form, the Z particle, and which choices were the owner's. |
 | [Mob targeting design](research/ghast-mob-target-design-2026-12-16.md) | Why mobs often attack the ghast of a player they are after, how it works for every mob, and which choices were the owner's. |
+| [Single-ghast torque](research/single-ghast-torque-design-2026-12-17.md) | How an off-centre load changes the ghast's turning strength in hover and fly modes. |
 | [Inertia design](research/ghast-inertia-design-2026-12-16.md) | How the mass and inertia tensor of a ghast with blocks slow its answer to the controls, why it still flies the same way, and which choices were the owner's. |
 | [Block masses](research/block-masses-2026-12-16.md) | What blocks weigh in Valkyrien Skies 2 and Sable, the map this mod uses, and its licence. |
 | [Rider controls design](research/rider-controls-design-2026-12-15.md) | Descend and leave keys, hover steering, why sneak is withheld on the client, and which choices were the owner's. |

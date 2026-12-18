@@ -1,6 +1,6 @@
 **Created** 2026-12-14 20:05:32 UTC
 
-**Last modified** 2026-12-18 00:13:56 UTC
+**Last modified** 2026-12-18 00:23:04 UTC
 
 # Development journal
 
@@ -8,6 +8,12 @@
 
 Use a UTC timestamp and a short title for each entry. Record what changed, why, how it was checked, and any bugs,
 flaky tests, workarounds, or open issues relevant to the next contributor.
+
+## 2026-12-18 00:23:04 UTC — Extra turning torque for a single Happy Ghast
+
+- At the owner's request, ported the [single-ghast calculation](research/single-ghast-torque-design-2026-12-17.md) from `53150b4` onto `main` at `d8e31f6`. Kept the 3D offset term in fly mode, hover steering and levelling out. A centred load adds no extra torque. The port leaves linear movement alone and needs no chained ghasts.
+- Two off-centre tests reproduced the missing torque before the port. Added coverage for a balanced load and for doubling the offset. The client test now waits for a measurable tilt before levelling out because a fixed roll duration can leave the ghast nearly upright.
+- Torque, angular acceleration and all three slowdowns matched `53150b4` in 10,000 single-ghast cases. The offline build passed 150 unit tests and 136 server game tests. The inertia client test passed, including levelling out from 59° and flying with stone and gold loads. Verified the packaged controller and icon against the build outputs and resources.
 
 ## 2026-12-18 00:13:56 UTC — Better Happy Ghast Mod
 

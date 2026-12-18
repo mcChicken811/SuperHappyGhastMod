@@ -81,7 +81,50 @@ class HandlingTest {
             share[axis] = change.get(axis) / (0.05 * RESPONSE);
         }
         assertTrue(share[0] > 0.5, "Pitching should change little, but is " + share[0]);
-        assertTrue(share[1] < 0.1 && share[2] < 0.1, "Yaw and roll should be slower: " + share[1] + ", " + share[2]);
+        // The offset gives back some turning strength, but yaw and roll still respond much less than pitch.
+        assertEquals(0.151, share[1], 0.001, "Yaw response relative to a bare ghast");
+        assertEquals(0.142, share[2], 0.001, "Roll response relative to a bare ghast");
+    }
+
+    @Test
+    void anOffCentreLoadAddsTurningTorque() {
+        BodyMass loaded = BodyMass.BARE.with(4_000.0, 3.5, 2.5, 0.5);
+        Handling lone = new Handling(loaded);
+        Vector3d centre = loaded.centre();
+        double share = (0.12 / RESPONSE) * BodyMass.GHAST_MASS;
+        double yaw = BodyMass.GHAST_MOMENT + share * (centre.x * centre.x + centre.z * centre.z);
+        assertEquals(loaded.tensor().m11 / yaw, lone.yawSlowdown(), 1.0E-9);
+        // A yaw request also produces pitch and roll torque with this lopsided load.
+        Vector3d wanted = new Vector3d(0.0, 0.05, 0.0);
+        Vector3d expected = new Vector3d(-share * centre.x * centre.y, yaw, -share * centre.y * centre.z)
+                .mul(RESPONSE * wanted.y);
+        assertClose(expected, lone.torque(wanted, new Vector3d(), RESPONSE), 1.0E-9, "Loaded torque");
+    }
+
+    @Test
+    void doublingTheOffsetQuadruplesTheExtraTorque() {
+        // Equal masses put the centre of mass halfway between the ghast and its load.
+        Vector3d wanted = new Vector3d(0.05, 0.03, 0.0);
+        Vector3d bare = Handling.BARE.torque(wanted, new Vector3d(), RESPONSE);
+        for (double height : new double[] {2.0, 4.0}) {
+            BodyMass body = BodyMass.BARE.with(BodyMass.GHAST_MASS, 0.0, height, 0.0);
+            Handling handling = new Handling(body);
+            double extra = 0.12 * BodyMass.GHAST_MASS * Math.pow(height / 2.0, 2);
+            Vector3d added = handling.torque(wanted, new Vector3d(), RESPONSE).sub(bare);
+            assertClose(new Vector3d(extra * wanted.x, 0.0, 0.0), added, 1.0E-9, "Vertical load");
+            assertEquals(body.tensor().m00 / (BodyMass.GHAST_MOMENT + extra / RESPONSE),
+                    handling.tiltSlowdown(), 1.0E-9);
+        }
+    }
+
+    @Test
+    void aCentredLoadAddsInertiaButNoTurningStrength() {
+        BodyMass balanced = BodyMass.BARE.with(4_000.0, 3.5, 0.5, 0.5).with(4_000.0, -3.5, -0.5, -0.5);
+        Handling lone = new Handling(balanced);
+        Vector3d wanted = new Vector3d(0.05, -0.03, 0.07);
+        assertClose(Handling.BARE.torque(wanted, new Vector3d(), RESPONSE),
+                lone.torque(wanted, new Vector3d(), RESPONSE), 1.0E-9, "Balanced torque");
+        assertTrue(lone.yawSlowdown() > 1.0);
     }
 
     @Test

@@ -9,8 +9,8 @@ import org.joml.Vector3dc;
  * How a ghast of some mass answers its controls. It has the two halves of the dynamics.
  *
  * <p><b>The ghast's effort.</b> The controls ask for a velocity and a turn rate. The ghast pushes in proportion to what is
- * missing, which also stops it when the controls ask for nothing. It is no stronger with a load than without, so it reaches
- * the same speeds but takes longer to get there, in proportion to its mass or moment of inertia.
+ * missing, which also stops it when the controls ask for nothing. Its push stays the same with any load. When blocks
+ * shift the centre of mass away from the middle of the ghast, that offset gives it extra turning strength.
  *
  * <p><b>The body.</b> Force and torque accelerate it by its mass and inertia tensor, as any rigid body. The force moves its
  * centre of mass, and it turns about that. So when a lopsided ghast turns, the middle of its body swings round.
@@ -22,9 +22,13 @@ public final class Handling {
     /** A ghast without blocks. */
     public static final Handling BARE = new Handling(BodyMass.BARE);
 
+    // Fly mode's speed response divided by its turn response.
+    private static final double PUSH_OVER_TURN = 0.12 / 0.25;
+
     private final BodyMass body;
     private final Matrix3d tensor;
     private final Matrix3d inverse;
+    private final Matrix3d strength;
     private final double slowdown;
     private final double yawSlowdown;
     private final double tiltSlowdown;
@@ -38,9 +42,20 @@ public final class Handling {
         this.body = body;
         tensor = body.tensor();
         inverse = tensor.invert(new Matrix3d());
+        strength = turningStrength(body);
         slowdown = body.mass() / BodyMass.GHAST_MASS;
-        yawSlowdown = tensor.m11 / BodyMass.GHAST_MOMENT;
-        tiltSlowdown = Math.max(tensor.m00, Math.max(tensor.m11, tensor.m22)) / BodyMass.GHAST_MOMENT;
+        yawSlowdown = tensor.m11 / strength.m11;
+        tiltSlowdown = Math.max(yawSlowdown, Math.max(tensor.m00 / strength.m00, tensor.m22 / strength.m22));
+    }
+
+    // Only the ghast pushes. Its offset from the centre of mass is -c, which gives the same products as c.
+    private static Matrix3d turningStrength(BodyMass body) {
+        Vector3d c = body.centre();
+        double away = c.lengthSquared();
+        Matrix3d arm = new Matrix3d(away - c.x * c.x, -c.x * c.y, -c.x * c.z,
+                -c.x * c.y, away - c.y * c.y, -c.y * c.z,
+                -c.x * c.z, -c.y * c.z, away - c.z * c.z);
+        return new Matrix3d().scaling(BodyMass.GHAST_MOMENT).add(arm.scale(PUSH_OVER_TURN * BodyMass.GHAST_MASS));
     }
 
     /**
@@ -122,7 +137,7 @@ public final class Handling {
      * @return the torque, in kilograms times blocks squared per tick squared
      */
     public Vector3d torque(Vector3dc wanted, Vector3dc current, double response) {
-        return wanted.sub(current, new Vector3d()).mul(response * BodyMass.GHAST_MOMENT).add(twist(current));
+        return strength.transform(wanted.sub(current, new Vector3d())).mul(response).add(twist(current));
     }
 
     /**

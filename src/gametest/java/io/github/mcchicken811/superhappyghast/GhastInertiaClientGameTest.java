@@ -174,6 +174,14 @@ public class GhastInertiaClientGameTest implements FabricClientGameTest {
         cursor(context, 1.0);
         input.holdKey(options -> options.keyRight);
         expectSteadyCentre(context, "turning and rolling in fly mode", 80, 0.05, 0.001);
+        // After a fixed number of ticks the ghast can be nearly upright again. Keep rolling until levelling
+        // out must move the body vertically relative to its centre of mass, whatever the yaw.
+        context.waitFor(client -> {
+            HappyGhast ghast = ghast(client);
+            Vector3d offset = GhastInertia.handling(ghast).body().centre();
+            double levelY = offset.y;
+            return Math.abs(GhastFlight.attitude(ghast).rotation().transform(offset).y - levelY) > 0.7;
+        });
         context.takeScreenshot(TestScreenshotOptions.of("inertia_lopsided_turn"));
         input.releaseKey(options -> options.keyRight);
         input.pressKey(InputConstants.KEY_X);
